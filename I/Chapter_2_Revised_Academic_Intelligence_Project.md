@@ -639,14 +639,6 @@ The implementation has two connected but distinct scopes. First, the field-selec
 
 The exact timing, academic inputs, available fields/programmes, and eligibility thresholds for each placement stage must be configured from current university-approved documents. Until those documents are obtained and verified, the system requirements will not assume a particular semester, GPA threshold, ranking formula, or programme list.
 
-The proposed system is titled **AI-Powered Academic Intelligence &
-Student Performance Prediction System**. It is a web-based academic
-intelligence and decision-support system intended to help students
-monitor academic performance, identify potential difficulties, plan
-their studies, and make informed academic decisions. It will also
-provide authorized instructors and academic advisors with relevant
-information for supporting students.
-
 The academic-support modules will use one integrated platform for CS, IT, and IS. Advanced prediction, workload intelligence, and personalized study planning will initially focus on CS; IT and IS will receive student profiles, academic records, basic progress monitoring, shared-course information, and limited guidance based on verified programme rules. The staged field-selection guidance is a separate university-wide function and is not restricted to the Faculty of Informatics.
 
 ### 2.7.2.1 Student Performance Prediction
@@ -779,12 +771,7 @@ than placing every function inside one machine-learning model:
     allowed to invent official academic rules or make final
     institutional decisions.
 
-The initial project scope will be limited to a selected undergraduate
-programme at Hawassa University and the data that can be obtained with
-permission. A university-wide deployment, integration with every
-institutional information system, automated lecturer ranking, and
-guaranteed prediction of a student's entire academic future are not
-objectives of the initial implementation.
+The academic-support scope covers Computer Science, Information Technology, and Information Systems with phased feature depth. The university-wide field-selection guidance is available to all eligible participants, while the second-stage Engineering programme guidance is restricted to students who selected Pre-Engineering. Direct integration with every institutional information system, automated lecturer ranking, and guaranteed prediction of a student's entire academic future are not objectives of the initial implementation.
 
 Overall, the proposed system aims to complement existing academic
 advising and performance-monitoring practices by integrating prediction,
