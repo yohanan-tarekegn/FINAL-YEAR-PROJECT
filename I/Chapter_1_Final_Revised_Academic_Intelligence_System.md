@@ -94,7 +94,7 @@ The proposed system will include the following functions within the boundaries s
 7. Academic workload and course-combination analysis for the Computer Science scope.
 8. Rule-based checks of prerequisites, programme requirements, and other verified academic rules.
 9. Academic advising support with explanations and human review.
-10. Staged field and engineering programme-selection guidance for the defined eligible student groups.
+10. University-wide field-selection guidance for all eligible participants and conditional Pre-Engineering programme-selection guidance for students who proceed to the second stage.
 11. Personalized study planning for Computer Science students.
 12. Reports, dashboards, notifications, and audit records appropriate to user roles.
 
@@ -119,7 +119,7 @@ The project is subject to the following limitations:
 7. **Time and resource constraints:** The project is a final-year academic project. The available development period, team capacity, computing resources, and access to stakeholders may limit the number of advanced features that can be completed and evaluated.
 8. **No coverage of unrelated university services:** Financial aid administration, student health records, accommodation management, library circulation, payroll, and other unrelated administrative functions are outside the scope.
 9. **No automatic lecturer ranking or blame attribution:** Course-level patterns may be reported for review, but the system will not automatically infer that a lecturer caused poor performance or rank lecturers based solely on student outcomes.
-10. **No guarantee of outcomes:** Predictions and recommendations are decision-support outputs. They do not guarantee improved grades, admission to a preferred programme, or successful completion of a degree.
+10. **No guarantee of outcomes:** Predictions and recommendations are decision-support outputs. They do not guarantee improved grades, admission to a preferred field or programme, or successful completion of a degree. Stage Two guidance is restricted to students who selected Pre-Engineering.
 
 The limitations will be reviewed during implementation. Any change to the scope will be documented and agreed with the project supervisor and relevant university stakeholders.
 
@@ -127,7 +127,7 @@ The limitations will be reviewed during implementation. Any change to the scope 
 
 The proposed system is expected to provide benefits to the following stakeholders:
 
-**Students:** Students in the Natural Science freshman stream and eligible students entering Engineering may access structured information about available fields and programmes, verified requirements, and explanations of suggested options. Students in CS, IT, and IS may use the system to view academic information and monitor progress. Computer Science students may additionally receive performance estimates, workload analysis, advising support, and personalized study-planning assistance.
+**Students:** All eligible students participating in the university-wide field-selection process may access structured information about available fields, verified requirements, and explanations of suggested options. Students who select Pre-Engineering and proceed to the second selection stage may additionally access guidance about the Engineering programmes officially available to their cohort. Students in CS, IT, and IS may use the system to view academic information and monitor progress. Computer Science students may additionally receive performance estimates, workload analysis, advising support, and personalized study-planning assistance.
 
 **Academic advisors:** Advisors may access organized academic information, review students' progress, consider system-generated warnings and recommendations, and record advising decisions. The system is intended to support their work by presenting relevant information; it does not replace their professional judgment.
 
