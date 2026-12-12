@@ -708,6 +708,39 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
+**Figure 4.7: Student dashboard wireframe**
+
+The following conceptual wireframe shows the intended information hierarchy. It is a layout specification, not a final graphic design; colors, typography, spacing, and responsive behavior will be refined during frontend implementation.
+
+```mermaid
+flowchart TB
+    subgraph PAGE["Student Dashboard"]
+      HEADER["Header: System Name | Academic Period | Notifications | Profile"]
+      subgraph BODY["Main Content"]
+        NAV["Side Navigation<br/>Dashboard<br/>Academic Records<br/>Progress<br/>Workload<br/>Predictions<br/>Advising<br/>Study Plan"]
+        subgraph CONTENT["Dashboard Workspace"]
+          SUMMARY["Academic Summary<br/>Programme | Department | Semester"]
+          subgraph CARDS["Overview Cards"]
+            GPA["Official GPA / CGPA"]
+            CREDITS["Completed Credits"]
+            COURSES["Current Registrations"]
+            PLAN["Study Plan Status"]
+          end
+          ALERTS["Academic Alerts and Advising Reminders"]
+          ACTIVITY["Recent Academic Activity"]
+        end
+      end
+      FOOT["Footer: Help | Privacy | System Information"]
+      HEADER --> BODY
+      BODY --> FOOT
+      NAV --- CONTENT
+      CONTENT --> SUMMARY
+      SUMMARY --> CARDS
+      CARDS --> ALERTS
+      ALERTS --> ACTIVITY
+    end
+```
+
 ### 4.5.4 Academic Records and Progress Interface
 
 The academic-record interface will display course registrations, assessment information where authorized, official results, credit values, and historical attempts. Students will have read-only access to their own official academic records. Staff access and editing functions will depend on the relevant authorization.
@@ -719,6 +752,24 @@ The progress interface will summarize completed, repeated, failed, outstanding, 
 The prediction interface will allow an eligible student or authorized staff member to request or view supported prediction outputs. It will identify whether the output is course-level or semester-level, the relevant academic context, the prediction date, and the explanatory factors available from the model. It will not promise certainty or present an unsupported probability as a guarantee.
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
+
+**Figure 4.8: Prediction result screen wireframe**
+
+```mermaid
+flowchart TB
+    subgraph SCREEN["Academic Performance Prediction"]
+      TOP["Header and Student Context"]
+      TYPE["Prediction Task Selector<br/>Course-level Risk | Semester-level Performance"]
+      INPUT["Prediction Context<br/>Academic Period | Course Registration (if applicable)"]
+      ACTION["Validate Inputs and Request Prediction"]
+      RESULT["Prediction Output<br/>Estimated Category or Value"]
+      EXPLAIN["Explanation Panel<br/>Relevant Factors | Model Version | Prediction Date"]
+      NOTICE["Notice: Estimate only; not an official grade or academic decision"]
+      TOP --> TYPE --> INPUT --> ACTION --> RESULT --> EXPLAIN --> NOTICE
+    end
+```
+
+The prediction screen must make the prediction task explicit. It should not combine course-level risk and semester-level performance into one unexplained score. If the required model or input data are unavailable, the screen should show an explanatory unavailable state instead of fabricating an output.
 
 ### 4.5.6 Advising and Personalized Study Plan Interfaces
 
@@ -770,6 +821,30 @@ flowchart TD
 ```
 
 If the active placement cycle, eligibility rules, thresholds, or programme options cannot be verified, the interface must explain that a definitive result cannot be provided. It must not substitute invented thresholds or infer official eligibility from incomplete information.
+
+**Figure 4.9: Two-stage selection guidance screen wireframe**
+
+```mermaid
+flowchart TB
+    subgraph SELECTION["Selection Guidance"]
+      HEADER["Placement Cycle and Student Context"]
+      STAGE1["Stage One: University-wide Field Selection"]
+      OPTIONS1["Approved Field Catalogue and Student Preferences"]
+      EVAL1["Eligibility and Advisory Comparison<br/>Verified Stage One Policy"]
+      RESULT1["Stage One Guidance<br/>Criteria and Policy Version"]
+      CHECK{"Recorded selection is Pre-Engineering<br/>and Stage Two is required?"}
+      STAGE2["Stage Two: Engineering Programme Selection"]
+      OPTIONS2["Approved Engineering Programme Options"]
+      EVAL2["Eligibility and Advisory Comparison<br/>Verified Stage Two Policy"]
+      RESULT2["Stage Two Guidance<br/>Criteria and Policy Version"]
+      OFFICIAL["Separate Official Decision<br/>Entered by Authorized Personnel"]
+      HEADER --> STAGE1 --> OPTIONS1 --> EVAL1 --> RESULT1 --> CHECK
+      CHECK -->|No| END1["End of Guidance"]
+      CHECK -->|Yes| STAGE2 --> OPTIONS2 --> EVAL2 --> RESULT2 --> OFFICIAL
+    end
+```
+
+The interface must not expose the Stage Two controls to students who do not satisfy the recorded Pre-Engineering condition. The official decision area is a separate authorized-personnel workflow and is not a continuation that automatically accepts a system recommendation.
 
 ### 4.5.8 Administrative and Staff Interfaces
 
