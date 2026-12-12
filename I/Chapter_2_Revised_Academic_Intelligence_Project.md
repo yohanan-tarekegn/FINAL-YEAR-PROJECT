@@ -327,6 +327,109 @@ should complement human academic advising rather than replace it.
 Predictions and automated recommendations should support, not override,
 the judgment of students and authorized university advisors.
 
+# CHAPTER TWO
+
+# DESCRIPTION OF THE EXISTING SYSTEM
+
+## 2.1 Introduction
+
+Academic advising and student performance monitoring are important activities in higher education. Students need access to accurate academic information to understand their progress, identify difficulties, make informed decisions, and plan their studies. Academic advisors and instructors also rely on relevant student records and institutional academic rules when providing guidance.
+
+For this project, the existing academic support context is examined through two connected elements: the academic information and records maintained through university procedures, and the advising support provided through direct interaction between students and academic personnel. The project does not identify or assume the existence of a particular third-party student-performance prediction website or application. Any digital platform, reporting tool, or information system currently used by the university will be documented only after it has been confirmed through institutional investigation.
+
+This chapter describes the functions, participants, information and reporting practices, strengths, and limitations relevant to the existing academic support context. It then discusses related research and presents the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**.
+
+## 2.2 Functions of the Existing System
+
+The existing academic support context relevant to this project includes the handling of academic records and the provision of academic guidance. The exact procedures and tools used by the university must be confirmed through interviews, observation, and authorized institutional documents. The functions described below identify the academic activities that form the basis of the investigation; they are not intended to assert unverified details about a particular university information system.
+
+### 2.2.1 Academic Information and Record Handling
+
+Universities maintain academic information required to administer teaching and monitor student progress. Depending on the applicable institutional procedures, this information may include student details, programme and curriculum information, course registrations, assessment results, semester grades, and academic standing.
+
+These records support activities such as:
+
+- **Student academic record maintenance:** Maintaining information about students and their academic histories.
+- **Course and curriculum administration:** Using approved programme structures, course information, prerequisites, and curriculum requirements.
+- **Registration and result processing:** Recording course registrations, assessment outcomes, and final grades according to institutional procedures.
+- **Academic progress review:** Consulting available academic records to understand completed courses, outstanding requirements, failed or repeated courses, and overall progress.
+- **Administrative reporting:** Preparing or retrieving academic information required by students and authorized university personnel.
+
+The specific offices responsible for each activity, the systems or documents used, and the extent of automation must be verified during the project’s requirements investigation.
+
+### 2.2.2 Face-to-Face Academic Advising
+
+Face-to-face academic advising involves direct communication between a student and an academic advisor. A student can explain academic concerns, ask questions, and discuss possible actions with an advisor. The advisor uses the information available and professional judgment to provide guidance within the applicable university rules.
+
+The advising activities relevant to this project include:
+
+- **Academic guidance:** Discussing academic progress, programme requirements, course choices, and study-related concerns.
+- **Discussion of academic difficulties:** Reviewing concerns such as low marks, failed courses, repeated courses, and challenges affecting study progress.
+- **Academic decision support:** Helping students understand available academic options and the rules that apply to their circumstances.
+- **Study planning:** Discussing areas requiring attention and possible ways to organize academic work.
+- **Follow-up consultation:** Reviewing progress in later consultations when follow-up is arranged.
+
+The exact advising procedures, frequency of meetings, records maintained, and responsibilities of advisors at Hawassa University must be established through stakeholder consultation and relevant institutional documents.
+
+## 2.3 Players of the Existing System
+
+The academic support activities considered in this project involve students and university personnel who maintain, interpret, or use academic information. The following table identifies the principal participants relevant to the investigation. Their precise responsibilities and authorization levels must be confirmed against the university’s organizational structure and official procedures.
+
+| Actor/Player | Responsibilities relevant to the existing academic support context |
+|---|---|
+| **Student** | Participates in academic activities, reviews available academic information, raises academic concerns, consults advisors when necessary, and makes academic decisions in accordance with university rules. |
+| **Academic Advisor** | Provides academic guidance, discusses students’ academic progress and challenges, explains applicable academic requirements, and supports students in considering academic options. |
+| **Instructor/Lecturer** | Delivers courses, conducts or supports assessment, and records or submits academic results according to the institution’s procedures. |
+| **Department Head or Authorized Department Personnel** | Oversees relevant departmental academic activities and may review academic information or approve actions within the authority assigned by the university. |
+| **Registrar or Authorized Academic Records Personnel** | Maintains or administers official student and academic records, registration information, and results according to institutional responsibilities. |
+
+The table describes roles relevant to the project rather than asserting that every participant uses the same information system. The project will verify the actual responsibilities, approval paths, and access permissions before translating them into system requirements.
+
+## 2.4 Report Generating in the Existing System
+
+Academic reporting provides information used to monitor student progress and support academic administration. In the existing context examined by this project, relevant information may be available through official academic records, reports prepared by responsible university offices, and information reviewed during advising consultations.
+
+Depending on the records and reporting procedures confirmed by the university, relevant information may include:
+
+- Student academic profiles and programme information.
+- Course registration and course-completion records.
+- Assessment results, semester grades, and cumulative academic performance.
+- Failed, repeated, completed, and outstanding courses.
+- Academic standing and progress toward programme requirements.
+
+The project does not assume that all these reports are currently generated automatically, are available to every actor, or are stored in one integrated system. Their formats, generation procedures, update frequency, filtering options, and access permissions will be investigated through authorized sample reports and interviews.
+
+During face-to-face advising, students and advisors may consult relevant academic information to discuss progress and possible actions. Whether these consultations produce standardized electronic advising reports, formal action records, or follow-up notes must also be confirmed through institutional investigation.
+
+The proposed system will provide role-appropriate reports and dashboards based on verified data. Access to student records will be restricted according to authorization rules, and system-generated predictions or recommendations will be clearly distinguished from official academic records and decisions.
+
+## 2.5 Weakness of the Existing System
+
+The project will investigate whether the current academic information and advising practices present limitations that could be addressed through an integrated decision-support system. The following are potential areas of concern to be validated through questionnaires, interviews, observation, and document analysis; they should not be treated as confirmed institutional deficiencies before that investigation is completed.
+
+- **Fragmented academic information:** Relevant information may be maintained or accessed through different offices, records, or tools. If information is not readily connected, students and advisors may need additional effort to obtain a complete view of academic progress.
+- **Dependence on consultation for some forms of guidance:** Students may need to approach an advisor to discuss concerns that could benefit from timely review. The extent to which students can access guidance outside scheduled consultations requires investigation.
+- **Limited early-warning support:** Final grades describe completed academic outcomes, but they may not provide an early indication of difficulty during an ongoing semester. The availability of earlier progress indicators will be examined.
+- **Difficulty assessing combined workload:** Credit hours alone may not represent the demands created by overlapping assessments, assignment deadlines, repeated courses, or timetable conflicts. The availability of information for this type of analysis must be investigated.
+- **Manual effort in applying academic rules:** If prerequisite, credit-load, or programme-completion checks depend on manual review, students and staff may need additional time to verify requirements. The actual procedures and tools used for these checks must be confirmed.
+- **Limited continuity of advising information:** If consultation outcomes and follow-up actions are not recorded consistently, it may be difficult to review the support previously provided to a student. The university’s current advising-record practices will be investigated.
+- **Lack of integrated decision support:** The project will examine whether academic records, performance analysis, workload information, study planning, and advising support are available through connected processes or require users to consult separate sources.
+
+These points define investigation questions and possible improvement opportunities. They do not establish that Hawassa University lacks existing digital services or that every listed limitation currently occurs. The final description of institution-specific weaknesses must be based on evidence collected with appropriate authorization.
+
+## 2.6 Strength of the Existing System
+
+The existing academic support context has important strengths that the proposed system should preserve and complement.
+
+- **Official academic records:** University-maintained records provide the authoritative basis for reviewing student registrations, assessment outcomes, grades, and academic progress.
+- **Established academic rules and procedures:** Approved curricula, prerequisites, registration requirements, and academic regulations provide a formal basis for consistent academic administration.
+- **Human academic judgment:** Advisors and instructors can consider personal circumstances and contextual information that may not be represented in structured academic records.
+- **Direct communication:** Face-to-face advising allows students to explain concerns, ask follow-up questions, and discuss options with academic personnel.
+- **Professional and institutional accountability:** Academic decisions remain subject to the responsibilities and approval procedures assigned to authorized university personnel.
+- **Existing academic information sources:** Records and reports already maintained by the university can provide a foundation for improved monitoring and decision support, subject to access authorization, data quality, and technical feasibility.
+
+The proposed system should build on these strengths rather than replace official records, institutional procedures, or human academic judgment. Predictions and recommendations will be advisory; official academic and placement decisions will remain with the university authorities designated to make them.
+
 ## 2.7 Description of the Proposed System
 
 This section describes the proposed system in light of the existing practices and the related research discussed below. The literature is treated as evidence informing design choices, not as proof that a particular feature will work with Hawassa University data. Research on student performance prediction, academic advising, early-warning approaches, workload support, and study planning provides precedents for individual components. The project contribution is the integration of feasible, explainable academic support functions within the confirmed institutional scope. Reported results from other institutions will not be presented as expected performance for this system.
