@@ -62,7 +62,7 @@ flowchart LR
 
 The diagram represents logical responsibilities and request flow. The React application does not connect directly to PostgreSQL. It communicates with the Django API over HTTPS. Database credentials remain on the backend and are never included in frontend source code or browser-delivered environment variables.
 
-### 4.2.2 Presentation Tier
+### 4.1.2 Presentation Tier
 
 The presentation tier is a React single-page web application. It provides role-appropriate screens and navigation for students, lecturers or instructors, academic advisors, department heads, system administrators, and authorized university placement personnel.
 
@@ -70,7 +70,7 @@ The frontend is responsible for displaying information, collecting user input, p
 
 The frontend will use reusable components for navigation, forms, tables, notifications, dashboard summaries, charts, and status indicators. Department and role permissions determine which functions are shown, but the backend remains authoritative and independently checks access to every protected operation.
 
-### 4.2.3 Application Tier
+### 4.1.3 Application Tier
 
 The application tier uses Python, Django, and Django REST Framework. It exposes versioned REST endpoints and contains the system's core business logic. The proposed internal modules are:
 
@@ -91,7 +91,7 @@ The application tier uses Python, Django, and Django REST Framework. It exposes 
 
 Business logic should be placed in service classes or domain functions rather than duplicated across API views. API serializers validate request and response structures. Permission classes and service-level checks enforce access rules. Database transactions are used for operations that must be committed as a unit, such as recording a verified academic result or saving a placement evaluation with its recommendation.
 
-### 4.2.4 Data Tier
+### 4.1.4 Data Tier
 
 Supabase will provide the managed PostgreSQL database. PostgreSQL relational features will be used for primary keys, foreign keys, unique constraints, check constraints, transactions, indexes, views, and reporting queries. Supabase provides the hosted database service and its operational management features; it does not replace the Django application layer in this design.
 
@@ -99,7 +99,7 @@ The backend will connect to the Supabase database using a server-side connection
 
 The database will store user and role information, academic structures, academic records, advising data, workload and study-plan data, placement policies and evaluations, prediction metadata and results, notifications, and audit events. Large raw datasets used for model development should be managed separately from routine transactional records when their size or governance requirements make that necessary.
 
-### 4.2.5 Prediction Component
+### 4.1.5 Prediction Component
 
 The prediction component will use Python and scikit-learn to support two separate prediction tasks defined in Chapter Three:
 
@@ -112,7 +112,7 @@ Each stored prediction should identify the student and relevant academic period 
 
 If authorized historical data are unavailable, the prediction workflow may be developed and tested using clearly labelled test data, but the project must not claim that such testing establishes real-world predictive validity. The scope and claims must be revised if institutional data access is not granted.
 
-### 4.2.6 Main Request and Data Flows
+### 4.1.6 Main Request and Data Flows
 
 A typical academic-record request follows this sequence:
 
@@ -128,7 +128,7 @@ A prediction request follows the same authenticated API path, but the prediction
 
 A selection-guidance request retrieves the applicable placement cycle and verified policy version. The backend first checks whether the student is eligible for the relevant stage. Stage One is available to all eligible students in the university-wide field-selection process. Stage Two is available only where the student's recorded selection is Pre-Engineering and the student is required to choose a specific Engineering programme. If the relevant policy or thresholds are missing, outdated, or unverified, the system must withhold a definitive evaluation and explain that the required policy information is unavailable.
 
-### 4.2.7 Deployment Architecture
+### 4.1.7 Deployment Architecture
 
 The planned deployment arrangement is:
 
@@ -184,7 +184,7 @@ The authentication workflow will verify submitted credentials using Django's sec
 
 For a React application communicating with a separate Django API domain, the final session or token mechanism must be configured carefully. A secure cookie-based or short-lived access-token design may be selected during implementation. If cookies are used across the Vercel and Render origins, Secure, HttpOnly, SameSite, CSRF, and allowed-origin settings must be configured and tested together. Long-lived sensitive tokens must not be stored in browser local storage. The chosen mechanism must be documented and consistently applied.
 
-### 4.3.2 Authorization and Role Management
+### 4.2.2 Authorization and Role Management
 
 Role-based and department-aware authorization will be enforced by the Django backend. The principal roles identified in Chapter Three are Student, Lecturer/Instructor, Academic Advisor, Department Head, System Administrator, and Authorized University Placement Personnel.
 
@@ -199,7 +199,7 @@ Role-based and department-aware authorization will be enforced by the Django bac
 
 The backend must check permissions for every API operation and each requested record. A student must not be able to change an identifier in a request and retrieve another student's information. Department-level access must be limited to the departments and responsibilities assigned to the authenticated staff member. Administrative access should follow least privilege and separation of duties.
 
-### 4.3.3 Data Protection
+### 4.2.3 Data Protection
 
 The system will apply the following controls:
 
@@ -215,25 +215,25 @@ The system will apply the following controls:
 
 Django authorization is the primary application access-control boundary. PostgreSQL grants and database roles should use least privilege. Supabase Row Level Security (RLS) may be added as defense in depth where the selected backend connection and user-context design can enforce and test the intended policies. RLS must not be assumed to protect queries automatically when the backend connects using a privileged role that bypasses policies. No privileged Supabase key may be sent to the browser.
 
-### 4.3.4 Input Validation and Error Handling
+### 4.2.4 Input Validation and Error Handling
 
 All data received from the frontend must be validated by the backend. Validation includes required fields, data types, allowed values, date ranges, numeric bounds, relationships to existing records, and the authority of the requesting user. The frontend may provide immediate validation feedback, but backend validation remains mandatory.
 
 Errors should be returned using consistent API response structures and appropriate HTTP status codes. Messages shown to users should explain what action can be taken without exposing stack traces, SQL statements, internal paths, credentials, or other implementation details. Failed operations must not be reported as successful.
 
-### 4.3.5 Audit Logging
+### 4.2.5 Audit Logging
 
 Important actions should create protected audit records. Examples include authentication events, role or permission changes, academic-record creation or modification, policy-version changes, eligibility evaluations, official placement-decision entry, prediction execution, and administrative configuration changes.
 
 An audit record should identify the actor, action, affected record or resource, timestamp, and relevant non-sensitive context. Audit records should not store passwords, authentication tokens, or unnecessary copies of sensitive academic information. Ordinary users must not be able to modify or delete audit history.
 
-### 4.3.6 Database Backup and Recovery
+### 4.2.6 Database Backup and Recovery
 
 The project will use the backup and recovery capabilities available under the selected Supabase plan and configuration. Backup frequency, retention, point-in-time recovery availability, and restoration procedures must be checked against the actual subscription and service configuration rather than assumed. Before demonstration or production use, a database backup and restoration test should be performed where the service plan permits.
 
 The project should retain controlled exports of essential schema and migration files in the source repository. Such exports must not contain real student records, credentials, or other confidential data. Recovery procedures should document how to restore the database and reconnect the Render backend using the protected connection configuration.
 
-### 4.3.7 Deployment and Environment Configuration
+### 4.2.7 Deployment and Environment Configuration
 
 The deployment process will be organized into development, testing, and production or demonstration environments.
 
@@ -265,7 +265,7 @@ The class model represents the principal objects required to implement the syste
 
 The model is intended to show the principal classes and relationships, not every field required by the final implementation. Database identifiers, audit fields, validation properties, and framework-specific classes may be added during coding without changing the responsibilities represented here.
 
-### 4.4.2 Main Class Responsibilities
+### 4.3.2 Main Class Responsibilities
 
 | Class | Main responsibility |
 |---|---|
@@ -306,7 +306,7 @@ The model is intended to show the principal classes and relationships, not every
 | Notification | Stores a message or notification for a user |
 | AuditLog | Records important system and administrative actions |
 
-### 4.4.3 Class Relationships
+### 4.3.3 Class Relationships
 
 The main relationships are:
 
@@ -450,7 +450,7 @@ classDiagram
 
 The diagram is a logical design. The final database implementation will use explicit junction tables and foreign-key constraints for many-to-many relationships. Some one-to-one and optional relationships will be enforced through unique constraints and nullable foreign keys.
 
-### 4.4.4 Separation of Academic, Advisory, and Official Data
+### 4.3.4 Separation of Academic, Advisory, and Official Data
 
 The system must preserve the distinction between three types of information:
 
@@ -470,7 +470,7 @@ The database will use UUID primary keys for most application entities to provide
 
 The database design must support historical records. Curriculum versions, placement policy versions, course attempts, model versions, prediction runs, and placement evaluations must not be overwritten in ways that erase the context under which they were created.
 
-### 4.5.2 Entity Groups
+### 4.4.2 Entity Groups
 
 | Entity group | Principal tables | Purpose |
 |---|---|---|
@@ -483,7 +483,7 @@ The database design must support historical records. Curriculum versions, placem
 | Selection guidance | PlacementCycle, AcademicField, EngineeringProgrammeOption, EligibilityPolicy, PolicyVersion, StudentPreference, EligibilityEvaluation, PlacementRecommendation, PlacementDecision | Two-stage selection guidance and official decision traceability |
 | Administration | Notification, AuditLog, SystemConfiguration | System messages, audit history, and controlled configuration |
 
-### 4.5.3 Entity Relationship Diagram
+### 4.4.3 Entity Relationship Diagram
 
 **Figure 4.4: Conceptual entity relationship diagram**
 
@@ -528,7 +528,7 @@ erDiagram
 
 The ERD is a conceptual representation of the principal entities and relationships. The detailed physical schema will be refined during implementation after the university's approved data definitions, placement rules, and available historical records have been confirmed.
 
-### 4.5.4 Relational Schema
+### 4.4.4 Relational Schema
 
 The following schema summary identifies the principal tables and their key relationships. It is a design specification rather than executable SQL; exact column lengths, nullability, database roles, indexes, and migration details will be finalized during implementation.
 
@@ -575,7 +575,7 @@ The following schema summary identifies the principal tables and their key relat
 
 For polymorphic option references in StudentPreference, PlacementRecommendation, and PlacementDecision, the final physical schema should avoid unenforced generic foreign keys. A preferred implementation is to use separate nullable foreign-key columns for AcademicField and EngineeringProgrammeOption with a database check constraint ensuring exactly the appropriate option column is populated for the selected stage and option type. An alternative is a shared PlacementOption supertype table referenced by both option categories. The implementation will choose one consistent approach and enforce referential integrity in PostgreSQL.
 
-### 4.5.5 Normalization and Integrity Rules
+### 4.4.5 Normalization and Integrity Rules
 
 The database will be designed to reduce duplication and update anomalies. The principal normalization decisions are:
 
@@ -598,7 +598,7 @@ The following integrity rules are required:
 11. Prediction records must reference a model version and a defined prediction task.
 12. Historical academic attempts, prediction runs, and policy evaluations must not be silently overwritten.
 
-### 4.5.6 Indexing and Query Design
+### 4.4.6 Indexing and Query Design
 
 Indexes will be added to columns frequently used for joins, filtering, authorization checks, and reporting. Candidate indexes include:
 
@@ -616,7 +616,7 @@ Indexes will be added to columns frequently used for joins, filtering, authoriza
 
 Indexes should be added based on actual query patterns and tested with representative data. Excessive indexes should be avoided because they increase storage and can slow inserts and updates.
 
-### 4.5.7 Data Dictionary Conventions
+### 4.4.7 Data Dictionary Conventions
 
 The physical data dictionary will be completed alongside the database migrations. Each field will document its name, data type, nullability, key status, validation rule, and description. The following examples establish the intended conventions:
 
@@ -641,7 +641,7 @@ The physical data dictionary will be completed alongside the database migrations
 
 The final field definitions must be checked against the official academic data dictionary and approved institutional documents. The project must not assume that a locally invented field name or grading range is an official university standard.
 
-### 4.5.8 Data Import and Historical Data Management
+### 4.4.8 Data Import and Historical Data Management
 
 Historical academic data will be used only after the required university authorization and any applicable ethical approval have been obtained. The initial prototype may support controlled import from approved structured files. Imported data must pass validation before they are inserted into operational tables.
 
@@ -675,7 +675,7 @@ The design objectives are:
 - Use consistent forms, labels, status indicators, tables, and feedback messages.
 - Avoid presenting a recommendation as an official academic or placement decision.
 
-### 4.6.2 Main Navigation Structure
+### 4.5.2 Main Navigation Structure
 
 The navigation will be generated according to the authenticated user's role and permitted department scope.
 
@@ -690,7 +690,7 @@ The navigation will be generated according to the authenticated user's role and 
 
 The exact menu items shown to a user will depend on approved permissions and the modules enabled for the user's department. Hiding a menu item is not sufficient authorization; every corresponding backend endpoint must independently enforce permission checks.
 
-### 4.6.3 Student Dashboard
+### 4.5.3 Student Dashboard
 
 **Figure 4.5: Student dashboard storyboard**
 
@@ -708,25 +708,25 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
-### 4.6.4 Academic Records and Progress Interface
+### 4.5.4 Academic Records and Progress Interface
 
 The academic-record interface will display course registrations, assessment information where authorized, official results, credit values, and historical attempts. Students will have read-only access to their own official academic records. Staff access and editing functions will depend on the relevant authorization.
 
 The progress interface will summarize completed, repeated, failed, outstanding, and currently registered courses using verified curriculum and grading rules. Where course equivalence or curriculum information is uncertain, the system should identify the unresolved information rather than calculate a misleading progress result.
 
-### 4.6.5 Prediction and Workload Interfaces
+### 4.5.5 Prediction and Workload Interfaces
 
 The prediction interface will allow an eligible student or authorized staff member to request or view supported prediction outputs. It will identify whether the output is course-level or semester-level, the relevant academic context, the prediction date, and the explanatory factors available from the model. It will not promise certainty or present an unsupported probability as a guarantee.
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
 
-### 4.6.6 Advising and Personalized Study Plan Interfaces
+### 4.5.6 Advising and Personalized Study Plan Interfaces
 
 The advising interface will present the student's permitted academic information, relevant verified programme rules, and available support indicators to an authorized advisor. Advising records should include the date, advisor, summary, and any agreed follow-up actions.
 
 The study-planning interface will allow a student to create, edit, complete, and review study-plan items. Suggested tasks may be generated using transparent rules and available academic information, but the student must be able to review and modify the plan. The system should not imply that a suggested plan guarantees a particular academic outcome.
 
-### 4.6.7 Two-Stage Selection Guidance Interfaces
+### 4.5.7 Two-Stage Selection Guidance Interfaces
 
 The selection-guidance interface must visibly distinguish the two stages.
 
@@ -771,19 +771,19 @@ flowchart TD
 
 If the active placement cycle, eligibility rules, thresholds, or programme options cannot be verified, the interface must explain that a definitive result cannot be provided. It must not substitute invented thresholds or infer official eligibility from incomplete information.
 
-### 4.6.8 Administrative and Staff Interfaces
+### 4.5.8 Administrative and Staff Interfaces
 
 Staff interfaces will focus on the tasks permitted by the user's role. Lecturers or instructors may access assigned course information and authorized assessment functions. Academic advisors may view permitted advisee records and maintain advising sessions. Department heads may access approved department-level summaries. System administrators manage accounts and technical configuration but do not automatically gain authority to alter official academic decisions. Authorized placement personnel maintain verified placement information and record official placement decisions.
 
 Administrative screens should use confirmation steps for sensitive actions, display the affected records, and record important operations in the audit log. Bulk imports and policy updates should include validation summaries before changes are committed.
 
-### 4.6.9 User Feedback and Accessibility
+### 4.5.9 User Feedback and Accessibility
 
 The interface will provide clear feedback for successful operations, validation errors, unavailable services, and permission failures. Loading states should be shown for operations that require additional processing. Empty states should explain why no data are displayed and what action may be needed.
 
 Forms should use descriptive labels, keyboard-accessible controls, sufficient contrast, and meaningful error messages. Tables and charts should include clear headings and labels. Important statuses should not be conveyed by color alone. Responsive layouts should preserve access to essential functions on smaller screens.
 
-### 4.6.10 Interface Validation
+### 4.5.10 Interface Validation
 
 The proposed interfaces will be reviewed through walkthroughs and user-acceptance testing with appropriate participants, subject to institutional permission. Testing will examine whether users can locate academic records, understand the difference between official results and predictions, request available advising support, manage a study plan, and understand the two-stage selection process. Feedback will be used to refine navigation, labels, data presentation, and error messages before final demonstration.
 
