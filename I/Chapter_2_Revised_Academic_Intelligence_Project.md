@@ -773,10 +773,11 @@ than placing every function inside one machine-learning model:
     concentration.
 -   A study-planning component will propose schedules subject to the
     student's available time and known academic commitments.
--   A conversational AI layer will explain validated system information
-    and guide users to relevant academic resources. It will not be
-    allowed to invent official academic rules or make final
-    institutional decisions.
+-   An AI-assisted explanation interface may explain validated system
+    information and guide users to relevant academic resources. Formal
+    eligibility and prerequisite checks will use deterministic rules
+    based on approved policy data. The interface will not invent official
+    academic rules or make final institutional decisions.
 
 The academic-support scope covers Computer Science, Information Technology, and Information Systems with phased feature depth. The university-wide field-selection guidance is available to all eligible participants, while the second-stage Engineering programme guidance is restricted to students who selected Pre-Engineering. Direct integration with every institutional information system, automated lecturer ranking, and guaranteed prediction of a student's entire academic future are not objectives of the initial implementation.
 
