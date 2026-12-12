@@ -708,7 +708,7 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
-**Figure 4.7: Student dashboard wireframe**
+**Figure 4.6: Student dashboard wireframe**
 
 The following conceptual wireframe shows the intended information hierarchy. It is a layout specification, not a final graphic design; colors, typography, spacing, and responsive behavior will be refined during frontend implementation.
 
@@ -753,7 +753,7 @@ The prediction interface will allow an eligible student or authorized staff memb
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
 
-**Figure 4.8: Prediction result screen wireframe**
+**Figure 4.7: Prediction result screen wireframe**
 
 ```mermaid
 flowchart TB
@@ -799,7 +799,7 @@ The selection-guidance interface must visibly distinguish the two stages.
 - Does not allow a non-Pre-Engineering student to enter the Stage Two workflow.
 - Keeps the official decision separate and restricts its entry to authorized placement personnel.
 
-**Figure 4.6: Selection guidance navigation flow**
+**Figure 4.8: Selection guidance navigation flow**
 
 ```mermaid
 flowchart TD
