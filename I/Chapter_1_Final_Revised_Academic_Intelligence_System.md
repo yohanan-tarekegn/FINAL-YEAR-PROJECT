@@ -104,7 +104,7 @@ The system will use academic information that is lawfully and officially made av
 
 **F. Platform boundary**
 
-The project will deliver a responsive web application accessible through supported web browsers. A separate native Android or iOS application is not included in the current scope. The deployment environment will be selected according to available university or project infrastructure and institutional approval.
+The project will deliver a responsive web application accessible through supported web browsers. A separate native Android or iOS application is not included in the current scope. The planned final deployment is a React frontend hosted on Vercel, a Django and Django REST Framework backend hosted on Render, and a Supabase managed database. Final deployment remains subject to service availability, configuration, cost limits, and any institutional approval requirements.
 
 ### 1.4.2 Limitations
 
@@ -156,7 +156,7 @@ The planned technical environment is:
 | Backend | Python and Django | Application logic, authentication, permissions, and server-side processing |
 | API layer | Django REST Framework | Controlled communication between the frontend and backend |
 | Frontend | React and JavaScript | Responsive user interface and dashboards |
-| Database | PostgreSQL | Persistent storage of structured academic and system data |
+| Database | Supabase (managed PostgreSQL database) | Managed relational storage for structured academic and system data |
 | Data processing | Python, pandas, NumPy | Data cleaning, transformation, and analysis |
 | Machine learning | scikit-learn | Baseline and candidate performance-prediction models |
 | Visualization | Chart.js | Academic charts and dashboard visualizations |
@@ -164,7 +164,7 @@ The planned technical environment is:
 | Version control | Git and GitHub | Source-code management and collaboration |
 | Testing | Django testing tools and appropriate JavaScript testing tools | Unit, integration, and application testing |
 
-The final implementation will use the technologies listed above as the proposed project stack. Any change required by the development environment or supervisor will be documented rather than leaving multiple competing frameworks in the final design.
+The final implementation will use the technologies listed above as the proposed project stack. The React frontend is planned for deployment on Vercel, the Django and Django REST Framework backend on Render, and the Supabase managed database will provide persistent storage. Any change required by the development environment or supervisor will be documented rather than leaving multiple competing frameworks in the final design.
 
 The main technical risks are data access, data quality, integration with existing university systems, and the availability of verified curriculum and placement rules. These risks can be reduced through early consultation with authorized offices, data profiling, controlled data imports, and staged implementation. The predictive component will be evaluated using suitable training and test procedures. Where possible, chronological or cohort-based separation will be used to reduce the risk of information leakage. Model evaluation will consider class-wise precision, recall, F1-score, confusion matrices, and other appropriate measures rather than relying only on overall accuracy.
 
@@ -280,7 +280,7 @@ The proposed software development environment is summarized below.
 | Backend language and framework | Python with Django |
 | API framework | Django REST Framework |
 | Frontend | React, JavaScript, HTML, and CSS |
-| Database management system | PostgreSQL |
+| Database platform | Supabase (managed PostgreSQL) |
 | Data analysis | pandas and NumPy |
 | Machine learning | scikit-learn |
 | Visualization | Chart.js |
@@ -288,7 +288,7 @@ The proposed software development environment is summarized below.
 | Version control | Git and GitHub |
 | Modeling tools | diagrams.net and UML-compatible modeling tools |
 | Testing tools | Django test framework and suitable frontend testing tools |
-| Deployment environment | Approved university server or an available project hosting environment |
+| Frontend hosting | Vercel |
 
 ### 1.7.6 Hardware Requirements
 
@@ -302,10 +302,10 @@ The proposed system will require:
 - A supported operating system for development and deployment.
 - Python and the Django framework for backend development.
 - React and a modern web browser for the frontend.
-- PostgreSQL for persistent data storage.
+- Supabase for managed persistent data storage (PostgreSQL).
 - Machine-learning and data-processing libraries for the predictive component.
 - Version-control and testing tools.
-- An approved server or hosting environment for deployment.
+- Vercel for frontend hosting, Render for backend hosting, and Supabase for the managed database.
 
 **Hardware requirements**
 - A development computer with sufficient memory and storage to run the development environment.
