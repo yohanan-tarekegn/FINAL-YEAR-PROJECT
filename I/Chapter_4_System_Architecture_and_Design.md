@@ -181,7 +181,7 @@ The state charts describe the lifecycle of important system records and workflow
 
 **Figure 4.3: Course registration lifecycle**
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
     [*] --> Draft
     Draft --> Submitted: Student submits request
@@ -196,13 +196,13 @@ stateDiagram-v2
     Cancelled --> [*]
     Withdrawn --> [*]
     Completed --> [*]
-\`\`\`
+```
 
 A registration is not considered official merely because a student has submitted a request. The transition to Registered occurs only after the backend has checked the applicable academic rules and any required authorization.
 
 **Figure 4.4: Prediction request lifecycle**
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
     [*] --> Requested
     Requested --> Validating: Prediction service receives request
@@ -216,13 +216,13 @@ stateDiagram-v2
     Rejected --> [*]
     Failed --> [*]
     Cancelled --> [*]
-\`\`\`
+```
 
 A completed prediction stores its task type, target definition, model version, prediction cut-off, execution time, and output. Failure or rejection must not create an official academic result.
 
 **Figure 4.5: Study-plan item lifecycle**
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
     [*] --> NotStarted
     NotStarted --> InProgress: Student begins task
@@ -234,13 +234,13 @@ stateDiagram-v2
     InProgress --> Cancelled: Student cancels task
     Completed --> [*]
     Cancelled --> [*]
-\`\`\`
+```
 
 The student owns and may edit the study plan. The lifecycle records progress and does not imply that the system can verify the actual completion of independent study activities.
 
 **Figure 4.6: Placement evaluation and official decision lifecycle**
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
     [*] --> AwaitingVerifiedPolicy
     AwaitingVerifiedPolicy --> ReadyForEvaluation: Applicable policy is verified
@@ -257,7 +257,7 @@ stateDiagram-v2
     DeferredForReview --> AwaitingOfficialDecision: Review completed
     OfficiallyApproved --> [*]
     OfficiallyNotApproved --> [*]
-\`\`\`
+```
 
 The chart deliberately separates a completed eligibility evaluation and advisory recommendation from an official placement decision. Only authorized university personnel may record the official decision. A system-generated recommendation cannot automatically approve or reject a student's placement.
 
@@ -436,7 +436,7 @@ The main relationships are:
 
 **Figure 4.7: Main object-oriented class model**
 
-\`\`\`mermaid
+```mermaid
 classDiagram
     class User {
       -UUID userId
@@ -679,7 +679,7 @@ classDiagram
     EligibilityEvaluation "1" --> "0..1" PlacementDecision : may lead to
     User "1" -- "0..*" Notification : receives
     User "1" -- "0..*" AuditLog : actor
-\`\`\`
+```
 The diagram uses generalization to show Student and Staff as specialized application account types derived from the common User class; the database may persist their additional profile fields in linked one-to-one profile tables. The diagram uses UML visibility notation: `+` denotes public operations or attributes, `-` denotes private implementation details, and `#` denotes protected members where inheritance requires them. It also distinguishes associations (`--`), aggregation (`o--`), composition (`*--`), and generalization where a true subtype relationship exists. Composition is used for lifecycle-dependent records such as study-plan items and model versions; aggregation is used where a department or placement cycle groups records that may have independent institutional identity. The class model is a logical object-oriented design. The physical database will enforce relationships through primary keys, foreign keys, unique constraints, and check constraints.
 
 ### 4.3.4 Separation of Academic, Advisory, and Official Data
@@ -719,7 +719,7 @@ The database design must support historical records. Curriculum versions, placem
 
 **Figure 4.8: Conceptual entity relationship diagram**
 
-\`\`\`mermaid
+```mermaid
 erDiagram
     USER {
       uuid user_id PK
@@ -1022,7 +1022,7 @@ erDiagram
     USER ||--o{ NOTIFICATION : receives
     USER o|--o{ AUDIT_LOG : performs
     USER ||--o{ SYSTEM_CONFIGURATION : updates
-\`\`\`
+```
 The ERD identifies primary keys (PK), foreign keys (FK), and unique business identifiers (UK) in the entity attributes. Relationship symbols show cardinality, including optional one-to-one, one-to-many, and optional relationships. The placement option references use separate nullable foreign keys for an AcademicField or EngineeringProgrammeOption. PostgreSQL check constraints must enforce that exactly one option reference is populated and that it matches the stage being evaluated. The detailed physical schema will be finalized against approved university data definitions and placement rules.
 
 ### 4.4.4 Relational Schema
@@ -1589,11 +1589,11 @@ The proposed interfaces will be reviewed through walkthroughs and user-acceptanc
 
 ### 4.5.11 React Interface Prototype and Visual Reference Placeholders
 
-A small React/Vite frontend prototype has been prepared in the repository's \`II/\` folder to establish the basic structure and visual direction for the screens described in this section. The prototype currently contains a public landing page, a student workspace dashboard, and an administrator workspace dashboard. It also provides navigation placeholders for the other planned modules. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
+A small React/Vite frontend prototype has been prepared in the repository's `II/` folder to establish the basic structure and visual direction for the screens described in this section. The prototype currently contains a public landing page, a student workspace dashboard, and an administrator workspace dashboard. It also provides navigation placeholders for the other planned modules. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
 
 The prototype follows the selected frontend technology and is intended to be extended during the implementation phase. Its current folder structure is:
 
-\`\`\`text
+```text
 II/
 ├── index.html
 ├── package.json
@@ -1603,7 +1603,7 @@ II/
     ├── main.jsx
     ├── App.jsx
     └── styles.css
-\`\`\`
+```
 
 The initial visual references are to be inserted after the prototype is reviewed and screenshots are supplied or captured from the running frontend. The placeholders below intentionally reserve space for those figures; they are not screenshots.
 
@@ -1611,7 +1611,7 @@ The initial visual references are to be inserted after the prototype is reviewed
 
 > **SCREENSHOT PLACEHOLDER — LANDING PAGE**
 >
-> Insert the approved screenshot of the React landing page here. Suggested file: \`II/assets/screenshots/landing-page.png\`.
+> Insert the approved screenshot of the React landing page here. Suggested file: `II/assets/screenshots/landing-page.png`.
 
 The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. Its optional campus or student-learning image area is currently a labelled placeholder. An approved image may be supplied later; no unapproved university branding or student photograph is assumed.
 
@@ -1619,7 +1619,7 @@ The landing page introduces the platform, communicates its student-centred purpo
 
 > **SCREENSHOT PLACEHOLDER — STUDENT DASHBOARD**
 >
-> Insert the approved screenshot of the React student dashboard here. Suggested file: \`II/assets/screenshots/student-dashboard.png\`.
+> Insert the approved screenshot of the React student dashboard here. Suggested file: `II/assets/screenshots/student-dashboard.png`.
 
 The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The layout is designed to distinguish verified academic records from analytical estimates.
 
@@ -1627,13 +1627,13 @@ The student dashboard presents an academic summary, progress area, next-step act
 
 > **SCREENSHOT PLACEHOLDER — ADMINISTRATOR CONTROL PANEL**
 >
-> Insert the approved screenshot of the React administrator dashboard here. Suggested file: \`II/assets/screenshots/admin-dashboard.png\`.
+> Insert the approved screenshot of the React administrator dashboard here. Suggested file: `II/assets/screenshots/admin-dashboard.png`.
 
 The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to user and role management, academic structure, placement policy, reporting, audit, and configuration areas. It does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
 
 **Figure 4.17: Role-based application navigation flow**
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A[Public Landing Page] --> B[Open Application]
     B --> C[Authentication Screen - future implementation]
@@ -1662,7 +1662,7 @@ flowchart TD
     Q --> T
     R --> T
     S --> T
-\`\`\`
+```
 
 The navigation flow is a design model, not a claim that all listed screens are already implemented. The current prototype demonstrates only the landing page and the student and administrator overview screens. Other role workspaces and module pages remain planned navigation destinations. During implementation, the frontend will use the authenticated user's permissions to render relevant navigation, while Django will independently enforce authorization for every protected API request.
 
