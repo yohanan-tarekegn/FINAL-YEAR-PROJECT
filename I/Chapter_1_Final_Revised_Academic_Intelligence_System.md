@@ -288,7 +288,7 @@ The proposed software development environment is summarized below.
 | Version control | Git and GitHub |
 | Modeling tools | diagrams.net and UML-compatible modeling tools |
 | Testing tools | Django test framework and suitable frontend testing tools |
-| Frontend hosting | Vercel |
+| Frontend hosting | Vercel |\n| Backend hosting | Render |
 
 ### 1.7.6 Hardware Requirements
 
