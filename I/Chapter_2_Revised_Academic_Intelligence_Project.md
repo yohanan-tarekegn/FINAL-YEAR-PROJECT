@@ -327,7 +327,13 @@ should complement human academic advising rather than replace it.
 Predictions and automated recommendations should support, not override,
 the judgment of students and authorized university advisors.
 
-## 2.7 Review of Related Literature and Existing Research
+## 2.7 Description of the Proposed System
+
+This section describes the proposed system in light of the existing practices and the related research discussed below. The literature is treated as evidence informing design choices, not as proof that a particular feature will work with Hawassa University data. Research on student performance prediction, academic advising, early-warning approaches, workload support, and study planning provides precedents for individual components. The project contribution is the integration of feasible, explainable academic support functions within the confirmed institutional scope. Reported results from other institutions will not be presented as expected performance for this system.
+
+### 2.7.1 Related Research Foundations
+
+The following subsections synthesize the studies and comparative findings reviewed for this project. They are included within the description of the proposed system, rather than as an additional major chapter section, to retain the seven-section structure required by the departmental documentation guideline.
 
 This section reviews research relevant to the major areas of the
 proposed system. It considers student performance prediction, academic
@@ -336,7 +342,7 @@ AI-supported advising. The reviewed studies provide a basis for
 selecting appropriate methods and identifying areas that the proposed
 system may address.
 
-### 2.7.1 Student Academic Performance Prediction
+### 2.7.1.1 Student Academic Performance Prediction
 
 Student performance prediction applies statistical analysis and
 machine-learning methods to historical or current educational data to
@@ -418,7 +424,7 @@ using information that would not be available at prediction time, and
 report class-specific precision, recall, and F1-score rather than
 relying only on overall accuracy.
 
-### 2.7.2 Academic Advising and Conversational Support Systems
+### 2.7.1.2 Academic Advising and Conversational Support Systems
 
 Academic advising involves more than predicting grades. It may include
 helping students understand academic regulations, registration
@@ -469,7 +475,7 @@ Decisions such as registration eligibility and prerequisite completion
 should be checked by a rule-based component using approved curriculum
 information.
 
-### 2.7.3 Academic Risk Identification and Early Warning
+### 2.7.1.3 Academic Risk Identification and Early Warning
 
 Early-warning systems aim to identify students who may be at risk of
 poor academic outcomes while there is still time for support. Their
@@ -492,7 +498,7 @@ should be offered an opportunity for review and support, not labelled as
 certain to fail. Authorized academic staff should be able to consider
 circumstances that are not represented in the dataset.
 
-### 2.7.4 Personalized Study Planning and Workload Support
+### 2.7.1.4 Personalized Study Planning and Workload Support
 
 Personalized study planning requires the system to consider the
 student's learning priorities together with practical constraints.
@@ -521,7 +527,7 @@ schedule. Self-reported study hours and personal understanding ratings
 should be treated as optional, potentially imprecise inputs rather than
 unquestionable facts.
 
-### 2.7.5 Summary and Comparative Analysis of Related Studies
+### 2.7.1.5 Summary and Comparative Analysis of Related Studies
 
   ----------------------------------------------------------------------------------
   Study             Context and focus  Methods or system    Relevance to the
@@ -586,7 +592,7 @@ while others focus on conversational advising or academic pathway
 recommendations. Their findings cannot be assumed to transfer directly
 to Hawassa University without local validation.
 
-### 2.7.6 Identified Research and System Development Gap
+### 2.7.1.6 Identified Research and System Development Gap
 
 The reviewed work provides a foundation for the proposed project, but it
 does not establish that one system already provides all the functions
@@ -625,7 +631,13 @@ using available, authorized data and feedback from relevant users. The
 project will not claim that the system guarantees improved grades or
 replaces academic advisors.
 
-## 2.8 Description of the Proposed System
+### 2.7.2 Proposed System Overview
+
+The proposed system is titled **AI-Powered Academic Intelligence & Student Performance Prediction System**. It is a web-based academic intelligence and decision-support system intended to help students monitor academic performance, identify potential difficulties, plan their studies, and make informed academic decisions. It will also provide authorized instructors and academic advisors with relevant information for supporting students.
+
+The implementation has two connected but distinct scopes. First, the field-selection guidance component supports all eligible students participating in the university-wide field-selection process, regardless of which field they may choose. Second, only students who select Pre-Engineering and must subsequently choose a specific Engineering programme receive the second-stage programme-selection guidance. Separately, the Faculty of Informatics academic services cover Computer Science (CS), Information Technology (IT), and Information Systems (IS), with advanced academic-intelligence functions initially implemented for CS and foundational services for IT and IS.
+
+The exact timing, academic inputs, available fields/programmes, and eligibility thresholds for each placement stage must be configured from current university-approved documents. Until those documents are obtained and verified, the system requirements will not assume a particular semester, GPA threshold, ranking formula, or programme list.
 
 The proposed system is titled **AI-Powered Academic Intelligence &
 Student Performance Prediction System**. It is a web-based academic
@@ -635,14 +647,9 @@ their studies, and make informed academic decisions. It will also
 provide authorized instructors and academic advisors with relevant
 information for supporting students.
 
-The proposed system will initially be developed for a defined
-undergraduate programme at Hawassa University, subject to access to the
-required academic records, curriculum information, and institutional
-approval. Its initial implementation will focus on the selected
-programme rather than attempting to cover every department or
-university.
+The academic-support modules will use one integrated platform for CS, IT, and IS. Advanced prediction, workload intelligence, and personalized study planning will initially focus on CS; IT and IS will receive student profiles, academic records, basic progress monitoring, shared-course information, and limited guidance based on verified programme rules. The staged field-selection guidance is a separate university-wide function and is not restricted to the Faculty of Informatics.
 
-### 2.8.1 Student Performance Prediction
+### 2.7.2.1 Student Performance Prediction
 
 The system will analyze available historical academic records and
 current-semester information to estimate student performance or identify
@@ -651,14 +658,12 @@ GPA, previous course results, current assessment marks, attendance, and
 course history, depending on data availability and institutional
 authorization.
 
-The prediction component will be trained and evaluated using appropriate
-machine-learning methods. The system will present prediction results as
-estimates, not guaranteed outcomes. Where feasible, it will provide
+The prediction component will support two distinct tasks where the authorized dataset is adequate: (1) course-level outcome or academic-risk estimation for an individual registered CS course, and (2) semester-level performance estimation, such as semester GPA or an approved performance category. These tasks may require separate models and target definitions. The prediction time point and input variables will be selected only after examining the assessment calendar and dataset, so that information recorded after the target outcome is not used as an input. CGPA and previous course results may be used as historical indicators where appropriate; the system will not assume that one model predicts every outcome. The models will be trained and evaluated using suitable machine-learning methods. Results will be presented as estimates, not guaranteed outcomes. Where feasible, it will provide
 explanations of the factors associated with a prediction so that
 students and advisors can understand why further attention may be
 appropriate.
 
-### 2.8.2 AI Academic Advising
+### 2.7.2.2 Rule-Based Academic Advising and AI-Assisted Explanations
 
 The academic advising component will provide students with guidance
 based on their academic records, course information, and verified
@@ -678,7 +683,7 @@ Recommendations will remain advisory. Students and authorized academic
 advisors will retain responsibility for reviewing important academic
 decisions.
 
-### 2.8.3 Semester Workload Intelligence
+### 2.7.2.3 Semester Workload Intelligence
 
 The system will examine a student's selected or registered courses to
 identify potential workload pressure. Depending on the information
@@ -692,7 +697,7 @@ and advisors recognize periods that require additional planning. The
 quality of this component will depend on the completeness and accuracy
 of course and schedule data.
 
-### 2.8.4 Personalized Study Planning
+### 2.7.2.4 Personalized Study Planning
 
 The study-planning component will help students organize study
 activities around their academic priorities and available time. It may
@@ -706,7 +711,7 @@ choose to record their progress. Since self-reported study time and task
 completion may be inaccurate, these values will be treated as planning
 information rather than objective measures of learning.
 
-### 2.8.5 Academic Progress Monitoring
+### 2.7.2.5 Academic Progress Monitoring
 
 The system will present relevant information about student progress,
 including completed courses, current performance, failed or repeated
@@ -718,23 +723,17 @@ Any graduation-delay indication will be presented as an estimate based
 on recorded academic progress and applicable programme rules. It will
 not be treated as an official graduation decision.
 
-### 2.8.6 Department and Degree Recommendation as a Limited Advisory Feature
+### 2.7.2.6 Staged University-Wide Field and Pre-Engineering Programme Selection Guidance
 
-If sufficient programme information and relevant student data are
-available, the system may provide limited guidance to students choosing
-among eligible departments or degree programmes. Recommendations may
-consider academic strengths, subject performance, stated interests, and
-published programme requirements.
+The selection-guidance component has two separate stages:
 
-This feature will be restricted to the programmes for which reliable
-information is available. It will present options with explanations and
-will not make automatic placement decisions. The university's official
-placement procedures and the student's own decision will take
-precedence. If suitable cross-department data are unavailable, the
-feature will use transparent criteria rather than claiming to predict
-which department will guarantee future success.
+**Stage One – University-wide field selection:** The system will support all eligible students participating in the university-wide field-selection process. It will present all fields officially available to the relevant cohort and provide transparent comparisons and guidance using student preferences, interests, academic strengths, and verified eligibility criteria. It is not limited to Natural Science students or to Engineering-related fields.
 
-### 2.8.7 Users and Their Responsibilities
+**Stage Two – Pre-Engineering programme selection:** Only students who have selected Pre-Engineering and are required to choose a specific Engineering programme will receive this second-stage guidance. The system will present the Engineering programmes officially available to that cohort and explain relevant programme characteristics and verified selection criteria. The exact timing and academic results used at this stage will be configured only after the current university placement policy is obtained and confirmed.
+
+Both stages will use transparent, configurable rules and verified information rather than an unvalidated machine-learning placement model. Recommendations are advisory: the system will not rank students for official placement, guarantee admission, or replace the university's authorized placement decision. Each recommendation should identify the policy version and criteria used so that its basis can be reviewed.
+
+### 2.7.2.7 Users and Their Responsibilities
 
 The proposed system will support the following users:
 
@@ -759,7 +758,7 @@ Access to student records will be controlled according to user roles and
 institutional requirements. The system will use only data that the
 project is authorized to process.
 
-### 2.8.8 Proposed System Approach and Boundaries
+### 2.7.2.8 Proposed System Approach and Boundaries
 
 The proposed system will combine several complementary techniques rather
 than placing every function inside one machine-learning model:
