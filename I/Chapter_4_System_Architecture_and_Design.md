@@ -645,8 +645,8 @@ classDiagram
       +recordEvent(actor,action) void
     }
 
-    User "1" --> "0..1" Student : profile
-    User "1" --> "0..1" Staff : profile
+    User <|-- Student
+    User <|-- Staff
     User "1" *-- "0..*" UserRole : role assignments
     Role "1" -- "0..*" UserRole : assigned role
     Department "1" o-- "0..*" Programme : contains
@@ -680,7 +680,7 @@ classDiagram
     User "1" -- "0..*" Notification : receives
     User "1" -- "0..*" AuditLog : actor
 \`\`\`
-The diagram uses UML visibility notation: `+` denotes public operations or attributes, `-` denotes private implementation details, and `#` denotes protected members where inheritance requires them. It also distinguishes associations (`--`), aggregation (`o--`), composition (`*--`), and generalization where a true subtype relationship exists. Composition is used for lifecycle-dependent records such as study-plan items and model versions; aggregation is used where a department or placement cycle groups records that may have independent institutional identity. The class model is a logical object-oriented design. The physical database will enforce relationships through primary keys, foreign keys, unique constraints, and check constraints.
+The diagram uses generalization to show Student and Staff as specialized application account types derived from the common User class; the database may persist their additional profile fields in linked one-to-one profile tables. The diagram uses UML visibility notation: `+` denotes public operations or attributes, `-` denotes private implementation details, and `#` denotes protected members where inheritance requires them. It also distinguishes associations (`--`), aggregation (`o--`), composition (`*--`), and generalization where a true subtype relationship exists. Composition is used for lifecycle-dependent records such as study-plan items and model versions; aggregation is used where a department or placement cycle groups records that may have independent institutional identity. The class model is a logical object-oriented design. The physical database will enforce relationships through primary keys, foreign keys, unique constraints, and check constraints.
 
 ### 4.3.4 Separation of Academic, Advisory, and Official Data
 
@@ -1037,7 +1037,7 @@ The following schema summary identifies the principal tables and their key relat
 | Student | student_id | user_id → User, student_number, admission_year, academic_status |
 | Staff | staff_id | user_id → User, department_id → Department, staff_number, staff_type |
 | Department | department_id | department_code, department_name |
-| Programme | programme_id | department_id → Department (nullable for institution-wide options), programme_code, programme_name |
+| Programme | programme_id | department_id → Department, programme_code, programme_name |
 | AcademicPeriod | academic_period_id | academic_year, semester, start_date, end_date, status |
 | Course | course_id | course_code, course_title, credit_hours, description, status |
 | CurriculumVersion | curriculum_version_id | programme_id → Programme, version_name, effective_from, effective_to |
@@ -1048,7 +1048,7 @@ The following schema summary identifies the principal tables and their key relat
 | Assessment | assessment_id | offering_id → CourseOffering, title, assessment_type, weight, due_date |
 | AssessmentResult | assessment_result_id | assessment_id → Assessment, registration_id → Registration, score, recorded_by → Staff, recorded_at |
 | PredictionModel | prediction_model_id | task_type, target_definition, description, status |
-| ModelVersion | model_version_id | prediction_model_id → PredictionModel, version_label, training_data_reference, evaluation_summary, created_at |
+| ModelVersion | model_version_id | prediction_model_id → PredictionModel, version_label, training_data_reference, evaluation_summary (JSONB), created_at |
 | PredictionRun | prediction_run_id | model_version_id → ModelVersion, student_id → Student, academic_period_id → AcademicPeriod, registration_id → Registration (nullable), prediction_time, executed_at |
 | PredictionResult | prediction_result_id | prediction_run_id → PredictionRun, predicted_value, predicted_category, confidence_or_probability (nullable), explanation_summary |
 | WorkloadRecord | workload_record_id | student_id → Student, academic_period_id → AcademicPeriod, total_credits, scheduled_hours, calculation_date |
@@ -1172,7 +1172,7 @@ The following logical data dictionary expands the schema summary by listing the 
 | Department | department_code | VARCHAR(20) | UNIQUE, NOT NULL | Department code, e.g. CS, IT, IS |
 | Department | department_name | VARCHAR(120) | NOT NULL | Department name |
 | Programme | programme_id | UUID | PK | Programme identifier |
-| Programme | department_id | UUID | FK Department, NULL | Owning department; NULL only for institution-wide catalogue options where approved |
+| Programme | department_id | UUID | FK Department, NOT NULL | Owning department for the academic programme |
 | Programme | programme_code | VARCHAR(30) | NOT NULL | Programme code |
 | Programme | programme_name | VARCHAR(160) | NOT NULL | Programme name |
 | AcademicPeriod | academic_period_id | UUID | PK | Academic-period identifier |
@@ -1363,7 +1363,7 @@ The following logical data dictionary expands the schema summary by listing the 
 
 **Required cross-record constraints:** username, email, student number, staff number, and role name are unique within the approved account scope. A course code must be unique within its approved institutional scope. Curriculum-course pairs, user-role pairs, and prerequisite pairs must not be duplicated. Registration attempts must be unique for the appropriate student and course offering. Assessment-result records must not duplicate the same assessment and registration. The assessment and registration must refer to the same course offering; this should be enforced using a composite foreign-key design or a database trigger in addition to service validation. Stage One preferences and recommendations must reference an AcademicField only; Stage Two records must reference an EngineeringProgrammeOption only. A check constraint must prevent both option columns being populated or both being empty where an option is required. Stage Two records must also be blocked unless the student's verified placement record satisfies the Pre-Engineering condition and the approved policy requires a specific Engineering programme.
 
-The data dictionary is a logical design contract. Final field lengths, enumerated values, nullability, defaults, and any institution-specific identifiers must be checked against approved source records before production migrations are applied.
+For course-level prediction, PredictionRun.registration_id is required and must identify the student's registration in the target offering. For semester-level prediction, registration_id is NULL and the run targets the student's academic period. The backend and database constraints must keep the prediction task and registration context consistent. A numeric prediction result should populate predicted_value; a categorical result should populate predicted_category, according to the task definition.\n\nThe data dictionary is a logical design contract. Final field lengths, enumerated values, nullability, defaults, and any institution-specific identifiers must be checked against approved source records before production migrations are applied.
 
 ### 4.4.9 Data Import and Historical Data Management
 
@@ -1416,7 +1416,7 @@ The exact menu items shown to a user will depend on approved permissions and the
 
 ### 4.5.3 Student Dashboard
 
-**Figure 4.13: Student dashboard storyboard**
+**Figure 4.9: Student dashboard storyboard**
 
 The student dashboard is the main entry point after successful authentication. It should present a concise overview rather than overwhelming the student with every available metric.
 
@@ -1432,7 +1432,7 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
-**Figure 4.14: Student dashboard conceptual wireframe**
+**Figure 4.10: Student dashboard conceptual wireframe**
 
 The following conceptual wireframe shows the intended information hierarchy. It is a layout specification, not a final graphic design; colors, typography, spacing, and responsive behavior will be refined during frontend implementation.
 
@@ -1477,7 +1477,7 @@ The prediction interface will allow an eligible student or authorized staff memb
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
 
-**Figure 4.15: Prediction result screen conceptual wireframe**
+**Figure 4.11: Prediction result screen conceptual wireframe**
 
 ```mermaid
 flowchart TB
@@ -1523,7 +1523,7 @@ The selection-guidance interface must visibly distinguish the two stages.
 - Does not allow a non-Pre-Engineering student to enter the Stage Two workflow.
 - Keeps the official decision separate and restricts its entry to authorized placement personnel.
 
-**Figure 4.16: Selection guidance navigation flow**
+**Figure 4.12: Selection guidance navigation flow**
 
 ```mermaid
 flowchart TD
@@ -1546,7 +1546,7 @@ flowchart TD
 
 If the active placement cycle, eligibility rules, thresholds, or programme options cannot be verified, the interface must explain that a definitive result cannot be provided. It must not substitute invented thresholds or infer official eligibility from incomplete information.
 
-**Figure 4.17: Two-stage selection guidance conceptual wireframe**
+**Figure 4.13: Two-stage selection guidance conceptual wireframe**
 
 ```mermaid
 flowchart TB
@@ -1607,7 +1607,7 @@ II/
 
 The initial visual references are to be inserted after the prototype is reviewed and screenshots are supplied or captured from the running frontend. The placeholders below intentionally reserve space for those figures; they are not screenshots.
 
-**Figure 4.9: Public landing page prototype**
+**Figure 4.14: Public landing page prototype**
 
 > **SCREENSHOT PLACEHOLDER — LANDING PAGE**
 >
@@ -1615,7 +1615,7 @@ The initial visual references are to be inserted after the prototype is reviewed
 
 The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. Its optional campus or student-learning image area is currently a labelled placeholder. An approved image may be supplied later; no unapproved university branding or student photograph is assumed.
 
-**Figure 4.10: Student dashboard prototype**
+**Figure 4.15: Student dashboard prototype**
 
 > **SCREENSHOT PLACEHOLDER — STUDENT DASHBOARD**
 >
@@ -1623,7 +1623,7 @@ The landing page introduces the platform, communicates its student-centred purpo
 
 The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The layout is designed to distinguish verified academic records from analytical estimates.
 
-**Figure 4.11: Administrator control panel prototype**
+**Figure 4.16: Administrator control panel prototype**
 
 > **SCREENSHOT PLACEHOLDER — ADMINISTRATOR CONTROL PANEL**
 >
@@ -1631,7 +1631,7 @@ The student dashboard presents an academic summary, progress area, next-step act
 
 The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to user and role management, academic structure, placement policy, reporting, audit, and configuration areas. It does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
 
-**Figure 4.12: Role-based application navigation flow**
+**Figure 4.17: Role-based application navigation flow**
 
 \`\`\`mermaid
 flowchart TD
@@ -1671,6 +1671,6 @@ The navigation flow is a design model, not a claim that all listed screens are a
 
 This chapter has presented the proposed system's architecture and design. The system uses a modular three-tier web architecture with a React frontend deployed on Vercel, a Django and Django REST Framework backend deployed on Render, and a Supabase managed PostgreSQL database. The architecture separates presentation, application logic, persistence, and prediction responsibilities while keeping the initial implementation as a manageable modular application.
 
-The chapter has also described the security architecture, deployment plan, principal object-oriented classes, conceptual entity relationships, relational schema, normalization and integrity requirements, and role-specific user-interface design. Particular attention has been given to protecting academic records, separating official results from predictive estimates, preserving versioned selection policies, and keeping advisory placement recommendations separate from official university decisions.
+The chapter has also described state charts for key workflows, the security architecture and container-free deployment plan, an object-oriented class model, an ERD with key notation and cardinalities, a relational schema, a field-level data dictionary, normalization and integrity requirements, and role-specific user-interface design. A React/Vite prototype in folder II demonstrates the public landing page and the student and administrator dashboards. Screenshot placeholders remain for final visual evidence. Particular attention has been given to protecting academic records, separating official results from predictive estimates, preserving versioned selection policies, and keeping advisory placement recommendations separate from official university decisions.
 
-The design provides the technical foundation for implementation and testing. Physical database migrations, detailed API specifications, final interface mockups, and deployment configuration will be completed and validated during implementation using the approved institutional data and policies available to the project.
+The design provides the technical foundation for implementation and testing. The React prototype is an initial presentation structure only; backend integration, physical database migrations, detailed API specifications, final screenshot assets, and deployment configuration will be completed and validated during implementation using the approved institutional data and policies available to the project.
