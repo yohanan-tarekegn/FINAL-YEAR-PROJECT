@@ -804,68 +804,87 @@ The proposed system has six principal human actors: Student, Lecturer/Instructor
 
 **Figure 3.1: Use case diagram of the proposed system**
 
-```mermaid
-flowchart TB
-    Student[Student]
-    Lecturer[Lecturer / Instructor]
-    Advisor[Academic Advisor]
-    Head[Department Head]
-    Admin[System Administrator]
-    Placement[Authorized University Placement Personnel]
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
 
-    subgraph System["AI-Powered Academic Intelligence & Student Performance Prediction System"]
-        Login([Log in / Log out])
-        Profile([Manage / View Student Profile])
-        Academic([View Academic Records])
-        Progress([Monitor Academic Progress])
-        Courses([View Courses and Prerequisites])
-        Prediction([Request Performance Prediction])
-        Workload([Analyze Academic Workload])
-        Advice([Request Academic Advising])
-        Planner([Create and Manage Study Plan])
-        Results([Manage Assessment and Results])
-        Reports([Generate Academic Reports])
-        Users([Manage User Accounts and Roles])
-        Curriculum([Manage Courses and Curriculum])
-        Audit([Review Audit Information])
-        FieldGuidance([Request Stage One Field Guidance])
-        ProgramGuidance([Request Stage Two Pre-Engineering Programme Guidance])
-        PlacementPolicy([Manage Placement Cycles and Approved Rules])
-    end
+actor Student
+actor "Lecturer / Instructor" as Lecturer
+actor "Academic Advisor" as Advisor
+actor "Department Head" as Head
+actor "System Administrator" as Admin
+actor "Authorized University Placement Personnel" as Placement
 
-    Student --> Login
-    Student --> Profile
-    Student --> Academic
-    Student --> Progress
-    Student --> Courses
-    Student --> Prediction
-    Student --> Workload
-    Student --> Advice
-    Student --> Planner
-    Student --> FieldGuidance
-    Student --> ProgramGuidance
+rectangle "AI-Powered Academic Intelligence & Student Performance Prediction System" {
+    usecase "Log in / Log out" as UC_Login
+    usecase "View / Manage Student Profile" as UC_Profile
+    usecase "View Academic Records" as UC_Records
+    usecase "Monitor Academic Progress" as UC_Progress
+    usecase "View Courses and Prerequisites" as UC_Courses
+    usecase "Request Course-Level Risk Assessment" as UC_CourseRisk
+    usecase "Request Semester Performance Prediction" as UC_SemesterPrediction
+    usecase "Analyze Academic Workload" as UC_Workload
+    usecase "Request Academic Advising" as UC_Advising
+    usecase "Create and Manage Study Plan" as UC_StudyPlan
+    usecase "Manage Assessment and Results" as UC_Results
+    usecase "Generate Academic Reports" as UC_Reports
+    usecase "Manage User Accounts and Roles" as UC_Users
+    usecase "Manage Courses and Curriculum" as UC_Curriculum
+    usecase "Review Audit Information" as UC_Audit
+    usecase "Request Stage One University-Wide\nField Guidance" as UC_Field
+    usecase "Request Stage Two Pre-Engineering\nProgramme Guidance" as UC_Engineering
+    usecase "Manage Placement Cycles and\nApproved Selection Rules" as UC_Placement
+}
 
-    Lecturer --> Login
-    Lecturer --> Results
-    Lecturer --> Reports
+Student -- UC_Login
+Student -- UC_Profile
+Student -- UC_Records
+Student -- UC_Progress
+Student -- UC_Courses
+Student -- UC_CourseRisk
+Student -- UC_SemesterPrediction
+Student -- UC_Workload
+Student -- UC_Advising
+Student -- UC_StudyPlan
+Student -- UC_Field
+Student -- UC_Engineering
 
-    Advisor --> Login
-    Advisor --> Progress
-    Advisor --> Advice
-    Advisor --> Reports
+Lecturer -- UC_Login
+Lecturer -- UC_Results
+Lecturer -- UC_Reports
 
-    Head --> Login
-    Head --> Reports
-    Head --> Progress
+Advisor -- UC_Login
+Advisor -- UC_Progress
+Advisor -- UC_Advising
+Advisor -- UC_Reports
 
-    Admin --> Login
-    Admin --> Users
-    Admin --> Curriculum
-    Admin --> Audit
+Head -- UC_Login
+Head -- UC_Progress
+Head -- UC_Reports
 
-    Placement --> Login
-    Placement --> PlacementPolicy
-    Placement --> Reports
+Admin -- UC_Login
+Admin -- UC_Users
+Admin -- UC_Curriculum
+Admin -- UC_Audit
+
+Placement -- UC_Login
+Placement -- UC_Placement
+Placement -- UC_Reports
+
+note right of UC_Engineering
+  Available only to students
+  who selected Pre-Engineering
+  and are eligible for Stage Two.
+end note
+
+note bottom of UC_CourseRisk
+  Advanced prediction functions
+  are initially scoped to CS,
+  subject to data availability
+  and model validation.
+end note
+@enduml
 ```
 
 The diagram shows the main use cases. Stage One field guidance is available to all eligible students participating in the university-wide selection process. Stage Two programme guidance is available only to students who selected Pre-Engineering and are required to choose an Engineering programme. Authorized placement personnel maintain verified policy data. Other functions are restricted by department and role. For example, the performance prediction and personalized study planning functions are primarily available to eligible CS students in the initial implementation. IT and IS students receive only the limited functions defined in the project scope.
