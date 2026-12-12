@@ -26,18 +26,18 @@ No backend, database connection, authentication service, Docker, or container ru
 
 Requires Node.js and npm.
 
-\`\`\`bash
+```bash
 cd II
 npm install
 npm run dev
-\`\`\`
+```
 
 To create a production frontend build:
 
-\`\`\`bash
+```bash
 npm run build
 npm run preview
-\`\`\`
+```
 
 ## Planned application architecture
 
