@@ -403,7 +403,7 @@ leakage are examined. In particular, variables that directly encode or
 are calculated from the target outcome can make prediction results
 appear unrealistically strong.
 
-Diekuua et al. (2025) examined next-term student performance prediction
+Diekuu et al. (2025) examined next-term student performance prediction
 in degree programmes using an AI-based approach, with a case study from
 Ghana. The study emphasizes the value of longitudinal academic records
 for forecasting future performance and reports that prior academic
