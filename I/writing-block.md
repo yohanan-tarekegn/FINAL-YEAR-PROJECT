@@ -5,15 +5,15 @@
 
 This chapter presents the system analysis and requirements engineering of the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**. It identifies the functional and non-functional requirements, describes the major functions of the proposed system, identifies the principal actors, and explains the constraints, assumptions, and dependencies that influence its development and operation. It also presents the system models that describe the proposed system's interactions, processes, and structural organization.
 
-The proposed system is designed as a web-based academic intelligence and decision-support platform for the Faculty of Informatics at Hawassa University. The faculty consists of three departments: Computer Science (CS), Information Technology (IT), and Information Systems (IS). Although these departments have distinct academic programmes, they share several courses and have related academic requirements.
+The proposed system is designed as a web-based academic intelligence and decision-support platform for the Faculty of Informatics at Hawassa University, together with a separate university-wide, two-stage field and programme selection guidance component. The faculty consists of three departments: Computer Science (CS), Information Technology (IT), and Information Systems (IS). Although these departments have distinct academic programmes, they share several courses and have related academic requirements.
 
-The system will serve all three departments through one integrated platform. However, the implementation scope will not be identical across the departments. Computer Science will receive the complete implementation of the proposed advanced features, including academic performance prediction, workload intelligence, personalized study planning, advanced academic advising, and academic analytics. Information Technology and Information Systems will receive selected basic features, including student academic profiles, shared-course information, basic academic progress monitoring, and limited academic guidance based on verified curriculum and programme requirements.
+The system will serve all three departments through one integrated platform. The selection-guidance component is institution-wide: Stage One applies to all eligible students in the university-wide field-selection process, while Stage Two applies only to students who selected Pre-Engineering and must choose a specific Engineering programme. However, the implementation scope will not be identical across the departments. Computer Science will receive the complete implementation of the proposed advanced features, including academic performance prediction, workload intelligence, personalized study planning, advanced academic advising, and academic analytics. Information Technology and Information Systems will receive selected basic features, including student academic profiles, shared-course information, basic academic progress monitoring, and limited academic guidance based on verified curriculum and programme requirements.
 
 The system is intended to support students and authorized academic staff in understanding academic progress, identifying potential academic difficulties, evaluating course and semester workload, and making more informed academic decisions. It combines conventional academic information management with rule-based evaluation, workload analysis, machine-learning prediction, and AI-assisted explanations.
 
 The proposed system will not replace academic advisors or university academic decision-making processes. Instead, it will provide information, analysis, and recommendations that can support students and authorized staff. Final decisions concerning registration, academic status, graduation, and other official matters will remain under the authority of the university.
 
-## 3.1.1 Purpose
+## 3.2 Purpose
 
 The purpose of this chapter is to define what the proposed system is expected to do and the conditions under which it should operate. It establishes a common understanding of the system requirements before proceeding to system architecture, database design, implementation, and testing.
 
@@ -163,6 +163,16 @@ The system shall:
 
 **FR-48:** Prevent the prediction module from presenting unsupported predictions for IT and IS students in the initial implementation.
 
+**FR-101:** Support a course-level prediction task that estimates the risk or likely outcome for an individual registered CS course, when suitable course-level historical examples and authorized input data are available.
+
+**FR-102:** Support a separate semester-level prediction task that estimates an overall semester performance measure, such as semester GPA or an institutionally approved performance category, when suitable data are available.
+
+**FR-103:** Maintain separate target definitions, model versions, input validation, and evaluation results for the course-level and semester-level prediction tasks where separate models are required.
+
+**FR-104:** Determine the prediction time point and input variables from the verified assessment schedule and dataset, and exclude information recorded after the prediction point or target outcome to prevent data leakage.
+
+The course-level and semester-level tasks are distinct prediction problems. The system shall not assume that one model can accurately predict both. Cumulative GPA and previous course outcomes may be considered historical indicators or input features where appropriate, but they are not automatically defined as prediction targets.
+
 The prediction module will depend on the availability of suitable historical academic records. The final model, target variable, input parameters, and evaluation approach will be selected after examining the authorized dataset. The system will not assume that every proposed academic indicator is available or suitable for machine learning.
 
 ### 3.3.6 Academic Workload Intelligence
@@ -193,7 +203,7 @@ The system shall:
 
 For IT and IS, workload functionality will initially be limited to basic academic indicators and verified course information. Advanced workload analysis will primarily be implemented for CS students.
 
-### 3.3.7 Academic Advising
+### 3.3.6 Academic Advising
 
 This module provides academic guidance using student records, curriculum information, prerequisite rules, and other verified academic requirements.
 
@@ -223,7 +233,7 @@ For CS students, the advising module will provide advanced guidance covering cou
 
 For IT and IS students, academic guidance will be limited to verified shared-course information, basic academic progress, and applicable programme requirements. The system will not provide unsupported recommendations based on rules that have not been confirmed by the respective departments.
 
-### 3.3.8 Personalized Study Planning
+### 3.3.7 Personalized Study Planning
 
 This module helps eligible students organize their academic tasks and allocate available study time.
 
@@ -247,7 +257,7 @@ The system shall:
 
 The study planner will initially be a full feature for CS students. It will not be assumed to be available to IT and IS students in the initial implementation.
 
-### 3.3.9 Reporting and Analytics
+### 3.3.8 Reporting and Analytics
 
 This module provides academic summaries and reports to authorized users.
 
@@ -273,7 +283,7 @@ The system shall:
 
 Advanced analytics will primarily be implemented for CS. IT and IS will receive only the reports needed for their limited academic information and progress-monitoring functions.
 
-### 3.3.10 Notification Management
+### 3.3.9 Notification Management
 
 The notification module informs users about relevant system events.
 
@@ -291,6 +301,34 @@ The system shall:
 
 Email or SMS notifications may be considered as future extensions if the required services and institutional approval are available. They are not assumed to be mandatory for the initial implementation.
 
+### 3.3.10 Academic Field and Programme Selection Guidance
+
+This module provides staged, rule-based guidance for students participating in the university placement process. It is separate from the Faculty of Informatics' department-specific academic-intelligence functions.
+
+The system shall:
+
+**FR-91:** Maintain a configurable catalogue of academic fields and programmes officially available in each placement cycle, including descriptions and approved requirements.
+
+**FR-92:** Support Stage One field-selection guidance for all eligible students participating in the university-wide field-selection process, without restricting guidance to a particular freshman stream or faculty.
+
+**FR-93:** Collect and maintain student preferences and interests for advisory comparisons.
+
+**FR-94:** Evaluate Stage One eligibility and guidance criteria using the official, versioned university policy applicable to the student's placement cycle.
+
+**FR-95:** Enable Stage Two programme-selection guidance only for students recorded as having selected Pre-Engineering and who are required to choose a specific Engineering programme.
+
+**FR-96:** Evaluate Stage Two guidance using only programme options, academic results, thresholds, and rules verified from the official placement policy for that cohort.
+
+**FR-97:** Present the basis of each recommendation, including the criteria and policy version used.
+
+**FR-98:** Keep system recommendations separate from official placement decisions and record an official decision only when entered or imported by an authorized institutional user.
+
+**FR-99:** Allow authorized placement personnel to maintain approved field/programme information, policy versions, placement cycles, and eligibility criteria.
+
+**FR-100:** Prevent definitive eligibility results or recommendations when required policy information is missing, outdated, or unverified.
+
+The exact timing of Stage Two and the academic results used for its evaluation must be established from the current university-approved placement policy before implementation. Selection guidance is deterministic and rule-based; it is not an ML prediction task.
+
 ## 3.4 Product Functions
 
 The proposed system is an integrated academic intelligence and decision-support platform. Its product functions are grouped into related modules that work together to provide academic information and intelligent support.
@@ -307,33 +345,37 @@ The system maintains student profiles and academic histories. It provides studen
 
 The system maintains departments, programmes, courses, curriculum versions, prerequisites, and course offerings. It supports shared courses across the three departments through centralized course records and department-specific curriculum relationships.
 
-### 3.4.4 Academic Performance Prediction Function
+### 3.4.4 Staged Field and Programme Selection Guidance Function
+
+The system provides two distinct advisory stages. Stage One supports all eligible students in the university-wide field-selection process. Stage Two is available only to students who selected Pre-Engineering and must choose a specific Engineering programme. Both stages use versioned, university-approved eligibility rules and catalogue information. Recommendations remain advisory and do not constitute official placement decisions.
+
+### 3.4.5 Academic Performance Prediction Function
 
 The system applies machine-learning techniques to estimate academic performance for eligible CS students. It uses authorized historical and current academic information, validates prediction inputs, and presents estimates with relevant explanations and limitations.
 
 The prediction function is intended to identify possible academic risks early enough to support intervention. It does not guarantee a student's final result and does not replace official assessment or grading.
 
-### 3.4.5 Workload Intelligence Function
+### 3.4.6 Workload Intelligence Function
 
 The system evaluates the student's registered courses, credit hours, timetables, examination schedules, and assessment deadlines. It identifies direct scheduling conflicts and potential workload pressure and provides understandable warnings.
 
-### 3.4.6 Academic Advising Function
+### 3.4.7 Academic Advising Function
 
 The system provides recommendations concerning course selection, prerequisites, academic progress, outstanding requirements, and other approved academic matters. The depth of advising depends on the student's department and the availability of verified programme information.
 
-### 3.4.7 Personalized Study Planning Function
+### 3.4.8 Personalized Study Planning Function
 
 For eligible CS students, the system supports study-task organization and time allocation. It helps students develop realistic study schedules based on available time, task deadlines, and academic priorities.
 
-### 3.4.8 Reporting and Analytics Function
+### 3.4.9 Reporting and Analytics Function
 
 The system provides academic summaries and reports to students and authorized university staff. It supports monitoring of academic progress, workload, course performance, and prediction-model evaluation within the approved scope.
 
-### 3.4.9 Notification Function
+### 3.4.10 Notification Function
 
 The system informs users about relevant warnings, recommendations, and study-planning reminders. Notifications are generated from system events and are delivered only to authorized recipients.
 
-### 3.4.10 Department-Specific Product Functions
+### 3.4.11 Department-Specific Product Functions
 
 The system provides different feature levels according to department membership.
 
@@ -428,13 +470,28 @@ Responsibilities include:
 
 Technical administration does not automatically grant authority to change official academic results or approve academic decisions.
 
-### 3.5.6 External Academic Data Source
+### 3.5.6 Authorized University Placement Personnel
+
+Authorized university placement personnel maintain official information required for the two selection-guidance stages and review relevant system outputs within their assigned responsibilities.
+
+Responsibilities include:
+
+- Maintaining the approved list of fields and programmes for each placement cycle.
+- Entering or updating official eligibility criteria and policy versions.
+- Verifying that Stage One field-selection information is current.
+- Maintaining Stage Two programme options for students who selected Pre-Engineering.
+- Recording an official placement decision only where the person has institutional authority.
+- Reviewing system recommendations without treating them as automatic placement decisions.
+
+The system does not assign placement authority to this actor; the role and its permissions must be confirmed by the university.
+
+### 3.5.7 External Academic Data Source
 
 An authorized university academic record source may provide student, course, registration, or result information if the university approves access.
 
 This is an external data source rather than a confirmed existing system integration. The initial implementation may rely on controlled data entry or approved data imports if no accessible integration interface is provided.
 
-### 3.5.7 Actor Interaction Summary
+### 3.5.8 Actor Interaction Summary
 
 | Actor | Main interactions |
 |---|---|
@@ -443,65 +500,66 @@ This is an external data source rather than a confirmed existing system integrat
 | Academic Advisor | Review student progress and provide academic guidance |
 | Department Head | View authorized departmental reports and summaries |
 | System Administrator | Manage users, roles, configuration, and technical operation |
+| Authorized University Placement Personnel | Maintain verified placement-cycle information and review staged guidance |
 | Authorized Academic Data Source | Supply approved academic information |
 
-## 3.7 General Constraints
+## 3.6 General Constraints
 
 General constraints are conditions or restrictions that influence the development, operation, and implementation of the proposed system.
 
-### 3.7.1 Institutional Academic Rules
+### 3.6.1 Institutional Academic Rules
 
 The system must follow the academic regulations, curriculum structures, grading systems, prerequisite requirements, and programme rules approved by Hawassa University.
 
 The system must not invent credit limits, grading thresholds, or graduation requirements. Such information must be obtained from authorized university documents or responsible academic offices.
 
-### 3.7.2 Department-Specific Feature Scope
+### 3.6.2 Department-Specific Feature Scope
 
 Although the system supports all three departments, the complete implementation of advanced features is focused on Computer Science.
 
 Information Technology and Information Systems will initially receive selected basic services and limited academic guidance. Advanced prediction and personalized study planning are not included for these departments in the initial implementation.
 
-### 3.7.3 Academic Data Availability
+### 3.6.3 Academic Data Availability
 
 The performance prediction and advanced analytics functions depend on access to suitable historical academic records.
 
 If the university does not provide sufficient authorized data, the team may need to reduce the scope of prediction experiments or use a clearly identified demonstration dataset. External or synthetic data must not be presented as actual Hawassa University student records.
 
-### 3.7.4 Data Accuracy and Completeness
+### 3.6.4 Data Accuracy and Completeness
 
 The reliability of the system depends on the accuracy of student profiles, course information, registration records, grades, timetables, and assessment schedules.
 
 Incomplete or incorrect information may produce misleading academic summaries, recommendations, or predictions. Therefore, input validation and data verification are necessary.
 
-### 3.7.5 Privacy and Confidentiality
+### 3.6.5 Privacy and Confidentiality
 
 The system handles personal and academic information. Access must be restricted to authorized users, and the project must follow relevant institutional privacy policies and research-ethics requirements.
 
-### 3.7.6 Technology and Infrastructure
+### 3.6.6 Technology and Infrastructure
 
 The system requires appropriate computing devices, a development environment, database infrastructure, and a hosting environment. Actual server availability and deployment arrangements depend on university resources and approval.
 
-### 3.7.7 Internet and Network Availability
+### 3.6.7 Internet and Network Availability
 
 Users require network access to communicate with the centralized web application. System availability may be affected by network interruptions or server downtime.
 
-### 3.7.8 Machine-Learning Limitations
+### 3.6.8 Machine-Learning Limitations
 
 The prediction model's performance depends on the quality, quantity, and representativeness of the training data. Predictions are estimates and may contain errors. The system must not treat them as guaranteed academic outcomes.
 
-### 3.7.9 Time and Resource Limitations
+### 3.6.9 Time and Resource Limitations
 
 The project must be completed within the available academic project period and the development resources available to the project team. Consequently, some proposed features may require prioritization during implementation.
 
-### 3.7.10 Human Academic Authority
+### 3.6.10 Human Academic Authority
 
 The system cannot independently approve registration exceptions, change official grades, determine final graduation eligibility, or replace authorized academic decisions. Such matters remain subject to the university's established procedures.
 
-## 3.8 Assumptions and Dependencies
+## 3.7 Assumptions and Dependencies
 
 The proposed system is designed based on the following assumptions and dependencies. These conditions must be verified during requirements validation and implementation.
 
-### 3.8.1 Assumptions
+### 3.7.1 Assumptions
 
 1. The Faculty of Informatics consists of Computer Science, Information Technology, and Information Systems departments within the project scope.
 2. The three departments have some common courses and related academic requirements.
@@ -516,7 +574,7 @@ The proposed system is designed based on the following assumptions and dependenc
 11. The project team will be able to obtain sufficient technical resources to develop and test the application.
 12. Suitable historical CS academic records may be available for the performance-prediction component, subject to institutional authorization and data-quality assessment.
 
-### 3.8.2 Dependencies
+### 3.7.2 Dependencies
 
 The successful implementation of the system depends on the following:
 
@@ -536,17 +594,17 @@ The successful implementation of the system depends on the following:
 
 **Data quality:** Prediction and analytical functions depend on the accuracy, completeness, and consistency of the available records.
 
-### 3.8.3 Handling Unverified Assumptions
+### 3.7.3 Handling Unverified Assumptions
 
 An assumption will not automatically be treated as a confirmed institutional fact. Before the final implementation, the project team should verify the availability of historical records, curriculum information, assessment schedules, access permissions, and hosting resources.
 
 If a dependency cannot be satisfied, the team should document the limitation and adjust the affected function rather than generating unsupported results.
 
-## 3.9 Non-Functional Requirements
+## 3.8 Non-Functional Requirements
 
 Non-functional requirements define the quality attributes and operational conditions of the proposed system. They specify how well the system should perform its functions.
 
-### 3.9.1 Usability
+### 3.8.1 Usability
 
 **NFR-01:** The system shall provide a clear and understandable user interface.
 
@@ -562,7 +620,7 @@ Non-functional requirements define the quality attributes and operational condit
 
 **NFR-07:** The interface shall be responsive and usable on common desktop, tablet, and mobile screen sizes.
 
-### 3.9.2 Performance
+### 3.8.2 Performance
 
 **NFR-08:** The system shall process ordinary user requests within a reasonable response time under the expected project workload.
 
@@ -576,7 +634,7 @@ Non-functional requirements define the quality attributes and operational condit
 
 Specific response-time targets should be established and tested after the expected deployment environment and user load are known.
 
-### 3.9.3 Security
+### 3.8.3 Security
 
 **NFR-13:** The system shall require authentication before granting access to protected functions.
 
@@ -594,7 +652,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-20:** Important security and administrative actions shall be recorded in protected audit logs.
 
-### 3.9.4 Reliability
+### 3.8.4 Reliability
 
 **NFR-21:** The system shall maintain the consistency of stored academic records.
 
@@ -608,7 +666,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-26:** The system shall preserve historical academic attempts and prediction records where required.
 
-### 3.9.5 Maintainability
+### 3.8.5 Maintainability
 
 **NFR-27:** The system shall be developed using a modular structure.
 
@@ -620,7 +678,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-31:** The system shall support testing of individual modules without requiring the entire application to be executed for every test.
 
-### 3.9.6 Scalability
+### 3.8.6 Scalability
 
 **NFR-32:** The system design shall support the addition of further students, courses, and academic periods without requiring a complete redesign.
 
@@ -630,7 +688,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-35:** The system shall allow individual modules to be optimized or separated if future usage justifies it.
 
-### 3.9.7 Accuracy and Explainability
+### 3.8.7 Accuracy and Explainability
 
 **NFR-36:** Academic progress calculations shall use verified curriculum and grading rules.
 
@@ -644,7 +702,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-41:** The system shall record the model version used for each stored prediction.
 
-### 3.9.8 Compatibility and Portability
+### 3.8.8 Compatibility and Portability
 
 **NFR-42:** The web application shall support commonly used modern browsers.
 
@@ -652,7 +710,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-44:** The application shall use documented configuration settings to separate development, testing, and production environments.
 
-### 3.9.9 Privacy and Ethical Use
+### 3.8.9 Privacy and Ethical Use
 
 **NFR-45:** The system shall collect and process only academic and personal information required for approved functions.
 
@@ -666,7 +724,7 @@ Specific response-time targets should be established and tested after the expect
 
 **NFR-50:** The project shall follow relevant institutional approval, privacy, and research-ethics requirements when using real academic records.
 
-## 3.10 System Models
+## 3.9 System Models
 
 System models provide visual representations of the proposed system's structure, behaviour, and interactions. They help developers, supervisors, and other stakeholders understand how the system is expected to operate.
 
@@ -678,11 +736,11 @@ The system models included in this section are:
 - Activity diagrams.
 - Class diagram.
 
-### 3.10.1 Use Case Models – Use Case Diagram
+### 3.9.1 Use Case Models – Use Case Diagram
 
 A use case diagram represents the interaction between external actors and the functions provided by the proposed system. It identifies the system boundary and the main services available to each actor.
 
-The proposed system has five principal human actors: Student, Lecturer/Instructor, Academic Advisor, Department Head, and System Administrator. An authorized academic data source may also interact with the system when an approved data-import or integration process is available.
+The proposed system has six principal human actors: Student, Lecturer/Instructor, Academic Advisor, Department Head, System Administrator, and Authorized University Placement Personnel. An authorized academic data source may also interact with the system when an approved data-import or integration process is available.
 
 **Figure 3.1: Use case diagram of the proposed system**
 
@@ -693,6 +751,7 @@ flowchart TB
     Advisor[Academic Advisor]
     Head[Department Head]
     Admin[System Administrator]
+    Placement[Authorized University Placement Personnel]
 
     subgraph System["AI-Powered Academic Intelligence & Student Performance Prediction System"]
         Login([Log in / Log out])
@@ -709,6 +768,9 @@ flowchart TB
         Users([Manage User Accounts and Roles])
         Curriculum([Manage Courses and Curriculum])
         Audit([Review Audit Information])
+        FieldGuidance([Request Stage One Field Guidance])
+        ProgramGuidance([Request Stage Two Pre-Engineering Programme Guidance])
+        PlacementPolicy([Manage Placement Cycles and Approved Rules])
     end
 
     Student --> Login
@@ -720,6 +782,8 @@ flowchart TB
     Student --> Workload
     Student --> Advice
     Student --> Planner
+    Student --> FieldGuidance
+    Student --> ProgramGuidance
 
     Lecturer --> Login
     Lecturer --> Results
@@ -738,11 +802,15 @@ flowchart TB
     Admin --> Users
     Admin --> Curriculum
     Admin --> Audit
+
+    Placement --> Login
+    Placement --> PlacementPolicy
+    Placement --> Reports
 ```
 
-The diagram shows the main use cases. Some functions are restricted by department and role. For example, the performance prediction and personalized study planning functions are primarily available to eligible CS students in the initial implementation. IT and IS students receive only the limited functions defined in the project scope.
+The diagram shows the main use cases. Stage One field guidance is available to all eligible students participating in the university-wide selection process. Stage Two programme guidance is available only to students who selected Pre-Engineering and are required to choose an Engineering programme. Authorized placement personnel maintain verified policy data. Other functions are restricted by department and role. For example, the performance prediction and personalized study planning functions are primarily available to eligible CS students in the initial implementation. IT and IS students receive only the limited functions defined in the project scope.
 
-### 3.10.2 Use Case Descriptions
+### 3.9.2 Use Case Descriptions
 
 Use case descriptions provide detailed information about the interaction between actors and the system. Each description identifies the use case, participating actor, preconditions, main flow, alternative flows, and expected outcome.
 
@@ -1010,11 +1078,80 @@ Use case descriptions provide detailed information about the interaction between
 - If the user requests information outside their permissions, the system denies the request.
 - If the report contains sensitive information, the system applies the required access restrictions.
 
-### 3.10.3 Sequence Diagrams
+#### Use Case 10: Request Staged Field or Programme Selection Guidance
+
+| Item | Description |
+|---|---|
+| Use Case ID | UC-10 |
+| Use Case Name | Request Staged Field or Programme Selection Guidance |
+| Primary Actor | Eligible Student |
+| Supporting Actor | Authorized University Placement Personnel |
+| Description | Provides Stage One university-wide field-selection guidance to all eligible participants and Stage Two Engineering programme guidance only to students who selected Pre-Engineering. |
+| Preconditions | The student is authenticated; the relevant placement cycle, official policy version, and field/programme catalogue are available and verified. |
+| Postconditions | An advisory comparison or recommendation is displayed with its criteria and policy version; no official placement decision is made by the system. |
+
+**Main Flow:**
+
+1. The student opens the field and programme selection guidance section.
+2. The system identifies the student's placement cycle and current selection stage.
+3. For Stage One, the system confirms that the student is eligible to participate in the university-wide field-selection process.
+4. The system displays all fields approved for that placement cycle and collects or retrieves the student's stated preferences and interests.
+5. The system evaluates the student's information against the verified Stage One criteria.
+6. The system displays field descriptions, comparisons, eligibility information, and advisory recommendations with explanations.
+7. If the student has selected Pre-Engineering and is eligible for the subsequent programme-selection stage, the system enables Stage Two.
+8. The system displays only the Engineering programmes officially available for that cohort and applies the verified Stage Two criteria.
+9. The system presents the comparison and its policy basis, clearly labelling it as advisory.
+10. The student follows the official university placement procedure separately.
+
+**Alternative Flow:**
+
+- If the student is not eligible for Stage One, the system explains that no guidance can be generated for the current placement cycle.
+- If the student has not selected Pre-Engineering, Stage Two remains unavailable.
+- If the placement policy, timing, programme catalogue, or required academic results are missing or unverified, the system does not produce a definitive eligibility result.
+- If a rule requires interpretation or an exception, the system refers the case to authorized placement personnel.
+- If an official placement decision is entered by an authorized user, it is stored separately from the system recommendation.
+
+### 3.9.3 Sequence Diagrams
 
 Sequence diagrams illustrate how actors and system components communicate over time to complete particular operations.
 
-#### 3.10.3.1 Student Login Sequence Diagram
+#### 3.9.3.1 Staged Selection Guidance Sequence Diagram
+
+The sequence illustrates the policy-controlled flow for Stage One and the conditional activation of Stage Two. Stage Two is not available unless the student has selected Pre-Engineering and the relevant official policy data have been verified.
+
+```mermaid
+sequenceDiagram
+    actor Student
+    participant UI as Web Interface
+    participant Service as Selection Guidance Service
+    participant Policy as Approved Policy Store
+    participant DB as Academic Database
+    Student->>UI: Open selection guidance
+    UI->>Service: Request guidance for placement cycle
+    Service->>Policy: Retrieve active policy and catalogue
+    Policy-->>Service: Verified Stage One rules and fields
+    Service->>DB: Retrieve eligibility data and preferences
+    DB-->>Service: Student academic data and preferences
+    Service->>Service: Evaluate Stage One criteria
+    Service-->>UI: Field comparisons and advisory results
+    UI-->>Student: Display Stage One guidance
+    alt Student selected Pre-Engineering and Stage Two is open
+        Student->>UI: Request programme guidance
+        UI->>Service: Request Stage Two evaluation
+        Service->>Policy: Retrieve verified Stage Two rules
+        Policy-->>Service: Programme options and criteria
+        Service->>DB: Retrieve required approved academic results
+        DB-->>Service: Available student results
+        Service->>Service: Evaluate Stage Two criteria
+        Service-->>UI: Advisory programme comparison
+        UI-->>Student: Display Stage Two guidance
+    else Stage Two conditions not met
+        Service-->>UI: Stage Two unavailable with explanation
+        UI-->>Student: Display explanation
+    end
+```
+
+#### 3.9.3.2 Student Login Sequence Diagram
 
 This diagram describes the interaction between a user, the login interface, the authentication service, and the user database.
 
@@ -1044,7 +1181,7 @@ sequenceDiagram
     end
 ```
 
-#### 3.10.3.2 Academic Performance Prediction Sequence Diagram
+#### 3.9.3.3 Academic Performance Prediction Sequence Diagram
 
 This diagram describes how an eligible student requests a prediction and how the system retrieves, validates, and processes the required academic data.
 
@@ -1083,7 +1220,7 @@ sequenceDiagram
     end
 ```
 
-#### 3.10.3.3 Academic Advising Sequence Diagram
+#### 3.9.3.4 Academic Advising Sequence Diagram
 
 This diagram describes how a student requests academic guidance and how the system uses academic records and verified curriculum rules to generate a recommendation.
 
@@ -1114,7 +1251,7 @@ sequenceDiagram
     UI-->>Student: Display guidance and explanation
 ```
 
-#### 3.10.3.4 Workload Analysis Sequence Diagram
+#### 3.9.3.5 Workload Analysis Sequence Diagram
 
 This diagram illustrates how the system retrieves course and schedule information to identify possible workload concerns.
 
@@ -1145,11 +1282,11 @@ sequenceDiagram
     UI-->>Student: Display warnings and explanations
 ```
 
-### 3.10.3 Activity Diagrams
+### 3.9.3 Activity Diagrams
 
 Activity diagrams represent the workflow of a process, including its activities, decisions, and possible alternative paths.
 
-#### 3.10.3.1 Student Login Activity Diagram
+#### 3.9.3.1 Student Login Activity Diagram
 
 The login process begins when a user opens the system and submits authentication credentials. The system verifies the credentials and account status before granting access.
 
@@ -1171,11 +1308,11 @@ flowchart TD
     J --> Z
 ```
 
-#### 3.10.3.2 Academic Performance Prediction Activity Diagram
+#### 3.9.3.2 Academic Performance Prediction Activity Diagram
 
 This activity describes the steps required to generate an academic performance prediction.
 
-**Figure 3.7: Academic performance prediction activity diagram**
+**Figure 3.6: Academic performance prediction activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1200,11 +1337,11 @@ flowchart TD
     P --> Z([End])
 ```
 
-#### 3.10.3.3 Academic Advising Activity Diagram
+#### 3.9.3.3 Academic Advising Activity Diagram
 
 This activity describes how the system responds to a student's academic question.
 
-**Figure 3.8: Academic advising activity diagram**
+**Figure 3.7: Academic advising activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1225,11 +1362,11 @@ flowchart TD
     M --> Z([End])
 ```
 
-#### 3.10.3.4 Personalized Study Planning Activity Diagram
+#### 3.9.3.4 Personalized Study Planning Activity Diagram
 
 This activity describes the process of creating and reviewing a personalized study plan.
 
-**Figure 3.9: Personalized study planning activity diagram**
+**Figure 3.8: Personalized study planning activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1255,13 +1392,13 @@ flowchart TD
     Q --> Z([End])
 ```
 
-### 3.10.4 Class Diagram
+### 3.9.4 Class Diagram
 
 A class diagram describes the static structure of the proposed system. It identifies the principal classes, their attributes, operations, and relationships.
 
 The proposed system includes classes for users, roles, departments, programmes, students, academic periods, courses, curriculum relationships, course offerings, registrations, assessments, results, predictions, study plans, study tasks, timetable events, advising records, notifications, and audit logs.
 
-**Figure 3.10: Proposed system class diagram**
+**Figure 3.9: Proposed system class diagram**
 
 ```mermaid
 classDiagram
@@ -1355,6 +1492,63 @@ classDiagram
         +datetime recordedAt
     }
 
+    class PlacementCycle {
+        +int placementCycleId
+        +string academicYear
+        +string status
+        +date stageOneStart
+        +date stageOneEnd
+    }
+
+    class AcademicField {
+        +int fieldId
+        +string fieldCode
+        +string fieldName
+        +string description
+    }
+
+    class EngineeringProgrammeOption {
+        +int optionId
+        +string programmeCode
+        +string programmeName
+        +string availabilityStatus
+    }
+
+    class PlacementPolicyVersion {
+        +int policyVersionId
+        +string versionCode
+        +date effectiveFrom
+        +date effectiveTo
+        +string approvalReference
+    }
+
+    class StudentPreference {
+        +int preferenceId
+        +int preferenceRank
+        +string preferenceStage
+    }
+
+    class EligibilityEvaluation {
+        +int evaluationId
+        +string stage
+        +string outcome
+        +datetime evaluatedAt
+        +string explanation
+    }
+
+    class PlacementRecommendation {
+        +int recommendationId
+        +string stage
+        +string recommendationText
+        +datetime createdAt
+    }
+
+    class OfficialPlacementDecision {
+        +int decisionId
+        +string decisionStatus
+        +datetime recordedAt
+    }
+
     class Prediction {
         +int predictionId
         +string predictedOutcome
@@ -1407,6 +1601,16 @@ classDiagram
         +datetime createdAt
     }
 
+    PlacementCycle "1" -- "*" AcademicField : makes available
+    PlacementCycle "1" -- "*" EngineeringProgrammeOption : makes available
+    PlacementCycle "1" -- "*" PlacementPolicyVersion : governed by
+    Student "1" -- "*" StudentPreference : records
+    Student "1" -- "*" EligibilityEvaluation : evaluated for
+    PlacementPolicyVersion "1" -- "*" EligibilityEvaluation : applies
+    Student "1" -- "*" PlacementRecommendation : receives
+    EligibilityEvaluation "1" -- "*" PlacementRecommendation : supports
+    Student "1" -- "*" OfficialPlacementDecision : may receive
+    PlacementCycle "1" -- "*" OfficialPlacementDecision : belongs to
     User "*" -- "*" Role : has
     Department "1" -- "*" Programme : administers
     Programme "1" -- "*" Student : includes
@@ -1433,7 +1637,7 @@ classDiagram
 
 The class diagram is a logical representation of the proposed system. The final implementation may introduce additional classes or modify attributes and relationships according to the selected development framework and the verified institutional data structure.
 
-## 3.11 Requirements Verification and Traceability
+## 3.10 Requirements Verification and Traceability
 
 To ensure that the proposed system is developed according to the requirements defined in this chapter, the project team will verify the requirements during implementation and testing.
 
@@ -1456,37 +1660,37 @@ Each requirement should be checked against its implementation and corresponding 
 | Reliability | NFR-24: Protect important operations using transactions | Database failure and transaction tests |
 | Usability | NFR-01: Provide an understandable interface | User evaluation and usability testing |
 
-### 3.11.1 Functional Testing
+### 3.10.1 Functional Testing
 
 Functional testing will verify whether the implemented modules perform their required operations correctly. It will include authentication testing, student record management, course management, academic progress calculations, prediction requests, workload analysis, advising, study planning, and reporting.
 
-### 3.11.2 Integration Testing
+### 3.10.2 Integration Testing
 
 Integration testing will verify that the different modules communicate and exchange information correctly. For example, the advising module should retrieve academic records and curriculum rules correctly, while the workload module should retrieve registrations, timetables, and assessment information.
 
-### 3.11.3 Security Testing
+### 3.10.3 Security Testing
 
 Security testing will verify authentication, role-based access, department-level restrictions, data validation, and protection against unauthorized access. Tests should confirm that a student cannot retrieve another student's private academic records and that staff members cannot perform operations outside their assigned permissions.
 
-### 3.11.4 Prediction Model Evaluation
+### 3.10.4 Prediction Model Evaluation
 
 The prediction model will be evaluated separately from ordinary application functionality. Evaluation will use an appropriate training and testing strategy and relevant classification metrics. The project will examine possible data leakage, missing values, class imbalance, and differences between training and testing data.
 
 A model will not be considered reliable solely because it reports high accuracy. Its performance must be examined using appropriate measures, including class-specific precision and recall, F1-score, and confusion matrix. The model's limitations must be documented.
 
-### 3.11.5 User Acceptance Testing
+### 3.10.5 User Acceptance Testing
 
 User acceptance testing will be conducted with appropriate representatives where access and institutional permission are available. The purpose is to determine whether the system's functions are understandable, relevant, and consistent with the needs of students and authorized academic staff.
 
 Feedback may be collected from students, lecturers, academic advisors, and relevant departmental representatives. Any changes arising from user feedback will be evaluated against the agreed project scope.
 
-## 3.12 Chapter Summary
+## 3.11 Chapter Summary
 
 This chapter presented the system analysis and requirements engineering of the proposed AI-Powered Academic Intelligence & Student Performance Prediction System. It defined the purpose of the chapter and identified the functional and non-functional requirements of the proposed system.
 
-The functional requirements covered user authentication, student academic information management, department and curriculum management, academic registration and performance management, academic performance prediction, workload intelligence, academic advising, personalized study planning, reporting, analytics, and notifications.
+The functional requirements covered user authentication, student academic information management, department and curriculum management, academic registration and performance management, separate course-level and semester-level performance prediction tasks, workload intelligence, academic advising, personalized study planning, staged university-wide field-selection and conditional Pre-Engineering programme-selection guidance, reporting, analytics, and notifications.
 
-The chapter also identified the principal actors, including students, lecturers/instructors, academic advisors, department heads, and system administrators. General constraints, assumptions, and dependencies were described to clarify the institutional, technical, and data-related conditions that may influence implementation.
+The chapter also identified the principal actors, including students, lecturers/instructors, academic advisors, department heads, system administrators, and authorized university placement personnel. General constraints, assumptions, and dependencies were described to clarify the institutional, technical, and data-related conditions that may influence implementation.
 
 The non-functional requirements established expectations concerning usability, performance, security, reliability, maintainability, scalability, accuracy, compatibility, privacy, and ethical use. Finally, the chapter presented use case diagrams, detailed use case descriptions, sequence diagrams, activity diagrams, and a class diagram to illustrate the proposed system's behaviour and structure.
 
