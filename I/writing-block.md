@@ -516,7 +516,7 @@ General constraints are conditions or restrictions that influence the developmen
 
 ### 3.6.1 Institutional Academic Rules
 
-The system must follow the academic regulations, curriculum structures, grading systems, prerequisite requirements, and programme rules approved by Hawassa University.
+The system must follow the academic regulations, curriculum structures, grading systems, prerequisite requirements, programme rules, and placement policies approved by Hawassa University. Placement rules must be maintained as versioned, cohort-specific policy data; the system must not infer missing thresholds or eligibility criteria.
 
 The system must not invent credit limits, grading thresholds, or graduation requirements. Such information must be obtained from authorized university documents or responsible academic offices.
 
@@ -589,6 +589,8 @@ The successful implementation of the system depends on the following:
 
 **Student academic records:** The prediction and progress-monitoring functions depend on access to accurate academic histories, course registrations, and recorded results.
 
+**Placement policy and programme catalogue:** The two-stage selection-guidance component depends on current, approved information about the university-wide fields available in each placement cycle and the Engineering programmes available to students who selected Pre-Engineering. Stage Two timing, academic inputs, and eligibility thresholds must be verified from official policy documents before configuration.
+
 **Assessment and timetable information:** Workload and scheduling analysis depends on the availability of course timetables, examination schedules, assignment deadlines, and other relevant academic information.
 
 **Institutional approval:** Access to real student records and the use of institutional academic information require appropriate permission and, where applicable, ethical approval.
@@ -605,7 +607,7 @@ The successful implementation of the system depends on the following:
 
 An assumption will not automatically be treated as a confirmed institutional fact. Before the final implementation, the project team should verify the availability of historical records, curriculum information, assessment schedules, access permissions, and hosting resources.
 
-If a dependency cannot be satisfied, the team should document the limitation and adjust the affected function rather than generating unsupported results.
+If a dependency cannot be satisfied, the team should document the limitation and adjust the affected function rather than generating unsupported results. In particular, if the placement policy or cohort-specific academic inputs cannot be verified, the system may present general field/programme information but must not generate a definitive eligibility result or personalized selection recommendation.
 
 ## 3.8 Non-Functional Requirements
 
@@ -1299,37 +1301,6 @@ Activity diagrams represent the workflow of a process, including its activities,
 
 The activity illustrates the university-wide Stage One process and the conditional Pre-Engineering Stage Two process. It also shows that guidance is withheld when policy information is not verified.
 
-**Figure 3.6: Staged field and programme selection activity diagram**
-
-```mermaid
-flowchart TD
-    A([Start]) --> B[Student opens selection guidance]
-    B --> C[Load placement cycle and approved policy]
-    C --> D{Policy and field catalogue verified?}
-    D -- No --> E[Explain that guidance is unavailable]
-    E --> Z([End])
-    D -- Yes --> F{Eligible for Stage One?}
-    F -- No --> G[Display eligibility explanation]
-    G --> Z
-    F -- Yes --> H[Collect preferences and approved academic information]
-    H --> I[Evaluate university-wide field criteria]
-    I --> J[Display advisory field comparisons]
-    J --> K{Student selected Pre-Engineering?}
-    K -- No --> L[Keep Stage Two disabled]
-    L --> Z
-    K -- Yes --> M{Stage Two policy and required results verified?}
-    M -- No --> N[Explain Stage Two information is unavailable]
-    N --> Z
-    M -- Yes --> O[Evaluate approved Engineering programme criteria]
-    O --> P[Display advisory programme comparisons]
-    P --> Q[Refer official placement to university process]
-    Q --> Z
-```
-
-#### 3.9.4.1 Staged Selection Guidance Activity Diagram
-
-The activity illustrates the university-wide Stage One process and the conditional Pre-Engineering Stage Two process. It also shows that guidance is withheld when policy information is not verified.
-
 **Figure 3.7: Staged field and programme selection activity diagram**
 
 ```mermaid
@@ -1728,7 +1699,7 @@ Each requirement should be checked against its implementation and corresponding 
 | Study planning | FR-72: Generate a suggested study schedule | Study-plan feasibility tests |
 | Reporting | FR-77: Generate academic progress reports | Report accuracy and authorization tests |
 | Notifications | FR-86: Generate in-application notifications | Notification generation and recipient tests |
-| University-wide field selection | FR-92–FR-94: Evaluate Stage One field guidance using approved policy | Test eligibility and recommendation output against versioned policy cases |
+| University-wide field selection | FR-91–FR-94: Maintain the catalogue and evaluate Stage One guidance using approved policy | Test eligibility and recommendation output against versioned policy cases |
 | Pre-Engineering programme selection | FR-95–FR-100: Restrict and evaluate Stage Two guidance | Test that Stage Two is disabled for non-Pre-Engineering students and follows approved rules |
 | Course-level prediction | FR-101: Estimate registered-course risk where data permit | Evaluate against held-out course-level outcomes |
 | Semester-level prediction | FR-102–FR-104: Estimate semester performance at a defined prediction point | Evaluate against held-out semester outcomes and test for data leakage |
