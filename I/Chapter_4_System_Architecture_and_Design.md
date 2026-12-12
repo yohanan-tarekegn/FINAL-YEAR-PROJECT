@@ -174,6 +174,94 @@ The Vercel frontend and Render backend will be configured with the correct produ
 
 The production deployment should use separate development and production configuration values. Database credentials, Django secret keys, allowed-host settings, CORS settings, email credentials if used, and other secrets must be configured through platform environment variables or an approved secret-management facility. They must not be placed in source code, committed configuration files, or frontend variables that are exposed to the browser.
 
+
+### 4.1.8 State Chart Diagrams
+
+The state charts describe the lifecycle of important system records and workflows. They represent proposed application states and transitions; academic registration rules, placement windows, and approval conditions will be configured from verified university procedures during implementation.
+
+**Figure 4.3: Course registration lifecycle**
+
+\`\`\`mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Submitted: Student submits request
+    Submitted --> UnderReview: Backend validates request
+    UnderReview --> Registered: Authorized rules and capacity permit
+    UnderReview --> Rejected: Validation or policy failure
+    Rejected --> Draft: Student corrects and resubmits
+    Registered --> Withdrawn: Approved withdrawal
+    Registered --> Completed: Academic period closes and result is finalized
+    Draft --> Cancelled: Student cancels
+    Submitted --> Cancelled: Request withdrawn before decision
+    Cancelled --> [*]
+    Withdrawn --> [*]
+    Completed --> [*]
+\`\`\`
+
+A registration is not considered official merely because a student has submitted a request. The transition to Registered occurs only after the backend has checked the applicable academic rules and any required authorization.
+
+**Figure 4.4: Prediction request lifecycle**
+
+\`\`\`mermaid
+stateDiagram-v2
+    [*] --> Requested
+    Requested --> Validating: Prediction service receives request
+    Validating --> Rejected: Missing or invalid input
+    Validating --> Queued: Inputs and task definition are valid
+    Queued --> Running: Model execution begins
+    Running --> Completed: Output and metadata stored
+    Running --> Failed: Execution or model error
+    Queued --> Cancelled: Request cancelled where supported
+    Completed --> [*]
+    Rejected --> [*]
+    Failed --> [*]
+    Cancelled --> [*]
+\`\`\`
+
+A completed prediction stores its task type, target definition, model version, prediction cut-off, execution time, and output. Failure or rejection must not create an official academic result.
+
+**Figure 4.5: Study-plan item lifecycle**
+
+\`\`\`mermaid
+stateDiagram-v2
+    [*] --> NotStarted
+    NotStarted --> InProgress: Student begins task
+    InProgress --> Completed: Student marks task complete
+    InProgress --> Deferred: Student changes planned date
+    Deferred --> NotStarted: New date is set
+    Deferred --> InProgress: Student resumes task
+    NotStarted --> Cancelled: Student removes task
+    InProgress --> Cancelled: Student cancels task
+    Completed --> [*]
+    Cancelled --> [*]
+\`\`\`
+
+The student owns and may edit the study plan. The lifecycle records progress and does not imply that the system can verify the actual completion of independent study activities.
+
+**Figure 4.6: Placement evaluation and official decision lifecycle**
+
+\`\`\`mermaid
+stateDiagram-v2
+    [*] --> AwaitingVerifiedPolicy
+    AwaitingVerifiedPolicy --> ReadyForEvaluation: Applicable policy is verified
+    AwaitingVerifiedPolicy --> Blocked: Policy or required data unavailable
+    Blocked --> AwaitingVerifiedPolicy: Missing information supplied
+    ReadyForEvaluation --> Evaluating: Eligibility rules are applied
+    Evaluating --> EvaluationComplete: Evaluation succeeds
+    Evaluating --> Blocked: Required information becomes unavailable
+    EvaluationComplete --> RecommendationAvailable: Advisory output generated
+    RecommendationAvailable --> AwaitingOfficialDecision: Sent for authorized review
+    AwaitingOfficialDecision --> OfficiallyApproved: Authorized decision recorded
+    AwaitingOfficialDecision --> OfficiallyNotApproved: Authorized decision recorded
+    AwaitingOfficialDecision --> DeferredForReview: Further review required
+    DeferredForReview --> AwaitingOfficialDecision: Review completed
+    OfficiallyApproved --> [*]
+    OfficiallyNotApproved --> [*]
+\`\`\`
+
+The chart deliberately separates a completed eligibility evaluation and advisory recommendation from an official placement decision. Only authorized university personnel may record the official decision. A system-generated recommendation cannot automatically approve or reject a student's placement.
+
+
 ## 4.2 Security Architecture and Deployment Plan
 
 ### 4.2.1 Authentication
@@ -257,6 +345,24 @@ The deployment sequence is:
 
 Deployment is subject to platform availability, usage limits, configuration, possible service charges, and university approval. The project must not be described as an official university production system unless the institution authorizes that status.
 
+
+#### Source Control, Continuous Integration, and Deployment Workflow
+
+The intended delivery workflow will use GitHub as the source repository and the native deployment integrations of Vercel and Render where available and enabled. This is a proposed workflow; the required integrations and automated checks will be configured and verified during implementation.
+
+1. Developers work on a feature branch and submit changes through a pull request.
+2. Automated checks should validate the React project by installing dependencies and running the production build. Backend checks should install the declared Python dependencies and run Django tests and configured code-quality checks.
+3. Changes are reviewed and merged into the agreed deployment branch only after the checks pass.
+4. The Vercel project builds and publishes the React frontend from the configured repository and frontend directory.
+5. The Render service runs Django using its supported native Python runtime. The application start command, Python version, dependency installation, health endpoint, and environment variables are configured in the service settings.
+6. Database migrations are reviewed and applied to the intended environment before application code depends on the new schema. Destructive migrations require a backup and an explicit review.
+7. A staging or demonstration deployment is checked for API availability, authentication, CORS/CSRF behavior, database connectivity, and key user workflows before the production deployment is accepted.
+8. A failed release is rolled back to the last known working application deployment, and database recovery is handled separately where a migration has changed persistent data.
+
+The initial project will use the hosting platforms' supported native build and runtime mechanisms. **Docker and other containerization are not part of the current deployment plan.** A self-managed Nginx or Apache server is also not planned for the initial hosted arrangement; HTTPS termination and public web serving are expected to be provided by the selected hosting platforms. This can be reconsidered only if deployment requirements later justify it.
+
+The React build must use a public API base URL that contains no secrets. Django secrets, database credentials, allowed hosts, CORS origins, CSRF trusted origins, and other private configuration remain in server-side environment variables. Separate configuration must be maintained for development, testing, and production.
+
 ## 4.3 Class Modeling
 
 ### 4.3.1 Class Model Overview
@@ -328,127 +434,253 @@ The main relationships are:
 - A PlacementRecommendation is a system-generated advisory output associated with an evaluation.
 - A PlacementDecision is a separate official record entered or imported by an authorized user. It is not automatically created by the recommendation itself.
 
-**Figure 4.3: Main object-oriented class model**
+**Figure 4.7: Main object-oriented class model**
 
-```mermaid
+\`\`\`mermaid
 classDiagram
     class User {
-      +UUID id
+      -UUID userId
+      -string passwordHash
       +string username
       +string email
-      +string passwordHash
-      +string status
+      +string accountStatus
+      +authenticate(password) bool
+      +changePassword(oldPassword,newPassword) bool
+      +hasPermission(permission) bool
     }
     class Role {
-      +UUID id
-      +string name
+      +UUID roleId
+      +string roleName
+      +string description
+      +isAllowed(permission) bool
     }
-    class UserRole
+    class UserRole {
+      +UUID userRoleId
+      +datetime assignedAt
+      +assign(user,role) void
+      +revoke() void
+    }
     class Student {
-      +UUID id
+      +UUID studentId
       +string studentNumber
       +int admissionYear
       +string academicStatus
+      +getAcademicSummary(period) Summary
+      +requestPrediction(task) PredictionRun
+      +updateStudyPlan(plan) void
     }
     class Staff {
-      +UUID id
+      +UUID staffId
       +string staffNumber
       +string staffType
+      +accessPermittedRecords() List
     }
     class Department {
-      +UUID id
-      +string code
-      +string name
+      +UUID departmentId
+      +string departmentCode
+      +string departmentName
+      +listProgrammes() List
     }
     class Programme {
-      +UUID id
-      +string code
-      +string name
+      +UUID programmeId
+      +string programmeCode
+      +string programmeName
+      +getCurrentCurriculum() CurriculumVersion
     }
     class Course {
-      +UUID id
-      +string code
-      +string title
+      +UUID courseId
+      +string courseCode
+      +string courseTitle
       +decimal creditHours
+      +checkPrerequisites(student) bool
     }
     class CurriculumVersion {
-      +UUID id
+      +UUID curriculumVersionId
       +string versionName
       +date effectiveFrom
+      +isApplicable(student) bool
     }
     class CurriculumCourse {
-      +UUID id
+      +UUID curriculumCourseId
       +string requirementType
     }
     class AcademicPeriod {
-      +UUID id
+      +UUID academicPeriodId
       +string academicYear
       +string semester
+      +isOpen(date) bool
     }
     class CourseOffering {
-      +UUID id
+      +UUID offeringId
       +string section
+      +checkCapacity() bool
     }
     class Registration {
-      +UUID id
+      +UUID registrationId
       +string status
+      +submit() void
+      +validateRules() bool
+      +withdraw(reason) void
     }
-    class Assessment
-    class AssessmentResult
-    class PredictionModel
-    class ModelVersion
-    class PredictionRun
-    class PredictionResult
-    class StudyPlan
-    class StudyPlanItem
-    class AdvisingSession
-    class PlacementCycle
-    class AcademicField
-    class EngineeringProgrammeOption
-    class EligibilityPolicy
-    class PolicyVersion
-    class StudentPreference
-    class EligibilityEvaluation
-    class PlacementRecommendation
-    class PlacementDecision
-    class Notification
-    class AuditLog
+    class Assessment {
+      +UUID assessmentId
+      +string title
+      +decimal weight
+      +validateWeight() bool
+    }
+    class AssessmentResult {
+      +UUID assessmentResultId
+      +decimal score
+      +recordScore(score,staff) void
+      +validateScore() bool
+    }
+    class PredictionModel {
+      +UUID predictionModelId
+      +string taskType
+      +string targetDefinition
+      +selectActiveVersion() ModelVersion
+    }
+    class ModelVersion {
+      +UUID modelVersionId
+      +string versionLabel
+      +string evaluationSummary
+      +isApprovedForUse() bool
+    }
+    class PredictionRun {
+      +UUID predictionRunId
+      +datetime predictionTime
+      +string status
+      +validateInputs() bool
+      +execute() PredictionResult
+    }
+    class PredictionResult {
+      +UUID predictionResultId
+      +string predictedCategory
+      +decimal predictedValue
+      +string explanationSummary
+    }
+    class StudyPlan {
+      +UUID studyPlanId
+      +string title
+      +string status
+      +addItem(item) void
+      +updateStatus(status) void
+    }
+    class StudyPlanItem {
+      +UUID studyPlanItemId
+      +string title
+      +date plannedStart
+      +date plannedEnd
+      +markCompleted() void
+      +defer(newDate) void
+    }
+    class AdvisingSession {
+      +UUID advisingSessionId
+      +datetime sessionDatetime
+      +string summary
+      +recordOutcome(summary) void
+    }
+    class AdvisingRecommendation {
+      +UUID advisingRecommendationId
+      +string recommendationText
+      +string recommendationType
+    }
+    class PlacementCycle {
+      +UUID placementCycleId
+      +string cycleName
+      +string status
+      +getApplicablePolicy(stage) PolicyVersion
+    }
+    class AcademicField {
+      +UUID fieldId
+      +string fieldCode
+      +string fieldName
+    }
+    class EngineeringProgrammeOption {
+      +UUID engineeringOptionId
+      +string programmeCode
+      +string programmeName
+    }
+    class EligibilityPolicy {
+      +UUID eligibilityPolicyId
+      +string policyName
+      +string stage
+    }
+    class PolicyVersion {
+      +UUID policyVersionId
+      +int versionNumber
+      +string verificationStatus
+      +isVerifiedFor(cycle) bool
+    }
+    class StudentPreference {
+      +UUID preferenceId
+      +int preferenceRank
+      +submit() void
+    }
+    class EligibilityEvaluation {
+      +UUID evaluationId
+      +string evaluationStatus
+      +evaluate(policy,student) Result
+    }
+    class PlacementRecommendation {
+      +UUID recommendationId
+      +string explanation
+      +generateFrom(evaluation) void
+    }
+    class PlacementDecision {
+      +UUID decisionId
+      +string decisionStatus
+      +recordOfficialDecision(actor) void
+    }
+    class Notification {
+      +UUID notificationId
+      +string title
+      +datetime createdAt
+      +markRead() void
+    }
+    class AuditLog {
+      +UUID auditLogId
+      +string action
+      +datetime occurredAt
+      +recordEvent(actor,action) void
+    }
 
-    User "1" --> "0..1" Student
-    User "1" --> "0..1" Staff
-    User "1" --> "1..*" UserRole
-    Role "1" --> "0..*" UserRole
-    Department "1" --> "0..*" Programme
-    Department "1" --> "0..*" Staff
-    Programme "1" --> "1..*" CurriculumVersion
-    CurriculumVersion "1" --> "1..*" CurriculumCourse
-    Course "1" --> "0..*" CurriculumCourse
-    AcademicPeriod "1" --> "0..*" CourseOffering
-    Course "1" --> "0..*" CourseOffering
-    Student "1" --> "0..*" Registration
-    CourseOffering "1" --> "0..*" Registration
-    Registration "1" --> "0..*" AssessmentResult
-    Assessment "1" --> "0..*" AssessmentResult
-    PredictionModel "1" --> "1..*" ModelVersion
-    ModelVersion "1" --> "0..*" PredictionRun
-    PredictionRun "1" --> "1..*" PredictionResult
-    Student "1" --> "0..*" StudyPlan
-    StudyPlan "1" --> "1..*" StudyPlanItem
-    Student "1" --> "0..*" AdvisingSession
-    PlacementCycle "1" --> "1..*" PolicyVersion
-    EligibilityPolicy "1" --> "1..*" PolicyVersion
-    PlacementCycle "1" --> "1..*" AcademicField
-    PlacementCycle "1" --> "0..*" EngineeringProgrammeOption
-    Student "1" --> "0..*" StudentPreference
-    PolicyVersion "1" --> "0..*" EligibilityEvaluation
-    Student "1" --> "0..*" EligibilityEvaluation
-    EligibilityEvaluation "1" --> "0..*" PlacementRecommendation
-    EligibilityEvaluation "1" --> "0..1" PlacementDecision
-    User "1" --> "0..*" Notification
-    User "1" --> "0..*" AuditLog
-```
-
-The diagram is a logical design. The final database implementation will use explicit junction tables and foreign-key constraints for many-to-many relationships. Some one-to-one and optional relationships will be enforced through unique constraints and nullable foreign keys.
+    User "1" --> "0..1" Student : profile
+    User "1" --> "0..1" Staff : profile
+    User "1" *-- "0..*" UserRole : role assignments
+    Role "1" -- "0..*" UserRole : assigned role
+    Department "1" o-- "0..*" Programme : contains
+    Department "1" o-- "0..*" Staff : employs
+    Programme "1" *-- "1..*" CurriculumVersion : versions
+    CurriculumVersion "1" *-- "1..*" CurriculumCourse : requirements
+    Course "1" -- "0..*" CurriculumCourse : curriculum entry
+    AcademicPeriod "1" -- "0..*" CourseOffering : period
+    Course "1" -- "0..*" CourseOffering : offered course
+    Student "1" -- "0..*" Registration : registers
+    CourseOffering "1" -- "0..*" Registration : receives
+    CourseOffering "1" *-- "1..*" Assessment : defines
+    Registration "1" -- "0..*" AssessmentResult : earns
+    Assessment "1" -- "0..*" AssessmentResult : assesses
+    PredictionModel "1" *-- "1..*" ModelVersion : versions
+    ModelVersion "1" -- "0..*" PredictionRun : executes
+    PredictionRun "1" *-- "1..*" PredictionResult : produces
+    Student "1" *-- "0..*" StudyPlan : owns
+    StudyPlan "1" *-- "1..*" StudyPlanItem : contains
+    Student "1" -- "0..*" AdvisingSession : attends
+    AdvisingSession "1" o-- "0..*" AdvisingRecommendation : records
+    PlacementCycle "1" o-- "1..*" AcademicField : offers
+    PlacementCycle "1" o-- "0..*" EngineeringProgrammeOption : offers
+    EligibilityPolicy "1" *-- "1..*" PolicyVersion : versions
+    PlacementCycle "1" -- "1..*" PolicyVersion : applies
+    Student "1" -- "0..*" StudentPreference : submits
+    PolicyVersion "1" -- "0..*" EligibilityEvaluation : governs
+    Student "1" -- "0..*" EligibilityEvaluation : evaluated
+    EligibilityEvaluation "1" *-- "0..*" PlacementRecommendation : generates
+    EligibilityEvaluation "1" --> "0..1" PlacementDecision : may lead to
+    User "1" -- "0..*" Notification : receives
+    User "1" -- "0..*" AuditLog : actor
+\`\`\`
+The diagram uses UML visibility notation: `+` denotes public operations or attributes, `-` denotes private implementation details, and `#` denotes protected members where inheritance requires them. It also distinguishes associations (`--`), aggregation (`o--`), composition (`*--`), and generalization where a true subtype relationship exists. Composition is used for lifecycle-dependent records such as study-plan items and model versions; aggregation is used where a department or placement cycle groups records that may have independent institutional identity. The class model is a logical object-oriented design. The physical database will enforce relationships through primary keys, foreign keys, unique constraints, and check constraints.
 
 ### 4.3.4 Separation of Academic, Advisory, and Official Data
 
@@ -485,48 +717,313 @@ The database design must support historical records. Curriculum versions, placem
 
 ### 4.4.3 Entity Relationship Diagram
 
-**Figure 4.4: Conceptual entity relationship diagram**
+**Figure 4.8: Conceptual entity relationship diagram**
 
-```mermaid
+\`\`\`mermaid
 erDiagram
-    USER ||--o| STUDENT : "has profile"
-    USER ||--o| STAFF : "has profile"
+    USER {
+      uuid user_id PK
+      varchar username UK
+      varchar email UK
+      varchar password_hash
+      varchar account_status
+    }
+    ROLE {
+      uuid role_id PK
+      varchar role_name UK
+      varchar description
+    }
+    USER_ROLE {
+      uuid user_role_id PK
+      uuid user_id FK
+      uuid role_id FK
+      uuid assigned_by FK
+      timestamptz assigned_at
+    }
+    STUDENT {
+      uuid student_id PK
+      uuid user_id FK
+      varchar student_number UK
+      int admission_year
+      varchar academic_status
+    }
+    STAFF {
+      uuid staff_id PK
+      uuid user_id FK
+      uuid department_id FK
+      varchar staff_number UK
+      varchar staff_type
+    }
+    DEPARTMENT {
+      uuid department_id PK
+      varchar department_code UK
+      varchar department_name
+    }
+    PROGRAMME {
+      uuid programme_id PK
+      uuid department_id FK
+      varchar programme_code
+      varchar programme_name
+    }
+    ACADEMIC_PERIOD {
+      uuid academic_period_id PK
+      varchar academic_year
+      varchar semester
+      date start_date
+      date end_date
+    }
+    COURSE {
+      uuid course_id PK
+      varchar course_code
+      varchar course_title
+      numeric credit_hours
+      varchar status
+    }
+    CURRICULUM_VERSION {
+      uuid curriculum_version_id PK
+      uuid programme_id FK
+      varchar version_name
+      date effective_from
+      date effective_to
+    }
+    CURRICULUM_COURSE {
+      uuid curriculum_course_id PK
+      uuid curriculum_version_id FK
+      uuid course_id FK
+      varchar requirement_type
+    }
+    PREREQUISITE {
+      uuid prerequisite_id PK
+      uuid course_id FK
+      uuid prerequisite_course_id FK
+      varchar prerequisite_type
+    }
+    COURSE_OFFERING {
+      uuid offering_id PK
+      uuid course_id FK
+      uuid academic_period_id FK
+      uuid instructor_staff_id FK
+      varchar section
+    }
+    REGISTRATION {
+      uuid registration_id PK
+      uuid student_id FK
+      uuid offering_id FK
+      varchar registration_status
+      int attempt_number
+    }
+    ASSESSMENT {
+      uuid assessment_id PK
+      uuid offering_id FK
+      varchar title
+      numeric weight
+      date due_date
+    }
+    ASSESSMENT_RESULT {
+      uuid assessment_result_id PK
+      uuid assessment_id FK
+      uuid registration_id FK
+      numeric score
+      uuid recorded_by FK
+    }
+    PREDICTION_MODEL {
+      uuid prediction_model_id PK
+      varchar task_type
+      varchar target_definition
+      varchar status
+    }
+    MODEL_VERSION {
+      uuid model_version_id PK
+      uuid prediction_model_id FK
+      varchar version_label
+      text evaluation_summary
+    }
+    PREDICTION_RUN {
+      uuid prediction_run_id PK
+      uuid model_version_id FK
+      uuid student_id FK
+      uuid academic_period_id FK
+      uuid registration_id FK
+      timestamptz prediction_time
+      varchar status
+    }
+    PREDICTION_RESULT {
+      uuid prediction_result_id PK
+      uuid prediction_run_id FK
+      numeric predicted_value
+      varchar predicted_category
+      text explanation_summary
+    }
+    WORKLOAD_RECORD {
+      uuid workload_record_id PK
+      uuid student_id FK
+      uuid academic_period_id FK
+      numeric total_credits
+      numeric scheduled_hours
+    }
+    TIMETABLE_EVENT {
+      uuid timetable_event_id PK
+      uuid offering_id FK
+      varchar event_type
+      timestamptz start_datetime
+      timestamptz end_datetime
+    }
+    STUDY_PLAN {
+      uuid study_plan_id PK
+      uuid student_id FK
+      uuid academic_period_id FK
+      varchar title
+      varchar status
+    }
+    STUDY_PLAN_ITEM {
+      uuid study_plan_item_id PK
+      uuid study_plan_id FK
+      varchar title
+      date planned_start
+      date planned_end
+      varchar completion_status
+    }
+    ADVISING_SESSION {
+      uuid advising_session_id PK
+      uuid student_id FK
+      uuid advisor_staff_id FK
+      timestamptz session_datetime
+    }
+    ADVISING_RECOMMENDATION {
+      uuid advising_recommendation_id PK
+      uuid advising_session_id FK
+      uuid student_id FK
+      text recommendation_text
+      varchar recommendation_type
+    }
+    PLACEMENT_CYCLE {
+      uuid placement_cycle_id PK
+      varchar cycle_name
+      varchar academic_year
+      varchar status
+    }
+    ACADEMIC_FIELD {
+      uuid field_id PK
+      uuid placement_cycle_id FK
+      varchar field_code
+      varchar field_name
+    }
+    ENGINEERING_PROGRAMME_OPTION {
+      uuid engineering_option_id PK
+      uuid placement_cycle_id FK
+      varchar programme_code
+      varchar programme_name
+    }
+    ELIGIBILITY_POLICY {
+      uuid eligibility_policy_id PK
+      varchar policy_name
+      varchar stage
+    }
+    POLICY_VERSION {
+      uuid policy_version_id PK
+      uuid eligibility_policy_id FK
+      uuid placement_cycle_id FK
+      int version_number
+      varchar verification_status
+    }
+    STUDENT_PREFERENCE {
+      uuid preference_id PK
+      uuid student_id FK
+      uuid placement_cycle_id FK
+      uuid field_id FK
+      uuid engineering_option_id FK
+      int preference_rank
+    }
+    ELIGIBILITY_EVALUATION {
+      uuid evaluation_id PK
+      uuid student_id FK
+      uuid placement_cycle_id FK
+      uuid policy_version_id FK
+      varchar stage
+      varchar evaluation_status
+    }
+    PLACEMENT_RECOMMENDATION {
+      uuid recommendation_id PK
+      uuid evaluation_id FK
+      uuid field_id FK
+      uuid engineering_option_id FK
+      text explanation
+    }
+    PLACEMENT_DECISION {
+      uuid decision_id PK
+      uuid evaluation_id FK
+      uuid decided_by FK
+      uuid field_id FK
+      uuid engineering_option_id FK
+      varchar decision_status
+    }
+    NOTIFICATION {
+      uuid notification_id PK
+      uuid user_id FK
+      varchar title
+      timestamptz created_at
+      timestamptz read_at
+    }
+    AUDIT_LOG {
+      uuid audit_log_id PK
+      uuid actor_user_id FK
+      varchar action
+      varchar resource_type
+      timestamptz occurred_at
+    }
+    SYSTEM_CONFIGURATION {
+      uuid configuration_id PK
+      varchar configuration_key UK
+      text configuration_value
+      uuid updated_by FK
+    }
+
+    USER ||--o| STUDENT : profile
+    USER ||--o| STAFF : profile
     USER ||--o{ USER_ROLE : assigned
     ROLE ||--o{ USER_ROLE : grants
-    DEPARTMENT ||--o{ PROGRAMME : contains
     DEPARTMENT ||--o{ STAFF : employs
+    DEPARTMENT ||--o{ PROGRAMME : contains
     PROGRAMME ||--o{ CURRICULUM_VERSION : defines
     CURRICULUM_VERSION ||--o{ CURRICULUM_COURSE : includes
     COURSE ||--o{ CURRICULUM_COURSE : appears_in
     COURSE ||--o{ PREREQUISITE : has
     ACADEMIC_PERIOD ||--o{ COURSE_OFFERING : schedules
     COURSE ||--o{ COURSE_OFFERING : offered_as
+    STAFF o|--o{ COURSE_OFFERING : teaches
     STUDENT ||--o{ REGISTRATION : makes
     COURSE_OFFERING ||--o{ REGISTRATION : receives
+    COURSE_OFFERING ||--o{ ASSESSMENT : defines
     REGISTRATION ||--o{ ASSESSMENT_RESULT : earns
     ASSESSMENT ||--o{ ASSESSMENT_RESULT : records
-    COURSE_OFFERING ||--o{ ASSESSMENT : defines
-    STUDENT ||--o{ PREDICTION_RUN : requests
-    MODEL_VERSION ||--o{ PREDICTION_RUN : executes
-    PREDICTION_RUN ||--o{ PREDICTION_RESULT : produces
     PREDICTION_MODEL ||--o{ MODEL_VERSION : versions
+    MODEL_VERSION ||--o{ PREDICTION_RUN : executes
+    STUDENT ||--o{ PREDICTION_RUN : requests
+    PREDICTION_RUN ||--|{ PREDICTION_RESULT : produces
+    STUDENT ||--o{ WORKLOAD_RECORD : has
+    ACADEMIC_PERIOD ||--o{ WORKLOAD_RECORD : summarizes
+    COURSE_OFFERING ||--o{ TIMETABLE_EVENT : schedules
     STUDENT ||--o{ STUDY_PLAN : owns
-    STUDY_PLAN ||--o{ STUDY_PLAN_ITEM : contains
+    STUDY_PLAN ||--|{ STUDY_PLAN_ITEM : contains
     STUDENT ||--o{ ADVISING_SESSION : attends
+    ADVISING_SESSION o|--o{ ADVISING_RECOMMENDATION : records
     PLACEMENT_CYCLE ||--o{ ACADEMIC_FIELD : offers
     PLACEMENT_CYCLE ||--o{ ENGINEERING_PROGRAMME_OPTION : offers
-    ELIGIBILITY_POLICY ||--o{ POLICY_VERSION : versions
+    ELIGIBILITY_POLICY ||--|{ POLICY_VERSION : versions
     PLACEMENT_CYCLE ||--o{ POLICY_VERSION : applies
     STUDENT ||--o{ STUDENT_PREFERENCE : submits
+    PLACEMENT_CYCLE ||--o{ STUDENT_PREFERENCE : receives
+    ACADEMIC_FIELD o|--o{ STUDENT_PREFERENCE : selected_field
+    ENGINEERING_PROGRAMME_OPTION o|--o{ STUDENT_PREFERENCE : selected_programme
     POLICY_VERSION ||--o{ ELIGIBILITY_EVALUATION : governs
     STUDENT ||--o{ ELIGIBILITY_EVALUATION : receives
     ELIGIBILITY_EVALUATION ||--o{ PLACEMENT_RECOMMENDATION : generates
     ELIGIBILITY_EVALUATION ||--o| PLACEMENT_DECISION : may_result_in
     USER ||--o{ NOTIFICATION : receives
-    USER ||--o{ AUDIT_LOG : performs
-```
-
-The ERD is a conceptual representation of the principal entities and relationships. The detailed physical schema will be refined during implementation after the university's approved data definitions, placement rules, and available historical records have been confirmed.
+    USER o|--o{ AUDIT_LOG : performs
+    USER ||--o{ SYSTEM_CONFIGURATION : updates
+\`\`\`
+The ERD identifies primary keys (PK), foreign keys (FK), and unique business identifiers (UK) in the entity attributes. Relationship symbols show cardinality, including optional one-to-one, one-to-many, and optional relationships. The placement option references use separate nullable foreign keys for an AcademicField or EngineeringProgrammeOption. PostgreSQL check constraints must enforce that exactly one option reference is populated and that it matches the stage being evaluated. The detailed physical schema will be finalized against approved university data definitions and placement rules.
 
 ### 4.4.4 Relational Schema
 
@@ -641,7 +1138,234 @@ The physical data dictionary will be completed alongside the database migrations
 
 The final field definitions must be checked against the official academic data dictionary and approved institutional documents. The project must not assume that a locally invented field name or grading range is an official university standard.
 
-### 4.4.8 Data Import and Historical Data Management
+
+### 4.4.8 Relational Data Dictionary
+
+The following logical data dictionary expands the schema summary by listing the proposed fields, PostgreSQL data types, key or validation constraints, and their purposes. UUID identifiers are generated by the application or database. Fields marked NOT NULL are required for a valid record. `TIMESTAMPTZ` values are stored as timezone-aware timestamps. The exact length of institutional codes and the permitted values for status fields must be confirmed against approved university definitions before migrations are finalized.
+
+| Table | Field | PostgreSQL type | Key / constraint | Description |
+|---|---|---|---|---|
+| User | user_id | UUID | PK | Internal account identifier |
+| User | username | VARCHAR(80) | UNIQUE, NOT NULL | Login username |
+| User | email | VARCHAR(254) | UNIQUE, NOT NULL | Account email |
+| User | password_hash | VARCHAR(255) | NOT NULL | Django-generated password hash |
+| User | account_status | VARCHAR(20) | NOT NULL, CHECK | Active, inactive, or locked account state |
+| User | created_at, updated_at | TIMESTAMPTZ | NOT NULL | Account creation and last update |
+| Role | role_id | UUID | PK | Role identifier |
+| Role | role_name | VARCHAR(60) | UNIQUE, NOT NULL | Defined application role |
+| Role | description | TEXT | NULL | Role purpose |
+| UserRole | user_role_id | UUID | PK | Role assignment identifier |
+| UserRole | user_id, role_id | UUID | FK, NOT NULL | Assigned user and role |
+| UserRole | assigned_by | UUID | FK User, NULL | Account responsible for assignment |
+| UserRole | assigned_at | TIMESTAMPTZ | NOT NULL | Assignment timestamp |
+| Student | student_id | UUID | PK | Student profile identifier |
+| Student | user_id | UUID | FK User, UNIQUE, NOT NULL | Linked account |
+| Student | student_number | VARCHAR(40) | UNIQUE, NOT NULL | Institutional student number |
+| Student | admission_year | SMALLINT | NOT NULL | Admission year |
+| Student | academic_status | VARCHAR(30) | NOT NULL | Verified academic standing |
+| Staff | staff_id | UUID | PK | Staff profile identifier |
+| Staff | user_id | UUID | FK User, UNIQUE, NOT NULL | Linked account |
+| Staff | department_id | UUID | FK Department, NULL | Assigned department |
+| Staff | staff_number | VARCHAR(40) | UNIQUE, NOT NULL | Institutional staff number |
+| Staff | staff_type | VARCHAR(40) | NOT NULL | Staff category |
+| Department | department_id | UUID | PK | Department identifier |
+| Department | department_code | VARCHAR(20) | UNIQUE, NOT NULL | Department code, e.g. CS, IT, IS |
+| Department | department_name | VARCHAR(120) | NOT NULL | Department name |
+| Programme | programme_id | UUID | PK | Programme identifier |
+| Programme | department_id | UUID | FK Department, NULL | Owning department; NULL only for institution-wide catalogue options where approved |
+| Programme | programme_code | VARCHAR(30) | NOT NULL | Programme code |
+| Programme | programme_name | VARCHAR(160) | NOT NULL | Programme name |
+| AcademicPeriod | academic_period_id | UUID | PK | Academic-period identifier |
+| AcademicPeriod | academic_year | VARCHAR(20) | NOT NULL | Official academic-year label |
+| AcademicPeriod | semester | VARCHAR(30) | NOT NULL | Official semester label |
+| AcademicPeriod | start_date, end_date | DATE | NOT NULL, CHECK | Period boundaries; end must not precede start |
+| AcademicPeriod | status | VARCHAR(20) | NOT NULL | Planned, open, or closed state |
+| Course | course_id | UUID | PK | Course identifier |
+| Course | course_code | VARCHAR(30) | NOT NULL | Official course code |
+| Course | course_title | VARCHAR(180) | NOT NULL | Course title |
+| Course | credit_hours | NUMERIC(4,1) | CHECK > 0 | Approved course credit value |
+| Course | description | TEXT | NULL | Course description |
+| Course | status | VARCHAR(20) | NOT NULL | Course availability state |
+| CurriculumVersion | curriculum_version_id | UUID | PK | Curriculum version identifier |
+| CurriculumVersion | programme_id | UUID | FK Programme, NOT NULL | Programme using the curriculum |
+| CurriculumVersion | version_name | VARCHAR(80) | NOT NULL | Curriculum label |
+| CurriculumVersion | effective_from, effective_to | DATE | NOT NULL / NULL | Validity period |
+| CurriculumCourse | curriculum_course_id | UUID | PK | Curriculum-course row |
+| CurriculumCourse | curriculum_version_id | UUID | FK CurriculumVersion, NOT NULL | Parent curriculum |
+| CurriculumCourse | course_id | UUID | FK Course, NOT NULL | Included course |
+| CurriculumCourse | requirement_type | VARCHAR(30) | NOT NULL | Core, elective, or approved requirement type |
+| CurriculumCourse | recommended_year, recommended_semester | SMALLINT | NULL | Recommended study position |
+| Prerequisite | prerequisite_id | UUID | PK | Prerequisite relationship identifier |
+| Prerequisite | course_id | UUID | FK Course, NOT NULL | Course requiring a prerequisite |
+| Prerequisite | prerequisite_course_id | UUID | FK Course, NOT NULL | Required prior course |
+| Prerequisite | prerequisite_type | VARCHAR(30) | NOT NULL | Verified prerequisite rule |
+| CourseOffering | offering_id | UUID | PK | Course-offering identifier |
+| CourseOffering | course_id | UUID | FK Course, NOT NULL | Offered course |
+| CourseOffering | academic_period_id | UUID | FK AcademicPeriod, NOT NULL | Offering period |
+| CourseOffering | instructor_staff_id | UUID | FK Staff, NULL | Assigned instructor where available |
+| CourseOffering | section | VARCHAR(30) | NOT NULL | Section identifier |
+| Registration | registration_id | UUID | PK | Registration identifier |
+| Registration | student_id | UUID | FK Student, NOT NULL | Registered student |
+| Registration | offering_id | UUID | FK CourseOffering, NOT NULL | Selected course offering |
+| Registration | registration_status | VARCHAR(25) | NOT NULL | Registration lifecycle state |
+| Registration | attempt_number | SMALLINT | NOT NULL, CHECK > 0 | Attempt sequence |
+| Registration | registered_at | TIMESTAMPTZ | NOT NULL | Submission or confirmation timestamp |
+| Assessment | assessment_id | UUID | PK | Assessment identifier |
+| Assessment | offering_id | UUID | FK CourseOffering, NOT NULL | Course offering defining the assessment |
+| Assessment | title | VARCHAR(120) | NOT NULL | Assessment title |
+| Assessment | assessment_type | VARCHAR(40) | NOT NULL | Assessment category |
+| Assessment | weight | NUMERIC(5,2) | CHECK > 0 | Assessment contribution |
+| Assessment | due_date | DATE | NULL | Due date, if applicable |
+| AssessmentResult | assessment_result_id | UUID | PK | Recorded result identifier |
+| AssessmentResult | assessment_id | UUID | FK Assessment, NOT NULL | Assessment being graded |
+| AssessmentResult | registration_id | UUID | FK Registration, NOT NULL | Student course registration |
+| AssessmentResult | score | NUMERIC(6,2) | CHECK within approved range | Official recorded score |
+| AssessmentResult | recorded_by | UUID | FK Staff, NULL | Authorized staff member recording the score |
+| AssessmentResult | recorded_at | TIMESTAMPTZ | NOT NULL | Result recording time |
+| PredictionModel | prediction_model_id | UUID | PK | Prediction task/model identifier |
+| PredictionModel | task_type | VARCHAR(40) | NOT NULL | Course-risk or semester-performance task |
+| PredictionModel | target_definition | TEXT | NOT NULL | Exact prediction target |
+| PredictionModel | description | TEXT | NULL | Model purpose and scope |
+| PredictionModel | status | VARCHAR(20) | NOT NULL | Model availability state |
+| ModelVersion | model_version_id | UUID | PK | Trained model version identifier |
+| ModelVersion | prediction_model_id | UUID | FK PredictionModel, NOT NULL | Parent prediction task |
+| ModelVersion | version_label | VARCHAR(40) | NOT NULL | Version label |
+| ModelVersion | training_data_reference | TEXT | NULL | Governed reference to training dataset |
+| ModelVersion | evaluation_summary | JSONB | NULL | Evaluation metrics and validation summary |
+| ModelVersion | created_at | TIMESTAMPTZ | NOT NULL | Version creation timestamp |
+| PredictionRun | prediction_run_id | UUID | PK | Prediction execution identifier |
+| PredictionRun | model_version_id | UUID | FK ModelVersion, NOT NULL | Model version used |
+| PredictionRun | student_id | UUID | FK Student, NOT NULL | Student subject of prediction |
+| PredictionRun | academic_period_id | UUID | FK AcademicPeriod, NOT NULL | Relevant academic period |
+| PredictionRun | registration_id | UUID | FK Registration, NULL | Required for course-level prediction |
+| PredictionRun | prediction_time | TIMESTAMPTZ | NOT NULL | Information cut-off for leakage prevention |
+| PredictionRun | executed_at | TIMESTAMPTZ | NULL | Actual execution timestamp |
+| PredictionRun | status | VARCHAR(20) | NOT NULL | Requested, running, completed, failed, or rejected |
+| PredictionResult | prediction_result_id | UUID | PK | Prediction output identifier |
+| PredictionResult | prediction_run_id | UUID | FK PredictionRun, NOT NULL | Parent prediction run |
+| PredictionResult | predicted_value | NUMERIC(10,4) | NULL | Numeric estimate where target is numeric |
+| PredictionResult | predicted_category | VARCHAR(60) | NULL | Categorical estimate where target is categorical |
+| PredictionResult | confidence_or_probability | NUMERIC(6,5) | NULL, CHECK 0–1 | Calibrated probability/confidence only where supported |
+| PredictionResult | explanation_summary | TEXT | NULL | Human-readable explanation |
+| WorkloadRecord | workload_record_id | UUID | PK | Workload summary identifier |
+| WorkloadRecord | student_id | UUID | FK Student, NOT NULL | Student concerned |
+| WorkloadRecord | academic_period_id | UUID | FK AcademicPeriod, NOT NULL | Period summarized |
+| WorkloadRecord | total_credits | NUMERIC(5,1) | NOT NULL, CHECK >= 0 | Registered credit total |
+| WorkloadRecord | scheduled_hours | NUMERIC(6,2) | NULL, CHECK >= 0 | Derived timetable hours when data exist |
+| WorkloadRecord | calculation_date | TIMESTAMPTZ | NOT NULL | Summary calculation time |
+| TimetableEvent | timetable_event_id | UUID | PK | Timetable event identifier |
+| TimetableEvent | offering_id | UUID | FK CourseOffering, NOT NULL | Related course offering |
+| TimetableEvent | event_type | VARCHAR(30) | NOT NULL | Lecture, lab, tutorial, or approved type |
+| TimetableEvent | start_datetime, end_datetime | TIMESTAMPTZ | NOT NULL, CHECK | Event boundaries |
+| TimetableEvent | location | VARCHAR(120) | NULL | Room or location |
+| StudyPlan | study_plan_id | UUID | PK | Study plan identifier |
+| StudyPlan | student_id | UUID | FK Student, NOT NULL | Plan owner |
+| StudyPlan | academic_period_id | UUID | FK AcademicPeriod, NOT NULL | Relevant period |
+| StudyPlan | title | VARCHAR(140) | NOT NULL | Plan title |
+| StudyPlan | status | VARCHAR(25) | NOT NULL | Active, archived, or completed state |
+| StudyPlan | created_at | TIMESTAMPTZ | NOT NULL | Creation time |
+| StudyPlanItem | study_plan_item_id | UUID | PK | Plan task identifier |
+| StudyPlanItem | study_plan_id | UUID | FK StudyPlan, NOT NULL | Parent plan |
+| StudyPlanItem | title | VARCHAR(160) | NOT NULL | Task title |
+| StudyPlanItem | description | TEXT | NULL | Task details |
+| StudyPlanItem | planned_start, planned_end | DATE | NULL | Planned task dates |
+| StudyPlanItem | completion_status | VARCHAR(25) | NOT NULL | Not started, in progress, deferred, completed, or cancelled |
+| AdvisingSession | advising_session_id | UUID | PK | Advising interaction identifier |
+| AdvisingSession | student_id | UUID | FK Student, NOT NULL | Student advised |
+| AdvisingSession | advisor_staff_id | UUID | FK Staff, NOT NULL | Advisor |
+| AdvisingSession | session_datetime | TIMESTAMPTZ | NOT NULL | Session time |
+| AdvisingSession | summary | TEXT | NULL | Session summary |
+| AdvisingRecommendation | advising_recommendation_id | UUID | PK | Advice identifier |
+| AdvisingRecommendation | advising_session_id | UUID | FK AdvisingSession, NULL | Related session if recorded during one |
+| AdvisingRecommendation | student_id | UUID | FK Student, NOT NULL | Student receiving advice |
+| AdvisingRecommendation | recommendation_text | TEXT | NOT NULL | Recommendation details |
+| AdvisingRecommendation | recommendation_type | VARCHAR(40) | NOT NULL | Advice category |
+| AdvisingRecommendation | created_at | TIMESTAMPTZ | NOT NULL | Creation time |
+| PlacementCycle | placement_cycle_id | UUID | PK | Placement cycle identifier |
+| PlacementCycle | cycle_name | VARCHAR(120) | NOT NULL | Cycle label |
+| PlacementCycle | academic_year | VARCHAR(20) | NOT NULL | Applicable academic year |
+| PlacementCycle | status | VARCHAR(25) | NOT NULL | Cycle state |
+| PlacementCycle | stage_one_start, stage_one_end | DATE | NULL | Stage One window if officially defined |
+| PlacementCycle | stage_two_start, stage_two_end | DATE | NULL | Stage Two window if officially defined |
+| AcademicField | field_id | UUID | PK | University-wide field identifier |
+| AcademicField | placement_cycle_id | UUID | FK PlacementCycle, NOT NULL | Cycle offering the field |
+| AcademicField | field_code | VARCHAR(40) | NOT NULL | Approved field code |
+| AcademicField | field_name | VARCHAR(160) | NOT NULL | Approved field name |
+| AcademicField | description | TEXT | NULL | Field description |
+| AcademicField | is_active | BOOLEAN | NOT NULL | Availability in the cycle |
+| EngineeringProgrammeOption | engineering_option_id | UUID | PK | Engineering option identifier |
+| EngineeringProgrammeOption | placement_cycle_id | UUID | FK PlacementCycle, NOT NULL | Cycle offering the option |
+| EngineeringProgrammeOption | programme_code | VARCHAR(40) | NOT NULL | Approved Engineering programme code |
+| EngineeringProgrammeOption | programme_name | VARCHAR(160) | NOT NULL | Programme name |
+| EngineeringProgrammeOption | description | TEXT | NULL | Option description |
+| EngineeringProgrammeOption | is_active | BOOLEAN | NOT NULL | Availability in the cycle |
+| EligibilityPolicy | eligibility_policy_id | UUID | PK | Policy identifier |
+| EligibilityPolicy | policy_name | VARCHAR(140) | NOT NULL | Policy name |
+| EligibilityPolicy | stage | VARCHAR(20) | NOT NULL | Stage One or Stage Two |
+| EligibilityPolicy | description | TEXT | NULL | Policy summary |
+| EligibilityPolicy | approval_reference | VARCHAR(120) | NULL | Official approval reference |
+| PolicyVersion | policy_version_id | UUID | PK | Policy version identifier |
+| PolicyVersion | eligibility_policy_id | UUID | FK EligibilityPolicy, NOT NULL | Parent policy |
+| PolicyVersion | placement_cycle_id | UUID | FK PlacementCycle, NOT NULL | Applicable cycle |
+| PolicyVersion | version_number | INTEGER | NOT NULL, CHECK > 0 | Version sequence |
+| PolicyVersion | effective_from, effective_to | DATE | NOT NULL / NULL | Version validity |
+| PolicyVersion | verification_status | VARCHAR(25) | NOT NULL | Verified or unverified state |
+| PolicyVersion | policy_document_reference | TEXT | NULL | Controlled source reference |
+| StudentPreference | preference_id | UUID | PK | Preference identifier |
+| StudentPreference | student_id | UUID | FK Student, NOT NULL | Student submitting preference |
+| StudentPreference | placement_cycle_id | UUID | FK PlacementCycle, NOT NULL | Applicable cycle |
+| StudentPreference | stage | VARCHAR(20) | NOT NULL | Stage One or Stage Two |
+| StudentPreference | field_id | UUID | FK AcademicField, NULL | Selected Stage One field |
+| StudentPreference | engineering_option_id | UUID | FK EngineeringProgrammeOption, NULL | Selected Stage Two option |
+| StudentPreference | preference_rank | SMALLINT | NOT NULL, CHECK > 0 | Preference order |
+| StudentPreference | submitted_at | TIMESTAMPTZ | NOT NULL | Submission time |
+| EligibilityEvaluation | evaluation_id | UUID | PK | Evaluation identifier |
+| EligibilityEvaluation | student_id | UUID | FK Student, NOT NULL | Evaluated student |
+| EligibilityEvaluation | placement_cycle_id | UUID | FK PlacementCycle, NOT NULL | Applicable cycle |
+| EligibilityEvaluation | policy_version_id | UUID | FK PolicyVersion, NOT NULL | Exact policy used |
+| EligibilityEvaluation | stage | VARCHAR(20) | NOT NULL | Stage evaluated |
+| EligibilityEvaluation | evaluation_status | VARCHAR(30) | NOT NULL | Eligible, ineligible, blocked, or review state |
+| EligibilityEvaluation | criteria_snapshot | JSONB | NOT NULL | Criteria and input snapshot used |
+| EligibilityEvaluation | evaluated_at | TIMESTAMPTZ | NOT NULL | Evaluation time |
+| PlacementRecommendation | recommendation_id | UUID | PK | Advisory recommendation identifier |
+| PlacementRecommendation | evaluation_id | UUID | FK EligibilityEvaluation, NOT NULL | Source evaluation |
+| PlacementRecommendation | field_id | UUID | FK AcademicField, NULL | Recommended Stage One field |
+| PlacementRecommendation | engineering_option_id | UUID | FK EngineeringProgrammeOption, NULL | Recommended Stage Two option |
+| PlacementRecommendation | explanation | TEXT | NOT NULL | Explanation of advisory output |
+| PlacementRecommendation | created_at | TIMESTAMPTZ | NOT NULL | Creation time |
+| PlacementDecision | decision_id | UUID | PK | Official decision identifier |
+| PlacementDecision | evaluation_id | UUID | FK EligibilityEvaluation, UNIQUE, NOT NULL | Evaluation reviewed |
+| PlacementDecision | decided_by | UUID | FK User, NOT NULL | Authorized decision maker |
+| PlacementDecision | field_id | UUID | FK AcademicField, NULL | Official Stage One field if applicable |
+| PlacementDecision | engineering_option_id | UUID | FK EngineeringProgrammeOption, NULL | Official Stage Two option if applicable |
+| PlacementDecision | decision_status | VARCHAR(30) | NOT NULL | Official decision status |
+| PlacementDecision | decision_date | TIMESTAMPTZ | NOT NULL | Decision timestamp |
+| PlacementDecision | official_reference | VARCHAR(120) | NULL | Institutional decision reference |
+| Notification | notification_id | UUID | PK | Notification identifier |
+| Notification | user_id | UUID | FK User, NOT NULL | Recipient |
+| Notification | title | VARCHAR(140) | NOT NULL | Notification title |
+| Notification | message | TEXT | NOT NULL | Notification content |
+| Notification | notification_type | VARCHAR(40) | NOT NULL | Notification category |
+| Notification | read_at | TIMESTAMPTZ | NULL | Read timestamp |
+| Notification | created_at | TIMESTAMPTZ | NOT NULL | Creation timestamp |
+| AuditLog | audit_log_id | UUID | PK | Audit event identifier |
+| AuditLog | actor_user_id | UUID | FK User, NULL | Acting user; null for system events |
+| AuditLog | action | VARCHAR(100) | NOT NULL | Action performed |
+| AuditLog | resource_type | VARCHAR(80) | NOT NULL | Type of affected record |
+| AuditLog | resource_id | UUID | NULL | Identifier of affected record |
+| AuditLog | occurred_at | TIMESTAMPTZ | NOT NULL | Event timestamp |
+| AuditLog | context_summary | JSONB | NULL | Minimal non-secret event context |
+| SystemConfiguration | configuration_id | UUID | PK | Configuration identifier |
+| SystemConfiguration | configuration_key | VARCHAR(100) | UNIQUE, NOT NULL | Configuration setting name |
+| SystemConfiguration | configuration_value | TEXT | NOT NULL | Non-secret configuration value |
+| SystemConfiguration | updated_by | UUID | FK User, NULL | User updating the setting |
+| SystemConfiguration | updated_at | TIMESTAMPTZ | NOT NULL | Last update time |
+
+**Required cross-record constraints:** username, email, student number, staff number, and role name are unique within the approved account scope. A course code must be unique within its approved institutional scope. Curriculum-course pairs, user-role pairs, and prerequisite pairs must not be duplicated. Registration attempts must be unique for the appropriate student and course offering. Assessment-result records must not duplicate the same assessment and registration. The assessment and registration must refer to the same course offering; this should be enforced using a composite foreign-key design or a database trigger in addition to service validation. Stage One preferences and recommendations must reference an AcademicField only; Stage Two records must reference an EngineeringProgrammeOption only. A check constraint must prevent both option columns being populated or both being empty where an option is required. Stage Two records must also be blocked unless the student's verified placement record satisfies the Pre-Engineering condition and the approved policy requires a specific Engineering programme.
+
+The data dictionary is a logical design contract. Final field lengths, enumerated values, nullability, defaults, and any institution-specific identifiers must be checked against approved source records before production migrations are applied.
+
+### 4.4.9 Data Import and Historical Data Management
 
 Historical academic data will be used only after the required university authorization and any applicable ethical approval have been obtained. The initial prototype may support controlled import from approved structured files. Imported data must pass validation before they are inserted into operational tables.
 
@@ -692,7 +1416,7 @@ The exact menu items shown to a user will depend on approved permissions and the
 
 ### 4.5.3 Student Dashboard
 
-**Figure 4.5: Student dashboard storyboard**
+**Figure 4.13: Student dashboard storyboard**
 
 The student dashboard is the main entry point after successful authentication. It should present a concise overview rather than overwhelming the student with every available metric.
 
@@ -708,7 +1432,7 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
-**Figure 4.6: Student dashboard wireframe**
+**Figure 4.14: Student dashboard conceptual wireframe**
 
 The following conceptual wireframe shows the intended information hierarchy. It is a layout specification, not a final graphic design; colors, typography, spacing, and responsive behavior will be refined during frontend implementation.
 
@@ -753,7 +1477,7 @@ The prediction interface will allow an eligible student or authorized staff memb
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
 
-**Figure 4.7: Prediction result screen wireframe**
+**Figure 4.15: Prediction result screen conceptual wireframe**
 
 ```mermaid
 flowchart TB
@@ -799,7 +1523,7 @@ The selection-guidance interface must visibly distinguish the two stages.
 - Does not allow a non-Pre-Engineering student to enter the Stage Two workflow.
 - Keeps the official decision separate and restricts its entry to authorized placement personnel.
 
-**Figure 4.8: Selection guidance navigation flow**
+**Figure 4.16: Selection guidance navigation flow**
 
 ```mermaid
 flowchart TD
@@ -822,7 +1546,7 @@ flowchart TD
 
 If the active placement cycle, eligibility rules, thresholds, or programme options cannot be verified, the interface must explain that a definitive result cannot be provided. It must not substitute invented thresholds or infer official eligibility from incomplete information.
 
-**Figure 4.9: Two-stage selection guidance screen wireframe**
+**Figure 4.17: Two-stage selection guidance conceptual wireframe**
 
 ```mermaid
 flowchart TB
@@ -861,6 +1585,87 @@ Forms should use descriptive labels, keyboard-accessible controls, sufficient co
 ### 4.5.10 Interface Validation
 
 The proposed interfaces will be reviewed through walkthroughs and user-acceptance testing with appropriate participants, subject to institutional permission. Testing will examine whether users can locate academic records, understand the difference between official results and predictions, request available advising support, manage a study plan, and understand the two-stage selection process. Feedback will be used to refine navigation, labels, data presentation, and error messages before final demonstration.
+
+
+### 4.5.11 React Interface Prototype and Visual Reference Placeholders
+
+A small React/Vite frontend prototype has been prepared in the repository's \`II/\` folder to establish the basic structure and visual direction for the screens described in this section. The prototype currently contains a public landing page, a student workspace dashboard, and an administrator workspace dashboard. It also provides navigation placeholders for the other planned modules. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
+
+The prototype follows the selected frontend technology and is intended to be extended during the implementation phase. Its current folder structure is:
+
+\`\`\`text
+II/
+├── index.html
+├── package.json
+├── vite.config.js
+├── README.md
+└── src/
+    ├── main.jsx
+    ├── App.jsx
+    └── styles.css
+\`\`\`
+
+The initial visual references are to be inserted after the prototype is reviewed and screenshots are supplied or captured from the running frontend. The placeholders below intentionally reserve space for those figures; they are not screenshots.
+
+**Figure 4.9: Public landing page prototype**
+
+> **SCREENSHOT PLACEHOLDER — LANDING PAGE**
+>
+> Insert the approved screenshot of the React landing page here. Suggested file: \`II/assets/screenshots/landing-page.png\`.
+
+The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. Its optional campus or student-learning image area is currently a labelled placeholder. An approved image may be supplied later; no unapproved university branding or student photograph is assumed.
+
+**Figure 4.10: Student dashboard prototype**
+
+> **SCREENSHOT PLACEHOLDER — STUDENT DASHBOARD**
+>
+> Insert the approved screenshot of the React student dashboard here. Suggested file: \`II/assets/screenshots/student-dashboard.png\`.
+
+The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The layout is designed to distinguish verified academic records from analytical estimates.
+
+**Figure 4.11: Administrator control panel prototype**
+
+> **SCREENSHOT PLACEHOLDER — ADMINISTRATOR CONTROL PANEL**
+>
+> Insert the approved screenshot of the React administrator dashboard here. Suggested file: \`II/assets/screenshots/admin-dashboard.png\`.
+
+The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to user and role management, academic structure, placement policy, reporting, audit, and configuration areas. It does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
+
+**Figure 4.12: Role-based application navigation flow**
+
+\`\`\`mermaid
+flowchart TD
+    A[Public Landing Page] --> B[Open Application]
+    B --> C[Authentication Screen - future implementation]
+    C --> D{Authenticated role}
+    D -->|Student| E[Student Dashboard]
+    D -->|Lecturer / Instructor| F[Teaching Workspace]
+    D -->|Academic Advisor| G[Advising Workspace]
+    D -->|Department Head| H[Department Workspace]
+    D -->|System Administrator| I[Administration Dashboard]
+    D -->|Authorized Placement Personnel| J[Placement Administration]
+    E --> K[Academic Records / Progress]
+    E --> L[Workload / Study Plan]
+    E --> M[Prediction / Advising]
+    E --> N[Selection Guidance if eligible]
+    F --> O[Assigned Courses / Permitted Assessment Tasks]
+    G --> P[Permitted Advisee Records / Advising Sessions]
+    H --> Q[Department Reports]
+    I --> R[Users / Roles / Configuration / Audit]
+    J --> S[Placement Cycles / Policy Versions / Official Decisions]
+    K --> T[Return to Role Dashboard]
+    L --> T
+    M --> T
+    N --> T
+    O --> T
+    P --> T
+    Q --> T
+    R --> T
+    S --> T
+\`\`\`
+
+The navigation flow is a design model, not a claim that all listed screens are already implemented. The current prototype demonstrates only the landing page and the student and administrator overview screens. Other role workspaces and module pages remain planned navigation destinations. During implementation, the frontend will use the authenticated user's permissions to render relevant navigation, while Django will independently enforce authorization for every protected API request.
+
 
 ## Chapter Summary
 
