@@ -1,7 +1,7 @@
 # CHAPTER FOUR
 # SYSTEM ARCHITECTURE AND DESIGN
 
-## 4.1 Introduction
+## Introduction
 
 This chapter presents the architecture and design of the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**. It translates the functional and non-functional requirements established in Chapter Three into a technical blueprint that can guide implementation and testing. The chapter describes the overall system architecture, security and deployment arrangements, object-oriented class model, persistent database design, and user-interface and storyboard design.
 
@@ -9,7 +9,7 @@ The design preserves the agreed project scope. The integrated academic platform 
 
 The selected implementation stack is React for the frontend, Python with Django and Django REST Framework for the backend, and Supabase as the managed PostgreSQL database platform. The planned deployment places the frontend on Vercel, the backend on Render, and the database on Supabase. The predictive component will use Python machine-learning libraries, including scikit-learn, when sufficient authorized historical data are available. The design does not assume that Supabase Auth, Supabase Edge Functions, or direct browser-to-database access will be used; application authentication and business rules are handled by the Django backend.
 
-### 4.1.1 Design Objectives
+### Design Objectives
 
 The system design is guided by the following objectives:
 
@@ -22,13 +22,13 @@ The system design is guided by the following objectives:
 7. Provide a normalized relational database that supports integrity, reporting, and future extension.
 8. Keep the initial deployment achievable within the resources and time available for the final-year project.
 
-### 4.1.2 Design Principles
+### Design Principles
 
 The design follows modularity, separation of concerns, least-privilege access, data integrity, explainability, maintainability, and incremental implementation. Academic rules and placement policies should be stored as versioned data where practical rather than being permanently embedded in application code. Prediction outputs must be labelled as estimates and must not overwrite official grades or placement records. The system should fail safely when required policy information or prediction inputs are missing.
 
-## 4.2 High-Level System Architecture
+## 4.1 High-Level System Architecture
 
-### 4.2.1 Architectural Style
+### 4.1.1 Architectural Style
 
 The proposed system will use a **modular three-tier web architecture**. The presentation tier is implemented with React and is delivered to users through a web browser. The application tier is implemented with Django and Django REST Framework and contains authentication, authorization, academic business rules, reporting services, and prediction workflows. The data tier is provided by Supabase's managed PostgreSQL database.
 
@@ -174,9 +174,9 @@ The Vercel frontend and Render backend will be configured with the correct produ
 
 The production deployment should use separate development and production configuration values. Database credentials, Django secret keys, allowed-host settings, CORS settings, email credentials if used, and other secrets must be configured through platform environment variables or an approved secret-management facility. They must not be placed in source code, committed configuration files, or frontend variables that are exposed to the browser.
 
-## 4.3 Security Architecture and Deployment Plan
+## 4.2 Security Architecture and Deployment Plan
 
-### 4.3.1 Authentication
+### 4.2.1 Authentication
 
 Users must authenticate before accessing protected academic information or administrative functions. Django will manage application authentication. The design does not assume that Supabase Auth is enabled.
 
@@ -257,9 +257,9 @@ The deployment sequence is:
 
 Deployment is subject to platform availability, usage limits, configuration, possible service charges, and university approval. The project must not be described as an official university production system unless the institution authorizes that status.
 
-## 4.4 Class Modeling
+## 4.3 Class Modeling
 
-### 4.4.1 Class Model Overview
+### 4.3.1 Class Model Overview
 
 The class model represents the principal objects required to implement the system. It is derived from the requirements and the logical class model presented in Chapter Three. The design groups classes into user management, academic structure, academic records, prediction, advising and planning, selection guidance, and administration.
 
@@ -460,9 +460,9 @@ The system must preserve the distinction between three types of information:
 
 This separation prevents a predicted grade or advisory recommendation from being mistaken for an official university record.
 
-## 4.5 Database Design / Persistent Storage Design
+## 4.4 Database Design / Persistent Storage Design
 
-### 4.5.1 Database Platform and Design Approach
+### 4.4.1 Database Platform and Design Approach
 
 The system will use **Supabase managed PostgreSQL** as its persistent relational database. The logical design is relational and follows normalization principles. Tables are organized around distinct entities, with primary keys identifying records and foreign keys enforcing relationships. Repeated or multi-valued information is represented through related tables rather than duplicated in a single field.
 
@@ -658,9 +658,9 @@ The import process should:
 
 Test or synthetic data must be clearly labelled and kept distinguishable from authorized institutional records. It must not be mixed with real data in a way that affects model training or academic reports without an explicitly approved and documented process.
 
-## 4.6 User Interface and Storyboard Design
+## 4.5 User Interface and Storyboard Design
 
-### 4.6.1 Interface Design Objectives
+### 4.5.1 Interface Design Objectives
 
 The user interface will provide a consistent, responsive, and role-appropriate experience. It will prioritize clarity and explainability because the system presents sensitive academic records, estimated predictions, and advisory recommendations.
 
@@ -787,7 +787,7 @@ Forms should use descriptive labels, keyboard-accessible controls, sufficient co
 
 The proposed interfaces will be reviewed through walkthroughs and user-acceptance testing with appropriate participants, subject to institutional permission. Testing will examine whether users can locate academic records, understand the difference between official results and predictions, request available advising support, manage a study plan, and understand the two-stage selection process. Feedback will be used to refine navigation, labels, data presentation, and error messages before final demonstration.
 
-## 4.7 Chapter Summary
+## Chapter Summary
 
 This chapter has presented the proposed system's architecture and design. The system uses a modular three-tier web architecture with a React frontend deployed on Vercel, a Django and Django REST Framework backend deployed on Render, and a Supabase managed PostgreSQL database. The architecture separates presentation, application logic, persistence, and prediction responsibilities while keeping the initial implementation as a manageable modular application.
 
