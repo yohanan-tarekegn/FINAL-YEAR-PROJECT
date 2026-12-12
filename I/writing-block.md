@@ -1124,6 +1124,8 @@ Sequence diagrams illustrate how actors and system components communicate over t
 
 #### 3.9.3.1 Staged Selection Guidance Sequence Diagram
 
+**Figure 3.2: Staged selection guidance sequence diagram**
+
 The sequence illustrates the policy-controlled flow for Stage One and the conditional activation of Stage Two. Stage Two is not available unless the student has selected Pre-Engineering and the relevant official policy data have been verified.
 
 ```mermaid
@@ -1162,7 +1164,7 @@ sequenceDiagram
 
 This diagram describes the interaction between a user, the login interface, the authentication service, and the user database.
 
-**Figure 3.2: Student login sequence diagram**
+**Figure 3.3: Student login sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -1192,7 +1194,7 @@ sequenceDiagram
 
 This diagram describes how an eligible student requests a prediction and how the system retrieves, validates, and processes the required academic data.
 
-**Figure 3.3: Academic performance prediction sequence diagram**
+**Figure 3.4: Academic performance prediction sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -1231,7 +1233,7 @@ sequenceDiagram
 
 This diagram describes how a student requests academic guidance and how the system uses academic records and verified curriculum rules to generate a recommendation.
 
-**Figure 3.4: Academic advising sequence diagram**
+**Figure 3.5: Academic advising sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -1262,7 +1264,7 @@ sequenceDiagram
 
 This diagram illustrates how the system retrieves course and schedule information to identify possible workload concerns.
 
-**Figure 3.5: Workload analysis sequence diagram**
+**Figure 3.6: Workload analysis sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -1324,11 +1326,42 @@ flowchart TD
     Q --> Z
 ```
 
+#### 3.9.4.1 Staged Selection Guidance Activity Diagram
+
+The activity illustrates the university-wide Stage One process and the conditional Pre-Engineering Stage Two process. It also shows that guidance is withheld when policy information is not verified.
+
+**Figure 3.7: Staged field and programme selection activity diagram**
+
+```mermaid
+flowchart TD
+    A([Start]) --> B[Student opens selection guidance]
+    B --> C[Load placement cycle and approved policy]
+    C --> D{Policy and field catalogue verified?}
+    D -- No --> E[Explain that guidance is unavailable]
+    E --> Z([End])
+    D -- Yes --> F{Eligible for Stage One?}
+    F -- No --> G[Display eligibility explanation]
+    G --> Z
+    F -- Yes --> H[Collect preferences and approved academic information]
+    H --> I[Evaluate university-wide field criteria]
+    I --> J[Display advisory field comparisons]
+    J --> K{Student selected Pre-Engineering?}
+    K -- No --> L[Keep Stage Two disabled]
+    L --> Z
+    K -- Yes --> M{Stage Two policy and required results verified?}
+    M -- No --> N[Explain Stage Two information is unavailable]
+    N --> Z
+    M -- Yes --> O[Evaluate approved Engineering programme criteria]
+    O --> P[Display advisory programme comparisons]
+    P --> Q[Refer official placement to university process]
+    Q --> Z
+```
+
 #### 3.9.4.2 Student Login Activity Diagram
 
 The login process begins when a user opens the system and submits authentication credentials. The system verifies the credentials and account status before granting access.
 
-**Figure 3.6: Student login activity diagram**
+**Figure 3.8: Student login activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1350,7 +1383,7 @@ flowchart TD
 
 This activity describes the steps required to generate an academic performance prediction.
 
-**Figure 3.6: Academic performance prediction activity diagram**
+**Figure 3.9: Academic performance prediction activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1379,7 +1412,7 @@ flowchart TD
 
 This activity describes how the system responds to a student's academic question.
 
-**Figure 3.7: Academic advising activity diagram**
+**Figure 3.10: Academic advising activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1404,7 +1437,7 @@ flowchart TD
 
 This activity describes the process of creating and reviewing a personalized study plan.
 
-**Figure 3.8: Personalized study planning activity diagram**
+**Figure 3.11: Personalized study planning activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1436,7 +1469,7 @@ A class diagram describes the static structure of the proposed system. It identi
 
 The proposed system includes classes for users, roles, departments, programmes, students, academic periods, courses, curriculum relationships, course offerings, registrations, assessments, results, separate placement-cycle and policy records, student preferences, eligibility evaluations, advisory recommendations, official placement decisions, predictions, study plans, study tasks, timetable events, advising records, notifications, and audit logs.
 
-**Figure 3.9: Proposed system class diagram**
+**Figure 3.12: Proposed system class diagram**
 
 ```mermaid
 classDiagram
@@ -1695,6 +1728,10 @@ Each requirement should be checked against its implementation and corresponding 
 | Study planning | FR-72: Generate a suggested study schedule | Study-plan feasibility tests |
 | Reporting | FR-77: Generate academic progress reports | Report accuracy and authorization tests |
 | Notifications | FR-86: Generate in-application notifications | Notification generation and recipient tests |
+| University-wide field selection | FR-92–FR-94: Evaluate Stage One field guidance using approved policy | Test eligibility and recommendation output against versioned policy cases |
+| Pre-Engineering programme selection | FR-95–FR-100: Restrict and evaluate Stage Two guidance | Test that Stage Two is disabled for non-Pre-Engineering students and follows approved rules |
+| Course-level prediction | FR-101: Estimate registered-course risk where data permit | Evaluate against held-out course-level outcomes |
+| Semester-level prediction | FR-102–FR-104: Estimate semester performance at a defined prediction point | Evaluate against held-out semester outcomes and test for data leakage |
 | Security | NFR-17: Prevent unauthorized record modification | Security and permission tests |
 | Reliability | NFR-24: Protect important operations using transactions | Database failure and transaction tests |
 | Usability | NFR-01: Provide an understandable interface | User evaluation and usability testing |
