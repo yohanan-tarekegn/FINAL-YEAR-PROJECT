@@ -622,10 +622,17 @@ The proposed system will address the following areas:
 6.  **Academic progress monitoring:** Present relevant progress
     information to students and authorized advisors so that
     recommendations can be reviewed over time.
+7.  **Staged field and programme selection guidance:** Provide
+    university-wide field-selection information for all eligible
+    participants and conditional Engineering programme guidance only
+    for students who selected Pre-Engineering, using verified and
+    versioned university policy.
 
 The intended contribution is the design and implementation of an
-integrated, explainable academic decision-support prototype for a
-defined Hawassa University undergraduate programme. Its prediction
+integrated, explainable academic decision-support prototype for the
+Faculty of Informatics (CS, IT, and IS), together with a separate
+university-wide field-selection guidance stage and a conditional
+Pre-Engineering programme-selection stage. Its prediction
 performance and recommendation usefulness will need to be evaluated
 using available, authorized data and feedback from relevant users. The
 project will not claim that the system guarantees improved grades or
@@ -817,3 +824,15 @@ Tsedalu, T. (2020). *Mining educational data to predict students'
 academic performance: In the case of selected subjects* \[Thesis, Bahir
 Dar University\]. Bahir Dar University Institutional Repository.
 http://hdl.handle.net/123456789/10893
+
+
+Alloug, I., Daoudi, M., & Oumaira, I. (2026). AI-based academic
+advising across the student lifecycle: A systematic literature review.
+*Information, 17*(4), Article 335.
+https://doi.org/10.3390/info17040335
+
+Diekuu, J.-B., Mekala, M. S., Abonie, U. S., Isaacs, J., & Elyan, E.
+(2025). Predicting student next-term performance in degree programs
+using AI-based approach: A case study from Ghana. *Cogent Education,
+12*(1), Article 2481000.
+https://doi.org/10.1080/2331186X.2025.2481000
