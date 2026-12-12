@@ -618,7 +618,7 @@ will not claim to reproduce a full institutional timetable optimizer.
                                                             careful methodological
                                                             examination.
 
-  Diekuua et        Next-term          AI-based prediction  Supports the relevance
+  Diekuu et        Next-term          AI-based prediction  Supports the relevance
   al. (2025)        performance        using longitudinal   of historical
                     prediction in a    academic performance performance records for
                     Ghanaian                                next-term prediction.
@@ -632,6 +632,15 @@ will not claim to reproduce a full institutional timetable optimizer.
                                                             transparency, and
                                                             evaluation.
   ----------------------------------------------------------------------------------
+
+The comparative discussion also considers Nyawira et al. (2025) on
+student attrition in Kenya, Mukooyo and Kasse (2024) on early dropout
+warning in Uganda, Mushi and Ngondya (2021) on mathematics performance
+in Tanzania, and Matimba and Ngoma (2026) on constraint-based timetable
+conflict detection in Zambia. These studies address different targets
+and operational problems: attrition, course pass/fail, and institutional
+timetable conflicts are not interchangeable with course-level risk or
+semester-performance prediction for Computer Science students.
 
 The studies demonstrate that student performance prediction and digital
 academic advising have both been investigated. However, they differ in
@@ -844,7 +853,7 @@ Alloug, I., Daoudi, M., & Oumaira, I. (2026). AI-based academic advising
 across the student lifecycle: A systematic literature review.
 *Information, 17*(4), Article 335. https://doi.org/10.3390/info17040335
 
-Diekuua, J.-B., Mekalaa, M. S., Abonie, U. S., Isaacs, J., & Elyan, E.
+Diekuu, J.-B., Mekalaa, M. S., Abonie, U. S., Isaacs, J., & Elyan, E.
 (2025). Predicting student next-term performance in degree programs
 using AI-based approach: A case study from Ghana. *Cogent Education,
 12*(1), Article 2481000. https://doi.org/10.1080/2331186X.2025.2481000
