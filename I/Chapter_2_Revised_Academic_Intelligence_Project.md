@@ -414,6 +414,44 @@ academic difficulties. Its results, however, must be validated against
 the data and academic context of the institution where the proposed
 system will be evaluated.
 
+Nyawira, Musau, Adem, and Jobunga (2025) examined student attrition
+prediction in Kenyan universities by comparing Decision Tree, Random
+Forest, Naïve Bayes, and Logistic Regression classifiers. Their study
+reports that Logistic Regression achieved the most balanced precision
+and recall among the compared methods. The study is relevant to early
+warning, but its target is student attrition rather than the outcome of
+an individual course or a semester GPA. Its reported results therefore
+provide context, not a performance benchmark for the proposed CS
+prediction tasks.
+
+Mukooyo and Kasse (2024) presented an early student-dropout prediction
+model based on information collected from five higher-education
+institutions in Uganda. Their article reports 532 respondents and a
+validation experiment involving 523 participants, with the model
+predicting a 10% dropout proportion. This proportion should not be
+misinterpreted as a model-accuracy score. The work provides a regional
+example of early-warning research, while its dropout target differs
+from the course-level and semester-level outcomes planned for this
+project.
+
+Mushi and Ngondya (2021) studied mathematics performance among
+management students at Mzumbe University in Tanzania. They reported
+99% accuracy for a Random Forest model. However, the study's predictor
+set included final-examination marks while the target was the final
+course pass/fail outcome. Because the final examination contributes to
+that outcome, this creates a serious risk of target leakage for any
+claim of prediction before the final examination. The reported accuracy
+must therefore not be treated as evidence that the same level of early
+prediction is achievable in this project. The proposed system will
+exclude information that would not be available at its defined
+prediction time.
+
+Taken together, the additional African studies reinforce two design
+requirements: prediction targets must match the intended intervention,
+and model inputs must be restricted to information available at the
+time the prediction is made. Differences between attrition, course
+outcome, and semester-performance targets must remain explicit.
+
 Taken together, these studies show that academic performance prediction
 has been investigated in Ethiopian and other African higher-education
 contexts. They also show that the choice of variables, target
@@ -526,6 +564,17 @@ fits the student's declared available time and the known academic
 schedule. Self-reported study hours and personal understanding ratings
 should be treated as optional, potentially imprecise inputs rather than
 unquestionable facts.
+
+Matimba and Ngoma (2026) developed a constraint-based academic timetable
+and conflict-detection system in a Zambian higher-education context.
+Their system used a Constraint Satisfaction Problem approach to support
+dynamic class rescheduling and check lecturer, venue, and
+programme-level conflicts. This provides a relevant technical precedent
+for explicit constraint checking. Its focus is institutional timetable
+rescheduling, however, not student workload measurement or prediction
+of academic performance. The proposed project will therefore use
+constraint checks only for the schedule information it can verify and
+will not claim to reproduce a full institutional timetable optimizer.
 
 ### 2.7.1.5 Summary and Comparative Analysis of Related Studies
 
@@ -837,3 +886,26 @@ Diekuu, J.-B., Mekala, M. S., Abonie, U. S., Isaacs, J., & Elyan, E.
 using AI-based approach: A case study from Ghana. *Cogent Education,
 12*(1), Article 2481000.
 https://doi.org/10.1080/2331186X.2025.2481000
+
+
+Mukooyo, H., & Kasse, J. P. (2024). Towards sustainable education: A
+machine learning model for early student dropout prediction in higher
+education institutions. *Uganda Higher Education Review, 11*(2), 57–68.
+https://doi.org/10.58653/nche.v11i2.5
+
+Mushi, P. K., & Ngondya, D. (2021). Prediction of mathematics
+performance using educational data mining techniques. *International
+Journal of Advanced Computer Research, 11*(56), 83–102.
+https://doi.org/10.19101/IJACR.2021.1152024
+
+Matimba, H., & Ngoma, K. (2026). A constraint-based academic timetable
+and conflict detection system for dynamic class rescheduling in a
+higher education context. *International Journal of Research and
+Innovation in Applied Science, 11*(6), 1465–1474.
+https://doi.org/10.51584/IJRIAS.2026.11060113
+
+Nyawira, L., Musau, O., Adem, A., & Jobunga, E. (2025). Predicting
+student attrition in Kenyan universities: A comparative analysis of
+machine learning algorithms. *Journal of the Kenya National Commission
+for UNESCO, 5*(2).
+https://doi.org/10.62049/jkncu.v5i2.313
