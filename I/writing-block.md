@@ -1644,6 +1644,8 @@ classDiagram
     }
 
     PlacementCycle "1" -- "*" AcademicField : makes available
+    AcademicField "1" -- "*" StudentPreference : selected as field preference
+    EngineeringProgrammeOption "1" -- "*" StudentPreference : selected as programme preference
     PlacementCycle "1" -- "*" EngineeringProgrammeOption : makes available
     PlacementCycle "1" -- "*" PlacementPolicyVersion : governed by
     Student "1" -- "*" StudentPreference : records
