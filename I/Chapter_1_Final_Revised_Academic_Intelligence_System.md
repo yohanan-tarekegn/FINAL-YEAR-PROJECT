@@ -13,9 +13,7 @@ Research conducted in Ethiopia also demonstrates the relevance of educational da
 
 The proposed project, titled **AI-Powered Academic Intelligence & Student Performance Prediction System**, is intended for Hawassa University, Institute of Technology, School of Informatics, with a primary operational focus on the Faculty of Informatics. The Faculty of Informatics includes Computer Science (CS), Information Technology (IT), and Information Systems (IS). These departments have distinct programme requirements while sharing some courses. Therefore, the system will use a common course information structure in which a course can be associated with more than one department or curriculum where equivalence has been verified. Student registrations, assessment records, and results will remain linked to the relevant student, programme, course offering, and academic period.
 
-The project also considers an earlier stage of the university student lifecycle. Under the placement process described by the project stakeholders, students initially admitted to the Natural Science freshman stream complete common freshman coursework before making a choice among the fields available to them under the university's approved placement process. Students who enter Engineering may subsequently need to choose a specific engineering programme, such as Civil, Chemical, Mechanical, Electrical, Computer Science, Information Technology, or Information Systems, according to the choices and requirements officially available in the relevant placement cycle. This process creates a need for reliable information about fields, programme characteristics, eligibility requirements, and the relationship between a student's interests and academic preparation. The exact sequence, names of available fields, eligibility rules, and placement procedures must be verified against current university documents before the system's guidance rules are configured.
-
-Accordingly, the proposed system will provide staged, information-based guidance. At the first stage, eligible Natural Science freshman students will be able to explore university-approved fields and receive guidance based on their interests, preferences, academic strengths, and verified placement requirements. At the second stage, students who are eligible to enter Engineering and must select an engineering programme will be able to compare the available programmes, including the Informatics programmes. The system will explain the basis of its suggestions; it will not make official placement decisions, guarantee admission, or replace the university's authorized placement process.
+The project also considers academic field and programme selection at two distinct stages of the university student lifecycle. At the first stage, the system is intended to support all eligible students who participate in the university-wide field-selection process, regardless of the field they may ultimately enter. It will present the fields officially available in the relevant placement cycle and provide guidance based on students' preferences, interests, academic strengths, and verified eligibility criteria. At the second stage, guidance for choosing a specific Engineering programme will be provided only to students who have selected Pre-Engineering and are required to make that subsequent choice. The exact timing of this second stage, the academic results used, the available programme list, and the applicable thresholds must be taken from the university's current placement policy; they will not be assumed by the project. Both stages are advisory and must remain separate from the university's official placement decision.
 
 For students already enrolled in the Faculty of Informatics, the system will provide academic information management, progress monitoring, advising support, and selected analytics. The depth of implementation will differ by department. Computer Science will receive the full set of core and advanced academic intelligence features, subject to data availability. Information Technology and Information Systems will receive selected services such as student academic profiles, shared course information, performance records, basic progress monitoring, and rule-grounded academic guidance. Advanced machine-learning prediction and advanced analytics for IT and IS will not be promised unless sufficient historical data are available and the resulting models can be separately validated.
 
@@ -31,7 +29,7 @@ A further challenge concerns the interpretation of academic performance. A final
 
 Students may also experience difficulties managing the combined demands of courses within a semester. The total number of credit hours does not necessarily describe the full workload: several courses may have major assessments scheduled close together, assignment deadlines may overlap, or a student may be repeating a course while taking new courses. Timetable and examination conflicts can create additional difficulties. These conditions require analysis of course, assessment, and scheduling information rather than relying only on a student's overall GPA. If such information is not brought together, students may find it difficult to evaluate the practical demands of a proposed course combination or prepare a realistic study plan.
 
-Academic field and programme selection create another decision-support need. Natural Science freshman students may have to choose among several university-approved fields after completing common freshman coursework. Students who proceed to Engineering may face a second selection among engineering programmes. Students may know the names of the available programmes but may not have sufficient structured information to compare their academic content, relevant subject requirements, or relationship to their interests and strengths. Guidance based only on informal opinions may not consistently present verified eligibility rules and programme information. The proposed system will address this need through a transparent guidance process based on official programme information and student-provided preferences, subject to verification of the university's current placement policy.
+Academic field and programme selection create another decision-support need. eligible students participating in the university-wide field-selection process may have to choose among several university-approved fields after completing common freshman coursework. Students who proceed to Engineering may face a second selection among engineering programmes. Students may know the names of the available programmes but may not have sufficient structured information to compare their academic content, relevant subject requirements, or relationship to their interests and strengths. Guidance based only on informal opinions may not consistently present verified eligibility rules and programme information. The proposed system will address this need through a transparent guidance process based on official programme information and student-provided preferences, subject to verification of the university's current placement policy.
 
 The problem addressed by this project is therefore the absence, fragmentation, or limited accessibility of integrated decision-support functions for the defined student groups and academic processes. The project will investigate the actual practices at the university before finalizing detailed requirements. It will then design and implement a web-based system that combines verified academic information, explainable performance prediction where adequate data exist, workload analysis, rule-based academic guidance, and staged field-selection support. The system is intended to complement—not replace—existing student information systems, academic advisors, lecturers, registrars, department heads, or official university placement authorities.
 
@@ -51,27 +49,27 @@ The specific objectives of the project are:
 4. To design a centralized academic data structure that represents students, departments, programmes, courses, curriculum versions, course offerings, registrations, assessments, results, and academic periods while supporting verified courses shared by multiple departments.
 5. To design and implement role-based access to academic information and system functions for authorized users.
 6. To implement student academic profile and progress-monitoring functions for Computer Science, Information Technology, and Information Systems students.
-7. To develop and evaluate machine-learning models for predicting selected academic performance outcomes for Computer Science students, provided that sufficient authorized and suitable historical data are available.
+7. To develop and evaluate separate, appropriately validated prediction tasks for Computer Science students where sufficient authorized historical data are available: course-level outcome or academic-risk estimation for an individual registered course, and semester-level academic performance estimation such as semester GPA or an approved performance category. The prediction time point and available input variables will be determined from the assessment calendar and the authorized dataset to prevent information leakage.
 8. To implement academic workload analysis for the Computer Science scope, including course-combination considerations and the identification of available timetable, examination, and assessment-deadline conflicts from verified data.
 9. To implement academic advising support that presents relevant student records, verified programme rules, explanations, and recommendations for review by students and authorized academic advisors.
-10. To develop a staged field and programme selection guidance module for eligible Natural Science freshman students and students entering the Engineering programme-selection stage, using verified university placement information.
+10. To develop a staged field and programme selection guidance module for all eligible students participating in the university-wide field-selection process and students who have selected Pre-Engineering and are required to choose a specific Engineering programme, using verified university university-wide field-selection and Pre-Engineering programme-selection information. Stage one covers all eligible fields university-wide; stage two applies only to students who selected Pre-Engineering. The timing and academic inputs for stage two remain subject to the official placement policy.
 11. To implement personalized study-planning support for Computer Science students based on their courses, academic workload, available study time, and identified areas requiring attention.
 12. To provide appropriate reports, dashboards, and notifications for students and authorized academic personnel.
 13. To test the system through unit, integration, system, security, and user-acceptance testing, and to evaluate the predictive component using suitable validation procedures where data permit.
 
 ## 1.4 Scope and Limitations
 
-### 1.4.1 Scope of the Project
+### 1.4.1 Scope
 
 The project will develop a responsive web-based application for Hawassa University. Its institutional focus is the student groups and academic processes described below.
 
-**A. Natural Science freshman field-selection guidance**
+**A. University-wide field-selection guidance**
 
-The system will support eligible students in the Natural Science freshman stream when they need to explore and choose among fields officially available under the university's placement process. Guidance will consider student interests, stated preferences, relevant academic strengths, and verified eligibility requirements. The system may provide field descriptions, comparisons, and explanations for suggested options. It will not administer the freshman curriculum or determine official placement.
+The system will support all eligible students participating in the university-wide field-selection process. It will present the fields officially available in the applicable placement cycle and provide transparent guidance using student preferences, interests, academic strengths, and verified university-approved eligibility criteria. The guidance will apply across the eligible fields rather than being restricted to Natural Science or Engineering. It will not determine or guarantee official placement.
 
-**B. Engineering programme-selection guidance**
+**B. Pre-Engineering programme-selection guidance**
 
-For students who are eligible to enter Engineering and are required to choose a specific engineering programme, the system will provide information and guidance about the programmes officially available in the relevant placement cycle. The options may include Civil, Chemical, Mechanical, Electrical, Computer Science, Information Technology, and Information Systems, as well as other programmes confirmed by the university. The system will include only current, verified programme descriptions and eligibility rules. It will not guarantee placement or override official selection procedures.
+For students who have selected Pre-Engineering and are required to choose a specific Engineering programme, the system will provide information and guidance about the programmes officially available in the relevant placement cycle. The options will be limited to the Engineering programmes officially offered to the relevant Pre-Engineering cohort in that placement cycle. The programme list and eligibility rules must be verified from current university documents before configuration. The system will include only current, verified programme descriptions and eligibility rules. It will not guarantee placement or override official selection procedures.
 
 **C. Faculty of Informatics academic support**
 
@@ -108,7 +106,7 @@ The system will use academic information that is lawfully and officially made av
 
 The project will deliver a responsive web application accessible through supported web browsers. A separate native Android or iOS application is not included in the current scope. The deployment environment will be selected according to available university or project infrastructure and institutional approval.
 
-### 1.4.2 Limitations and Out-of-Scope Activities
+### 1.4.2 Limitations
 
 The project is subject to the following limitations:
 
@@ -143,7 +141,7 @@ The proposed system is expected to provide benefits to the following stakeholder
 
 **Future researchers and developers:** The project may serve as a reference for future work on educational data mining, explainable prediction, academic workload analysis, rule-based advising, and programme-selection guidance in Ethiopian higher education. Its evaluation results and documented limitations may help future researchers identify areas requiring additional data and validation.
 
-## 1.6 Feasibility Study
+## 1.6 Feasibility of the Project
 
 The feasibility study considers whether the proposed system can be designed, implemented, and evaluated using the available technical, economic, operational, and time resources. The conclusions below are preliminary and must be updated if institutional access, data availability, or project resources differ from the assumptions.
 
@@ -192,7 +190,7 @@ No commercial software license is assumed in the proposed stack. Existing comput
 
 The system is operationally feasible if its functions align with the actual academic procedures and the responsibilities of university users. Students can use the system to view their own academic information and receive guidance. Academic advisors and authorized academic personnel can use role-specific functions to review relevant records and recommendations. Administrators can maintain user accounts, academic structures, and system configurations according to their permissions.
 
-Operational feasibility depends on cooperation from the relevant departments and offices, especially for verifying course and curriculum information, academic rules, placement requirements, and access to historical academic data. The system should be introduced with clear user guidance and documentation. Its recommendations must be understandable, and users must be able to distinguish system-generated suggestions from official university decisions.
+Operational feasibility depends on cooperation from the relevant departments and offices, especially for verifying course and curriculum information, academic rules, the verified university-wide field-selection and Pre-Engineering programme-selection requirements, and access to historical academic data. The system should be introduced with clear user guidance and documentation. Its recommendations must be understandable, and users must be able to distinguish system-generated suggestions from official university decisions.
 
 The project will follow data-minimization and access-control principles. Only information needed for the defined functions will be collected or processed. Access to personal academic records will be restricted by role, and the use of student data will be subject to institutional authorization and applicable ethical and privacy requirements.
 
@@ -204,7 +202,7 @@ The project can be developed within the academic project period through an itera
 |---:|---|---|
 | 1 | Review literature, project guidelines, and existing systems | Weeks 1–2 |
 | 2 | Prepare questionnaires and interview guides; collect requirements | Weeks 2–3 |
-| 3 | Analyze current processes, academic rules, placement information, and data availability | Weeks 3–4 |
+| 3 | Analyze current processes, academic rules, university-wide field-selection and Pre-Engineering programme-selection information, and data availability | Weeks 3–4 |
 | 4 | Specify functional and non-functional requirements | Weeks 4–5 |
 | 5 | Design system architecture, database, UML models, and interface prototypes | Weeks 5–6 |
 | 6 | Implement authentication, roles, and academic structure management | Weeks 7–8 |
@@ -226,7 +224,7 @@ The project will follow an iterative software development methodology supported 
 
 Both primary and secondary data will be used to understand the current situation and determine system requirements.
 
-**Questionnaires and surveys:** A structured questionnaire will be distributed to relevant students, including students from Computer Science, Information Technology, and Information Systems and, where access is approved, Natural Science freshman students. The questionnaire will investigate academic challenges, workload management, advising experiences, study-planning practices, and expectations for the proposed system. Responses will be analyzed in aggregate. Participation will be voluntary, and the questionnaire will avoid collecting unnecessary identifying information.
+**Questionnaires and surveys:** A structured questionnaire will be distributed to relevant students, including students from Computer Science, Information Technology, and Information Systems and, where access is approved, eligible students participating in the university-wide field-selection process. The questionnaire will investigate academic challenges, workload management, advising experiences, study-planning practices, and expectations for the proposed system. Responses will be analyzed in aggregate. Participation will be voluntary, and the questionnaire will avoid collecting unnecessary identifying information.
 
 **Interviews:** Semi-structured interviews will be conducted with selected academic advisors, lecturers, department representatives, and other authorized personnel. Interviews will investigate academic advising procedures, student progress monitoring, course and curriculum information, assessment practices, placement guidance, reporting needs, and the rules that must be represented in the system.
 
@@ -240,7 +238,7 @@ The collected information will be organized and analyzed to identify user needs,
 
 The project will use the following analysis and design activities:
 
-1. **Current-system investigation:** Identify the existing academic information sources, users, advising processes, reports, and placement-guidance procedures relevant to the project.
+1. **Current-system investigation:** Identify the existing academic information sources, users, advising processes, reports, and the two-stage university-wide field-selection and Pre-Engineering programme-selection procedures relevant to the project.
 2. **Requirements analysis:** Define the system's functional requirements, non-functional requirements, user roles, assumptions, constraints, and external dependencies.
 3. **Process modeling:** Represent important user interactions and system workflows using use case, activity, and sequence diagrams.
 4. **Object-oriented modeling:** Identify system classes, attributes, operations, and relationships using a class diagram.
@@ -317,16 +315,6 @@ The proposed system will require:
 
 The final minimum specifications will be established after the implementation environment and expected user load are confirmed.
 
-## 1.8 Organization of the Report
-
-The final project documentation is organized into five chapters:
-
-- **Chapter One: Introduction** presents the background of the study, problem statement, objectives, scope and limitations, significance, feasibility, methodology, development environment, and work plan.
-- **Chapter Two: Description of the Existing System** examines the current academic information and advising practices, their functions, users, reports, strengths, and weaknesses. It also reviews related literature and describes the proposed system.
-- **Chapter Three: System Analysis and Requirements Engineering** presents the system purpose, functional and non-functional requirements, product functions, principal actors, constraints, assumptions, dependencies, and system models.
-- **Chapter Four: System Architecture and Design** describes the proposed architecture, subsystem organization, security and deployment design, database schema, class design, and user-interface prototypes.
-- **Chapter Five: Conclusion and Recommendations** summarizes the completed work, presents conclusions, identifies limitations, and provides recommendations for future improvement.
-
 ## References
 
 Almalawi, A., Soh, B., Li, A., & Samra, H. (2024). Predictive models for educational purposes: A systematic review. *Big Data and Cognitive Computing, 8*(12), Article 187. https://doi.org/10.3390/bdcc8120187
@@ -337,20 +325,3 @@ Getachew, F. (2020). *Academic performance prediction model for teacher's traini
 
 Tsegab, D. (2017). *Dialogue system for advising Ethiopian public universities students* [Thesis, Addis Ababa University]. Addis Ababa University Institutional Repository. https://etd.aau.edu.et/items/6147c7db-dcd2-4ad2-b80c-93b31c50d8ee
 
----
-
-## Items to verify before formal submission
-
-The chapter is written as a complete project draft, but the following institution-specific details must be confirmed with the relevant university offices and the project supervisor:
-
-1. The official current name of the freshman stream and the exact sequence and timing of field selection.
-2. The complete list of fields available to Natural Science freshmen in the relevant placement cycle.
-3. The current list of Engineering programmes and whether CS, IT, and IS are selected through the same process or a separate placement procedure.
-4. The official eligibility rules, subject requirements, placement capacity rules, and authorized source documents for field and programme recommendations.
-5. The exact academic roles responsible for student records, course registration, results, and advising.
-6. Which historical academic records can be accessed, for which departments and academic years, and under what approval.
-7. The actual cost estimates based on current local quotations and resources already available.
-8. The project calendar and whether the proposed 16-week schedule matches the official submission timeline.
-9. The proposed technology stack, subject to confirmation by the project team and supervisor.
-
-These verification items do not change the agreed project concept. They identify facts that must be confirmed rather than presented as established university policy.
