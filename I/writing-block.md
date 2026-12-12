@@ -595,7 +595,7 @@ The system handles personal and academic information. Access must be restricted 
 
 ### 3.7.6 Technology and Infrastructure
 
-The system requires appropriate computing devices, a development environment, database infrastructure, and a hosting environment. Actual server availability and deployment arrangements depend on university resources and approval.
+The planned implementation uses a React frontend, a Python/Django backend with Django REST Framework, and Supabase as the managed database platform (PostgreSQL). The frontend is planned for deployment on Vercel and the backend on Render, with Supabase providing the hosted database. Final deployment depends on service availability, configuration, cost limits, and any required university approval.
 
 ### 3.7.7 Internet and Network Availability
 
@@ -646,9 +646,9 @@ The successful implementation of the system depends on the following:
 
 **Institutional approval:** Access to real student records and the use of institutional academic information require appropriate permission and, where applicable, ethical approval.
 
-**Development technologies:** The system depends on the selected frontend framework, backend framework, database management system, and machine-learning libraries.
+**Development technologies:** The frontend uses React; the backend uses Python with Django and Django REST Framework; Supabase provides the managed PostgreSQL database; and Python machine-learning libraries support prediction functions.
 
-**Hosting infrastructure:** Deployment depends on an available and approved hosting environment, network connectivity, and database infrastructure.
+**Hosting infrastructure:** The planned deployment uses Vercel for the frontend, Render for the backend, and Supabase for the managed database. It depends on service availability, correct environment configuration, network connectivity, applicable usage limits, and any required institutional approval.
 
 **Academic staff participation:** Verification of academic rules and evaluation of system recommendations require input from relevant lecturers, advisors, or departmental representatives.
 
