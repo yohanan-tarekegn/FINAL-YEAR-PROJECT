@@ -167,7 +167,7 @@ The prediction target definitions, prediction time point, and separate validatio
 
 The prediction module will depend on the availability of suitable historical academic records. The final model, target variable, input parameters, and evaluation approach will be selected after examining the authorized dataset. The system will not assume that every proposed academic indicator is available or suitable for machine learning.
 
-### 3.3.7 Academic Workload Intelligence
+### 3.3.6 Academic Workload Intelligence
 
 This module evaluates the workload associated with a student's registered courses and identifies possible academic scheduling pressures.
 
@@ -195,7 +195,7 @@ The system shall:
 
 For IT and IS, workload functionality will initially be limited to basic academic indicators and verified course information. Advanced workload analysis will primarily be implemented for CS students.
 
-### 3.3.8 Academic Advising
+### 3.3.7 Academic Advising
 
 This module provides academic guidance using student records, curriculum information, prerequisite rules, and other verified academic requirements.
 
@@ -225,7 +225,7 @@ For CS students, the advising module will provide advanced guidance covering cou
 
 For IT and IS students, academic guidance will be limited to verified shared-course information, basic academic progress, and applicable programme requirements. The system will not provide unsupported recommendations based on rules that have not been confirmed by the respective departments.
 
-### 3.3.9 Personalized Study Planning
+### 3.3.8 Personalized Study Planning
 
 This module helps eligible students organize their academic tasks and allocate available study time.
 
@@ -249,7 +249,7 @@ The system shall:
 
 The study planner will initially be a full feature for CS students. It will not be assumed to be available to IT and IS students in the initial implementation.
 
-### 3.3.10 Reporting and Analytics
+### 3.3.9 Reporting and Analytics
 
 This module provides academic summaries and reports to authorized users.
 
@@ -1317,7 +1317,7 @@ sequenceDiagram
 
 This diagram illustrates how the system retrieves course and schedule information to identify possible workload concerns.
 
-**Figure 3.7: Workload analysis sequence diagram**
+**Figure 3.6: Workload analysis sequence diagram**
 
 ```mermaid
 sequenceDiagram
@@ -1352,7 +1352,7 @@ Activity diagrams represent the workflow of a process, including its activities,
 
 The activity illustrates the university-wide Stage One process and the conditional Pre-Engineering Stage Two process. It also shows that guidance is withheld when policy information is not verified.
 
-**Figure 3.8: Staged field and programme selection activity diagram**
+**Figure 3.7: Staged field and programme selection activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1383,7 +1383,7 @@ flowchart TD
 
 The login process begins when a user opens the system and submits authentication credentials. The system verifies the credentials and account status before granting access.
 
-**Figure 3.9: Student login activity diagram**
+**Figure 3.8: Student login activity diagram**
 
 ```mermaid
 flowchart TD
@@ -1405,7 +1405,7 @@ flowchart TD
 
 This activity describes the steps required to generate an academic performance prediction.
 
-**Figure 3.10: Academic performance prediction activity diagram**
+**Figure 3.9: Academic performance prediction activity diagram**
 
 ```mermaid
 flowchart TD
