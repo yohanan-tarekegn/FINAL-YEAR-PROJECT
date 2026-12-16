@@ -27,6 +27,12 @@ Specifically, this chapter aims to:
 - Specify the non-functional requirements concerning security, performance, usability, reliability, maintainability, and scalability.
 - Model the system using use case diagrams, use case descriptions, sequence diagrams, activity diagrams, and a class diagram.
 
+The requirements were informed by an initial online student questionnaire conducted from 11 to 13 December 2026. Fourteen usable responses were analyzed: 13 from Computer Science students and one from an Information Technology student. One incomplete submission was excluded, and no Information Systems response was recorded. The questionnaire explored academic challenges, workload, advising, study-planning practices, and expected system capabilities.
+
+The responses provide preliminary support for several requirement areas. Early-warning functionality and academic progress monitoring were each selected by 10 respondents; academic performance prediction, course-combination/workload analysis, and personalized study planning were each selected by 9. In addition, 13 respondents considered explanations for course-risk predictions useful or very important, and 12 agreed or strongly agreed that an intelligent support system could help identify academic problems earlier. These findings support the inclusion and prioritization of the corresponding requirement groups, including explainable prediction, workload analysis, progress monitoring, and editable study planning.
+
+The questionnaire is not treated as the sole source of requirements or as a representative survey of all target users. Its respondents were concentrated in Computer Science and fourth year, with only one Information Technology response and no Information Systems responses. Requirements concerning official academic rules, placement policy, staff workflows, security, and institutional data must still be verified through authorized documents and consultation with relevant university personnel. The questionnaire does not change the agreed scope or make any feature dependent on a respondent vote.
+
 The requirements defined in this chapter will serve as a reference for system design and implementation. Each major requirement should be traceable to an implemented function and a corresponding test.
 
 ## 3.3 Functional Requirements
