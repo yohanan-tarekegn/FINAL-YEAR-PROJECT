@@ -224,13 +224,31 @@ The project will follow an iterative software development methodology supported 
 
 Both primary and secondary data will be used to understand the current situation and determine system requirements.
 
-**Questionnaires and surveys:** A structured questionnaire will be distributed to relevant students, including students from Computer Science, Information Technology, and Information Systems and, where access is approved, eligible students participating in the university-wide field-selection process. The questionnaire will investigate academic challenges, workload management, advising experiences, study-planning practices, and expectations for the proposed system. Responses will be analyzed in aggregate. Participation will be voluntary, and the questionnaire will avoid collecting unnecessary identifying information.
+**Questionnaires and surveys:** A structured online questionnaire was prepared to investigate academic challenges, workload management, advising experiences, study-planning practices, and expectations for the proposed system. An initial questionnaire was conducted from 11 to 13 December 2026 and produced 14 usable responses: 13 from Computer Science students and one from an Information Technology student. No Information Systems response was recorded in this initial set. The responses were summarized in aggregate using descriptive counts. The sample is small and unevenly distributed, so its findings are treated as preliminary rather than representative of all students. Further questionnaire participation from the other target groups may be sought where access is approved. Participation is voluntary, and unnecessary identifying information is not required.
 
 **Interviews:** Semi-structured interviews will be conducted with selected academic advisors, lecturers, department representatives, and other authorized personnel. Interviews will investigate academic advising procedures, student progress monitoring, course and curriculum information, assessment practices, placement guidance, reporting needs, and the rules that must be represented in the system.
 
 **Document and record analysis:** Relevant approved documents may include curriculum documents, course descriptions, prerequisite lists, academic regulations, placement guidelines, sample reports, and authorized historical academic records. These documents will be examined to identify data fields, relationships, eligibility rules, and reporting requirements. Historical student records will only be accessed with appropriate institutional permission.
 
 **Observation:** Where permitted, the project team may observe relevant academic information and advising procedures to understand how users currently obtain and interpret academic information. Observation will be limited to approved activities and will not interfere with official university processes.
+
+A preliminary online questionnaire was conducted from 11 to 13 December 2026. The response export contained 15 submitted rows; 14 usable responses were included in the summary and one substantially incomplete submission was excluded. The usable responses came from 13 Computer Science students and one Information Technology student. Thirteen respondents were fourth-year students and one was a second-year student. No Information Systems student response was recorded in this initial set.
+
+**Summary of preliminary questionnaire findings (14 usable responses):**
+
+| Area investigated | Main findings |
+|---|---|
+| Academic difficulties | 11 of 14 respondents reported experiencing difficulties managing academic activities sometimes, frequently, or very frequently. The most selected challenges were difficulty understanding certain courses (6 selections) and difficulty managing study time (4 selections). |
+| Overlapping academic activities | 13 of 14 respondents reported sometimes or frequently struggling with assignments or examination preparation when several activities occur around the same time. |
+| Academic advising | 9 respondents had previously received academic advice and 5 had not. Among the 13 answers to the advising-access question, 5 respondents said they had never used the service and 2 described it as difficult to access. |
+| Expected system functions | Early warnings and academic progress monitoring were each selected by 10 respondents. Performance prediction, course-combination/workload analysis, and personalized study planning were each selected by 9 respondents. |
+| Usefulness of proposed support | 10 respondents rated personalized study planning as useful or very useful; 9 rated academic performance prediction as useful or very useful. |
+| Explainability and trust | 13 respondents said explanations for course-risk predictions would be useful or very important. Eight said they would trust an explained recommendation that could be reviewed by an academic advisor, while six selected “Maybe.” |
+| Early intervention | 12 respondents agreed or strongly agreed that an intelligent academic support system could help students identify academic problems earlier and take corrective action. |
+
+The open-ended comments also mentioned time management, planning ahead, procrastination, balancing study and personal time, and study motivation. Suggestions included academic advising, tracking academic results and upcoming activities, clarifying prerequisite courses, and explaining how courses relate to real-world work.
+
+These findings are preliminary descriptive evidence from a small and uneven respondent group. They are not statistically representative of the Faculty of Informatics or Hawassa University as a whole. Since the initial responses are concentrated in Computer Science and fourth-year students, and no Information Systems responses were received, further consultation with students from all target departments and with academic staff is still needed. The questionnaire supports initial problem exploration and requirements prioritization; it does not replace interviews, institutional document analysis, or verification of official academic procedures.
 
 The collected information will be organized and analyzed to identify user needs, current-process limitations, functional requirements, non-functional requirements, and data dependencies. Questionnaire responses will be summarized using descriptive statistics, while interview and observation findings will be organized into themes.
 
