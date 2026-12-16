@@ -24,6 +24,10 @@ The system design is guided by the following objectives:
 
 ### Design Principles
 
+The design priorities are also informed by an initial student questionnaire conducted from 11 to 13 December 2026. Fourteen usable responses were analyzed, consisting of 13 Computer Science students and one Information Technology student; one incomplete submission was excluded. Early warnings and academic progress monitoring were each selected by 10 respondents, while performance prediction, workload analysis, and personalized study planning were each selected by 9. Thirteen respondents considered explanations for course-risk predictions useful or very important. These findings support giving clear visibility to progress, workload, study-planning, and explainability features in the proposed design.
+
+The questionnaire sample is small and unevenly distributed and does not include Information Systems respondents or academic staff. It is therefore used only as preliminary input for design priorities, not as formal validation of the architecture, interface, institutional workflows, or system effectiveness. Those aspects remain subject to further consultation and testing.
+
 The design follows modularity, separation of concerns, least-privilege access, data integrity, explainability, maintainability, and incremental implementation. Academic rules and placement policies should be stored as versioned data where practical rather than being permanently embedded in application code. Prediction outputs must be labelled as estimates and must not overwrite official grades or placement records. The system should fail safely when required policy information or prediction inputs are missing.
 
 ## 4.1 High-Level System Architecture
