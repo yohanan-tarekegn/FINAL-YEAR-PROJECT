@@ -1604,6 +1604,7 @@ II/
 ├── vite.config.js
 ├── README.md
 └── src/
+    ├── logo.jpeg
     ├── main.jsx
     ├── App.jsx
     └── styles.css
