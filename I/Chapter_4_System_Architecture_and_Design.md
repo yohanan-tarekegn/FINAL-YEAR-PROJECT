@@ -1593,7 +1593,7 @@ The proposed interfaces will be reviewed through walkthroughs and user-acceptanc
 
 ### 4.5.11 React Interface Prototype and Visual Reference Placeholders
 
-A small React/Vite frontend prototype has been prepared in the repository's `II/` folder to establish the basic structure and visual direction for the screens described in this section. The prototype currently contains a public landing page, a student workspace dashboard, and an administrator workspace dashboard. It also provides navigation placeholders for the other planned modules. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
+A React/Vite frontend prototype has been prepared in the repository's `II/` folder to establish the visual system and reusable page structure for the interfaces described in this section. It uses the supplied Hawassa University logo and includes a public landing page, a student workspace dashboard, an administrator workspace dashboard, and design-level views for academic records, performance insights, workload, study planning, advising, selection guidance, user and role management, academic structure, placement policies, reports, audit logs, and settings. The role selector is a preview control rather than authentication. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
 
 The prototype follows the selected frontend technology and is intended to be extended during the implementation phase. Its current folder structure is:
 
@@ -1617,7 +1617,7 @@ The initial visual references are to be inserted after the prototype is reviewed
 >
 > Insert the approved screenshot of the React landing page here. Suggested file: `II/assets/screenshots/landing-page.png`.
 
-The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. Its optional campus or student-learning image area is currently a labelled placeholder. An approved image may be supplied later; no unapproved university branding or student photograph is assumed.
+The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. The supplied Hawassa University logo is used in the brand areas. The optional campus or student-learning image area remains a labelled placeholder and can be filled with an approved image later.
 
 **Figure 4.15: Student dashboard prototype**
 
@@ -1625,7 +1625,7 @@ The landing page introduces the platform, communicates its student-centred purpo
 >
 > Insert the approved screenshot of the React student dashboard here. Suggested file: `II/assets/screenshots/student-dashboard.png`.
 
-The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The layout is designed to distinguish verified academic records from analytical estimates.
+The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The refined prototype also includes design-level views for academic records, separate course-level and semester-level performance insights, workload, a locally editable study-plan draft, advising, and the two-stage selection-guidance process. The layout distinguishes verified academic records from analytical estimates.
 
 **Figure 4.16: Administrator control panel prototype**
 
@@ -1633,7 +1633,7 @@ The student dashboard presents an academic summary, progress area, next-step act
 >
 > Insert the approved screenshot of the React administrator dashboard here. Suggested file: `II/assets/screenshots/admin-dashboard.png`.
 
-The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to user and role management, academic structure, placement policy, reporting, audit, and configuration areas. It does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
+The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to design-level views for user and role management, academic structure, placement policy, reporting, audit, and configuration areas. These screens do not connect to live records or permit production changes. The interface does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
 
 **Figure 4.17: Role-based application navigation flow**
 
@@ -1668,7 +1668,7 @@ flowchart TD
     S --> T
 ```
 
-The navigation flow is a design model, not a claim that all listed screens are already implemented. The current prototype demonstrates only the landing page and the student and administrator overview screens. Other role workspaces and module pages remain planned navigation destinations. During implementation, the frontend will use the authenticated user's permissions to render relevant navigation, while Django will independently enforce authorization for every protected API request.
+The navigation flow is a design model, not a claim that all listed screens are already implemented. The current prototype demonstrates the landing page, student and administrator overview screens, and design-level module views within those two workspaces. Other role workspaces remain planned navigation destinations. During implementation, the frontend will use the authenticated user's permissions to render relevant navigation, while Django will independently enforce authorization for every protected API request.
 
 
 ## Chapter Summary
