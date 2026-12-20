@@ -3,37 +3,17 @@
 
 ## 3.1 Introduction
 
-This chapter presents the system analysis and requirements engineering of the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**. It identifies the functional and non-functional requirements, describes the major functions of the proposed system, identifies the principal actors, and explains the constraints, assumptions, and dependencies that influence its development and operation. It also presents the system models that describe the proposed system's interactions, processes, and structural organization.
+This chapter defines the requirements and system models for the **AI-Powered Academic Intelligence & Student Performance Prediction System** at Hawassa University. The academic-support scope covers Computer Science (CS), Information Technology (IT), and Information Systems (IS), with advanced prediction, workload analysis, and study planning initially focused on CS. A separate selection-guidance component supports all eligible students in Stage One of university-wide field selection and only students who selected Pre-Engineering in Stage Two.
 
-The proposed system is designed as a web-based academic intelligence and decision-support platform for the Faculty of Informatics at Hawassa University, together with a separate university-wide, two-stage field and programme selection guidance component. The faculty consists of three departments: Computer Science (CS), Information Technology (IT), and Information Systems (IS). Although these departments have distinct academic programmes, they share several courses and have related academic requirements.
-
-The system will serve all three departments through one integrated platform. The selection-guidance component is institution-wide: Stage One applies to all eligible students in the university-wide field-selection process, while Stage Two applies only to students who selected Pre-Engineering and must choose a specific Engineering programme. However, the implementation scope will not be identical across the departments. Computer Science will receive the complete implementation of the proposed advanced features, including academic performance prediction, workload intelligence, personalized study planning, advanced academic advising, and academic analytics. Information Technology and Information Systems will receive selected basic features, including student academic profiles, shared-course information, basic academic progress monitoring, and limited academic guidance based on verified curriculum and programme requirements.
-
-The system is intended to support students and authorized academic staff in understanding academic progress, identifying potential academic difficulties, evaluating course and semester workload, and making more informed academic decisions. It combines conventional academic information management with rule-based evaluation, workload analysis, machine-learning prediction, and AI-assisted explanations.
-
-The proposed system will not replace academic advisors or university academic decision-making processes. Instead, it will provide information, analysis, and recommendations that can support students and authorized staff. Final decisions concerning registration, academic status, graduation, and other official matters will remain under the authority of the university.
+The system combines academic information management, rule-based checks, workload analysis, performance prediction, and advising support. It is designed to assist students and authorized personnel; official academic and placement decisions remain with the university.
 
 ### 3.1.1 Purpose
 
-The purpose of this chapter is to define what the proposed system is expected to do and the conditions under which it should operate. It establishes a common understanding of the system requirements before proceeding to system architecture, database design, implementation, and testing.
+This chapter establishes the system's expected services, users, constraints, assumptions, dependencies, quality requirements, and behavioural and structural models. It provides a basis for design, implementation, and testing.
 
-Specifically, this chapter aims to:
+Requirements were informed in part by the online questionnaire conducted from 11 to 13 December 2026. Fourteen usable responses were analyzed (13 CS and one IT); one incomplete submission was excluded, and no IS response was received. Early warnings and progress monitoring each received 10 selections; prediction, workload analysis, and personalized planning each received 9. Thirteen respondents valued explanations for course-risk predictions, and 12 believed intelligent support could help identify academic problems earlier.
 
-- Identify the functional requirements of the proposed system.
-- Define the services and operations the system should provide.
-- Identify the principal actors and their responsibilities.
-- Establish the general constraints affecting system development and operation.
-- Define the assumptions and external dependencies of the system.
-- Specify the non-functional requirements concerning security, performance, usability, reliability, maintainability, and scalability.
-- Model the system using use case diagrams, use case descriptions, sequence diagrams, activity diagrams, and a class diagram.
-
-The requirements were informed by an initial online student questionnaire conducted from 11 to 13 December 2026. Fourteen usable responses were analyzed: 13 from Computer Science students and one from an Information Technology student. One incomplete submission was excluded, and no Information Systems response was recorded. The questionnaire explored academic challenges, workload, advising, study-planning practices, and expected system capabilities.
-
-The responses provide preliminary support for several requirement areas. Early-warning functionality and academic progress monitoring were each selected by 10 respondents; academic performance prediction, course-combination/workload analysis, and personalized study planning were each selected by 9. In addition, 13 respondents considered explanations for course-risk predictions useful or very important, and 12 agreed or strongly agreed that an intelligent support system could help identify academic problems earlier. These findings support the inclusion and prioritization of the corresponding requirement groups, including explainable prediction, workload analysis, progress monitoring, and editable study planning.
-
-The questionnaire is not treated as the sole source of requirements or as a representative survey of all target users. Its respondents were concentrated in Computer Science and fourth year, with only one Information Technology response and no Information Systems responses. Requirements concerning official academic rules, placement policy, staff workflows, security, and institutional data must still be verified through authorized documents and consultation with relevant university personnel. The questionnaire does not change the agreed scope or make any feature dependent on a respondent vote.
-
-The requirements defined in this chapter will serve as a reference for system design and implementation. Each major requirement should be traceable to an implemented function and a corresponding test.
+These findings are preliminary and are not representative of all target users. The sample was concentrated in CS and fourth-year students. Academic rules, staff workflows, security requirements, and institutional data must also be verified through approved documents and consultation. The questionnaire informed priorities but did not determine or expand the agreed scope. Requirements should be traceable to system functions and tests.
 
 ## 3.3 Functional Requirements
 
@@ -344,54 +324,27 @@ Cumulative GPA and previous course outcomes may be considered historical indicat
 
 ### 3.3.13 Requirements Verification and Traceability
 
-To ensure that the proposed system is developed according to the requirements defined in this chapter, the project team will verify the requirements during implementation and testing.
-
-Each requirement should be checked against its implementation and corresponding test case. The following table provides a summary of the main requirement groups and their verification methods.
-
-| Requirement group | Example requirement | Verification method |
-|---|---|---|
-| Authentication | FR-01: Users can log in using valid credentials | Login success and failure tests |
-| Access control | FR-06: Users access only permitted records | Role and department authorization tests |
-| Student management | FR-10: Authorized users can register student profiles | Student registration and validation tests |
-| Curriculum management | FR-20: Maintain centralized course information | Course creation and uniqueness tests |
-| Academic records | FR-33: Students can view recorded results | Record retrieval and access tests |
-| Performance prediction | FR-40: Apply an approved model to estimate performance | Model inference and evaluation tests |
-| Workload analysis | FR-52: Detect timetable overlaps | Test using overlapping and non-overlapping schedules |
-| Academic advising | FR-62: Check course prerequisites | Rule-engine tests using verified prerequisite examples |
-| Study planning | FR-72: Generate a suggested study schedule | Study-plan feasibility tests |
-| Reporting | FR-77: Generate academic progress reports | Report accuracy and authorization tests |
-| Notifications | FR-86: Generate in-application notifications | Notification generation and recipient tests |
-| University-wide field selection | FR-91–FR-94: Maintain the catalogue and evaluate Stage One guidance using approved policy | Test eligibility and recommendation output against versioned policy cases |
-| Pre-Engineering programme selection | FR-95–FR-100: Restrict and evaluate Stage Two guidance | Test that Stage Two is disabled for non-Pre-Engineering students and follows approved rules |
-| Course-level prediction | FR-101: Estimate registered-course risk where data permit | Evaluate against held-out course-level outcomes |
-| Semester-level prediction | FR-102–FR-104: Estimate semester performance at a defined prediction point | Evaluate against held-out semester outcomes and test for data leakage |
-| Security | NFR-17: Prevent unauthorized record modification | Security and permission tests |
-| Reliability | NFR-24: Protect important operations using transactions | Database failure and transaction tests |
-| Usability | NFR-01: Provide an understandable interface | User evaluation and usability testing |
+Functional requirements will be checked against their implemented operations and corresponding tests. A requirements-to-test matrix should identify each requirement ID, the relevant module, test case, expected result, and verification status. Changes to requirements should be documented so that design and testing remain consistent.
 
 #### 3.3.13.1 Functional Testing
 
-Functional testing will verify whether the implemented modules perform their required operations correctly. It will include authentication testing, student record management, course management, academic progress calculations, prediction requests, workload analysis, advising, study planning, and reporting.
+Test individual functions such as authentication, record retrieval, academic calculations, prerequisite checks, study-plan editing, and report generation against their specified inputs and outputs.
 
 #### 3.3.13.2 Integration Testing
 
-Integration testing will verify that the different modules communicate and exchange information correctly. For example, the advising module should retrieve academic records and curriculum rules correctly, while the workload module should retrieve registrations, timetables, and assessment information.
+Verify data exchange among the React frontend, Django REST Framework APIs, Supabase database, and prediction component. Include valid, invalid, missing, and unauthorized requests.
 
 #### 3.3.13.3 Security Testing
 
-Security testing will verify authentication, role-based access, department-level restrictions, data validation, and protection against unauthorized access. Tests should confirm that a student cannot retrieve another student's private academic records and that staff members cannot perform operations outside their assigned permissions.
+Check role and department permissions, server-side validation, protected records, session handling, and audit events. Confirm that users cannot access records or operations outside their authorization.
 
 #### 3.3.13.4 Prediction Model Evaluation
 
-The prediction model will be evaluated separately from ordinary application functionality. Evaluation will use an appropriate training and testing strategy and relevant classification metrics. The project will examine possible data leakage, missing values, class imbalance, and differences between training and testing data.
-
-A model will not be considered reliable solely because it reports high accuracy. Its performance must be examined using appropriate measures, including class-specific precision and recall, F1-score, and confusion matrix. The model's limitations must be documented.
+Evaluate course-level and semester-level tasks separately using appropriate held-out data and task-specific metrics. Check class-wise performance, confusion matrices, prediction timing, and data leakage. Do not present synthetic-data results as real institutional predictive performance.
 
 #### 3.3.13.5 User Acceptance Testing
 
-User acceptance testing will be conducted with appropriate representatives where access and institutional permission are available. The purpose is to determine whether the system's functions are understandable, relevant, and consistent with the needs of students and authorized academic staff.
-
-Feedback may be collected from students, lecturers, academic advisors, and relevant departmental representatives. Any changes arising from user feedback will be evaluated against the agreed project scope.
+Invite representative students and authorized staff to review task completion, navigation, readability, explanation quality, and role-appropriate access. Record feedback and the resulting changes.
 
 ## 3.4 Product Functions
 
@@ -459,212 +412,121 @@ The system uses a common application and database. Department-specific functiona
 
 ## 3.5 Principal Actors
 
-An actor is an external user or system that interacts with the proposed system to perform a particular operation. The principal actors are identified according to their responsibilities and level of interaction with the system.
+An actor is a user or external system that interacts with the application.
 
 ### 3.5.1 Student
 
-A student is the primary end user of the proposed system. Students use the platform to access their academic information, monitor academic progress, receive permitted academic recommendations, and use available academic support functions.
-
-Responsibilities include:
-
-- Logging into the system.
-- Viewing personal academic information.
-- Viewing course registrations and recorded results.
-- Monitoring academic progress.
-- Requesting academic guidance.
-- Viewing workload information available for their department.
-- Creating and managing a study plan where the function is enabled.
-- Reviewing notifications and recommendations.
+Views personal academic records, monitors progress, requests permitted guidance, reviews notifications, and uses workload or study-planning functions where enabled. Eligible students may use the applicable selection-guidance stage.
 
 ### 3.5.2 Lecturer / Instructor
 
-A lecturer or instructor interacts with the system to access authorized course information and manage relevant academic information.
-
-Responsibilities include:
-
-- Accessing assigned course information.
-- Entering or updating assessment information where authorized.
-- Reviewing relevant course-related academic information.
-- Supporting the accuracy of academic records within assigned responsibilities.
-
-A lecturer's access to student records must be limited to the courses and academic responsibilities assigned to them.
+Accesses assigned course information and manages assessment information within approved permissions. Access to student records is limited to assigned academic responsibilities.
 
 ### 3.5.3 Academic Advisor
 
-An academic advisor supports students in making academic decisions. The advisor uses the system to review authorized student progress, examine recommendations, and provide human guidance.
-
-Responsibilities include:
-
-- Reviewing academic progress of assigned or authorized students.
-- Examining course and prerequisite information.
-- Reviewing system-generated academic warnings.
-- Providing academic guidance.
-- Reviewing recommendations requiring human interpretation.
-- Recording relevant advising outcomes where supported.
-
-The system supports the advisor's work rather than replacing it.
+Reviews assigned students' progress, considers warnings and recommendations, explains academic requirements, and provides human guidance.
 
 ### 3.5.4 Department Head
 
-A department head is responsible for monitoring academic information relevant to their department.
-
-Responsibilities include:
-
-- Viewing authorized departmental academic summaries.
-- Monitoring aggregated student performance information.
-- Reviewing relevant course and workload reports.
-- Monitoring academic progress trends.
-- Supporting academic decisions using authorized system information.
-
-Access to identifiable student records must be limited to cases where the department head has an approved academic or administrative reason.
+Reviews authorized departmental summaries, performance trends, and relevant course or workload reports. Identifiable student information is accessible only where institutionally authorized.
 
 ### 3.5.5 System Administrator
 
-The system administrator manages the technical and operational aspects of the platform.
-
-Responsibilities include:
-
-- Creating and managing user accounts.
-- Assigning roles and access permissions.
-- Maintaining department and programme information.
-- Managing approved system configurations.
-- Monitoring system operation.
-- Reviewing security and audit records.
-- Supporting backup and recovery procedures.
-
-Technical administration does not automatically grant authority to change official academic results or approve academic decisions.
+Manages accounts, roles, permissions, configuration, technical operation, and audit or backup procedures. Technical administration does not automatically authorize changes to official academic records.
 
 ### 3.5.6 Authorized University Placement Personnel
 
-Authorized university placement personnel maintain official information required for the two selection-guidance stages and review relevant system outputs within their assigned responsibilities.
-
-Responsibilities include:
-
-- Maintaining the approved list of fields and programmes for each placement cycle.
-- Entering or updating official eligibility criteria and policy versions.
-- Verifying that Stage One field-selection information is current.
-- Maintaining Stage Two programme options for students who selected Pre-Engineering.
-- Recording an official placement decision only where the person has institutional authority.
-- Reviewing system recommendations without treating them as automatic placement decisions.
-
-The system does not assign placement authority to this actor; the role and its permissions must be confirmed by the university.
+Maintain verified placement-cycle information and policy versions, review selection guidance, and record official decisions only where institutional authority is assigned.
 
 ### 3.5.7 External Academic Data Source
 
-An authorized university academic record source may provide student, course, registration, or result information if the university approves access.
-
-This is an external data source rather than a confirmed existing system integration. The initial implementation may rely on controlled data entry or approved data imports if no accessible integration interface is provided.
+An approved university source may provide student, course, registration, or result information. This is a possible data source, not a claim that a live integration already exists; controlled entry or approved imports may be used.
 
 ### 3.5.8 Actor Interaction Summary
 
 | Actor | Main interactions |
 |---|---|
-| Student | View records, monitor progress, request advice, view workload, manage study plan where enabled |
+| Student | View records, monitor progress, request guidance, use enabled workload and planning tools |
 | Lecturer / Instructor | Access assigned courses and authorized assessment information |
-| Academic Advisor | Review student progress and provide academic guidance |
-| Department Head | View authorized departmental reports and summaries |
-| System Administrator | Manage users, roles, configuration, and technical operation |
-| Authorized University Placement Personnel | Maintain verified placement-cycle information and review staged guidance |
-| Authorized Academic Data Source | Supply approved academic information |
+| Academic Advisor | Review progress and provide academic guidance |
+| Department Head | View authorized departmental reports |
+| System Administrator | Manage accounts, roles, configuration, and technical operation |
+| Placement Personnel | Maintain verified policies and review staged guidance |
+| Academic Data Source | Supply approved academic information |
 
 ## 3.7 General Constraints
 
-General constraints are conditions or restrictions that influence the development, operation, and implementation of the proposed system.
+The system is subject to the following constraints:
 
 ### 3.7.1 Institutional Academic Rules
 
-The system must follow the academic regulations, curriculum structures, grading systems, prerequisite requirements, programme rules, and placement policies approved by Hawassa University. Placement rules must be maintained as versioned, cohort-specific policy data; the system must not infer missing thresholds or eligibility criteria.
-
-The system must not invent credit limits, grading thresholds, or graduation requirements. Such information must be obtained from authorized university documents or responsible academic offices.
+Grading, curricula, prerequisites, credit limits, programme requirements, and placement policies must come from current approved university sources. Missing thresholds or rules must not be inferred.
 
 ### 3.7.2 Department-Specific Feature Scope
 
-Although the system supports all three departments, the complete implementation of advanced features is focused on Computer Science.
-
-Information Technology and Information Systems will initially receive selected basic services and limited academic guidance. Advanced prediction and personalized study planning are not included for these departments in the initial implementation.
+The platform supports CS, IT, and IS, but advanced prediction, workload analysis, and personalized study planning initially focus on CS. IT and IS receive selected foundational services.
 
 ### 3.7.3 Academic Data Availability
 
-The performance prediction and advanced analytics functions depend on access to suitable historical academic records.
-
-If the university does not provide sufficient authorized data, the team may need to reduce the scope of prediction experiments or use a clearly identified demonstration dataset. External or synthetic data must not be presented as actual Hawassa University student records.
+Prediction and advanced analytics depend on sufficient authorized historical records. Synthetic or external data must be labelled and cannot establish real Hawassa University model performance.
 
 ### 3.7.4 Data Accuracy and Completeness
 
-The reliability of the system depends on the accuracy of student profiles, course information, registration records, grades, timetables, and assessment schedules.
-
-Incomplete or incorrect information may produce misleading academic summaries, recommendations, or predictions. Therefore, input validation and data verification are necessary.
+Incorrect or incomplete profiles, results, course information, timetables, or assessment schedules may affect system outputs; validation and verification are required.
 
 ### 3.7.5 Privacy and Confidentiality
 
-The system handles personal and academic information. Access must be restricted to authorized users, and the project must follow relevant institutional privacy policies and research-ethics requirements.
+Academic information must be processed only for approved purposes and made available only to authorized users under institutional privacy and ethics requirements.
 
 ### 3.7.6 Technology and Infrastructure
 
-The planned implementation uses a React frontend, a Python/Django backend with Django REST Framework, and Supabase as the managed database platform (PostgreSQL). The frontend is planned for deployment on Vercel and the backend on Render, with Supabase providing the hosted database. Final deployment depends on service availability, configuration, cost limits, and any required university approval.
+The planned stack is React, Python/Django with Django REST Framework, and Supabase managed PostgreSQL, with hosting planned on Vercel and Render. Deployment depends on configuration, service availability, and approval.
 
 ### 3.7.7 Internet and Network Availability
 
-Users require network access to communicate with the centralized web application. System availability may be affected by network interruptions or server downtime.
+Users require network access to the web application; interruptions or hosting outages may affect availability.
 
 ### 3.7.8 Machine-Learning Limitations
 
-The prediction model's performance depends on the quality, quantity, and representativeness of the training data. Predictions are estimates and may contain errors. The system must not treat them as guaranteed academic outcomes.
+Prediction quality depends on the quantity, quality, and representativeness of data. Outputs are estimates and may be incorrect.
 
 ### 3.7.9 Time and Resource Limitations
 
-The project must be completed within the available academic project period and the development resources available to the project team. Consequently, some proposed features may require prioritization during implementation.
+Development and evaluation must fit the available project period, team capacity, stakeholder access, and computing resources.
 
 ### 3.7.10 Human Academic Authority
 
-The system cannot independently approve registration exceptions, change official grades, determine final graduation eligibility, or replace authorized academic decisions. Such matters remain subject to the university's established procedures.
+The system cannot change official grades, approve exceptions, determine final graduation eligibility, or replace authorized academic decisions.
 
 ## 3.8 Assumptions and Dependencies
 
-The proposed system is designed based on the following assumptions and dependencies. These conditions must be verified during requirements validation and implementation.
+The design relies on the following conditions, which must be verified during requirements validation and implementation.
 
 ### 3.8.1 Assumptions
 
-1. The Faculty of Informatics consists of Computer Science, Information Technology, and Information Systems departments within the project scope.
-2. The three departments have some common courses and related academic requirements.
-3. The system will use one integrated platform for the three departments.
-4. Computer Science will receive the full implementation of the advanced system features.
-5. Information Technology and Information Systems will receive selected basic academic information and limited academic advising functions.
-6. Authorized academic information can be obtained through approved data collection, controlled entry, or an institutional data export.
-7. The university has official curriculum and academic regulations that can be used to define course prerequisites, credit requirements, and programme progress.
-8. Students and authorized academic staff can access the system through web browsers.
-9. Users will receive appropriate accounts and access permissions.
-10. Academic advisors will remain responsible for decisions that require human judgment.
-11. The project team will be able to obtain sufficient technical resources to develop and test the application.
-12. Suitable historical CS academic records may be available for the performance-prediction component, subject to institutional authorization and data-quality assessment.
+1. The Faculty of Informatics scope includes CS, IT, and IS, with some verified shared courses.
+2. One integrated platform can support the three departments through role and feature permissions.
+3. Advanced features initially focus on CS; IT and IS receive selected basic services.
+4. Authorized academic information can be obtained through approved entry, imports, or institutional data access.
+5. Current curricula and regulations can be obtained to define prerequisites and programme requirements.
+6. Users can access the application through supported web browsers.
+7. Advisors retain responsibility for decisions requiring human judgment.
+8. Suitable historical CS records may be available for prediction, subject to approval and data-quality assessment.
 
 ### 3.8.2 Dependencies
 
-The successful implementation of the system depends on the following:
-
-**Academic curriculum information:** Accurate course codes, credit hours, programme structures, prerequisite relationships, and curriculum versions must be provided or verified by authorized academic staff.
-
-**Student academic records:** The prediction and progress-monitoring functions depend on access to accurate academic histories, course registrations, and recorded results.
-
-**Placement policy and programme catalogue:** The two-stage selection-guidance component depends on current, approved information about the university-wide fields available in each placement cycle and the Engineering programmes available to students who selected Pre-Engineering. Stage Two timing, academic inputs, and eligibility thresholds must be verified from official policy documents before configuration.
-
-**Assessment and timetable information:** Workload and scheduling analysis depends on the availability of course timetables, examination schedules, assignment deadlines, and other relevant academic information.
-
-**Institutional approval:** Access to real student records and the use of institutional academic information require appropriate permission and, where applicable, ethical approval.
-
-**Development technologies:** The frontend uses React; the backend uses Python with Django and Django REST Framework; Supabase provides the managed PostgreSQL database; and Python machine-learning libraries support prediction functions.
-
-**Hosting infrastructure:** The planned deployment uses Vercel for the frontend, Render for the backend, and Supabase for the managed database. It depends on service availability, correct environment configuration, network connectivity, applicable usage limits, and any required institutional approval.
-
-**Academic staff participation:** Verification of academic rules and evaluation of system recommendations require input from relevant lecturers, advisors, or departmental representatives.
-
-**Data quality:** Prediction and analytical functions depend on the accuracy, completeness, and consistency of the available records.
+- **Curriculum information:** Verified course codes, credits, programme structures, prerequisites, and curriculum versions.
+- **Student records:** Authorized academic histories, registrations, and results for progress monitoring and prediction.
+- **Placement policy:** Current university-wide field lists and the Engineering options available to students who selected Pre-Engineering, including verified timing and eligibility criteria.
+- **Assessment and timetable data:** Reliable examination schedules, deadlines, and timetable information for workload checks.
+- **Institutional approval:** Permission and, where applicable, ethical approval for processing student records.
+- **Development and hosting services:** React, Django, Django REST Framework, Supabase, Vercel, Render, and suitable Python data-analysis libraries.
+- **Academic staff participation:** Verification of rules and review of system recommendations.
+- **Data quality and network access:** Consistent records and connectivity for the hosted application.
 
 ### 3.8.3 Handling Unverified Assumptions
 
-An assumption will not automatically be treated as a confirmed institutional fact. Before the final implementation, the project team should verify the availability of historical records, curriculum information, assessment schedules, access permissions, and hosting resources.
-
-If a dependency cannot be satisfied, the team should document the limitation and adjust the affected function rather than generating unsupported results. In particular, if the placement policy or cohort-specific academic inputs cannot be verified, the system may present general field/programme information but must not generate a definitive eligibility result or personalized selection recommendation.
+Assumptions must not be treated as confirmed institutional facts. The team should verify records, curricula, schedules, permissions, and hosting arrangements. If a dependency is unavailable, the affected function must be limited and the limitation documented. Unverified placement rules must not produce definitive eligibility or personalized selection results.
 
 ## 3.9 Non-Functional Requirements
 
