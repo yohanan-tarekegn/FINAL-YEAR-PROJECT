@@ -355,6 +355,251 @@ The class model represents the following principal relationships:
 
 **Figure 4.7: Main object-oriented class model**
 
+```mermaid
+classDiagram
+    class User {
+      -UUID userId
+      -string passwordHash
+      +string username
+      +string email
+      +string accountStatus
+      +authenticate(password) bool
+      +changePassword(oldPassword,newPassword) bool
+      +hasPermission(permission) bool
+    }
+    class Role {
+      +UUID roleId
+      +string roleName
+      +string description
+      +isAllowed(permission) bool
+    }
+    class UserRole {
+      +UUID userRoleId
+      +datetime assignedAt
+      +assign(user,role) void
+      +revoke() void
+    }
+    class Student {
+      +UUID studentId
+      +string studentNumber
+      +int admissionYear
+      +string academicStatus
+      +getAcademicSummary(period) Summary
+      +requestPrediction(task) PredictionRun
+      +updateStudyPlan(plan) void
+    }
+    class Staff {
+      +UUID staffId
+      +string staffNumber
+      +string staffType
+      +accessPermittedRecords() List
+    }
+    class Department {
+      +UUID departmentId
+      +string departmentCode
+      +string departmentName
+      +listProgrammes() List
+    }
+    class Programme {
+      +UUID programmeId
+      +string programmeCode
+      +string programmeName
+      +getCurrentCurriculum() CurriculumVersion
+    }
+    class Course {
+      +UUID courseId
+      +string courseCode
+      +string courseTitle
+      +decimal creditHours
+      +checkPrerequisites(student) bool
+    }
+    class CurriculumVersion {
+      +UUID curriculumVersionId
+      +string versionName
+      +date effectiveFrom
+      +isApplicable(student) bool
+    }
+    class CurriculumCourse {
+      +UUID curriculumCourseId
+      +string requirementType
+    }
+    class AcademicPeriod {
+      +UUID academicPeriodId
+      +string academicYear
+      +string semester
+      +isOpen(date) bool
+    }
+    class CourseOffering {
+      +UUID offeringId
+      +string section
+      +checkCapacity() bool
+    }
+    class Registration {
+      +UUID registrationId
+      +string status
+      +submit() void
+      +validateRules() bool
+      +withdraw(reason) void
+    }
+    class Assessment {
+      +UUID assessmentId
+      +string title
+      +decimal weight
+      +validateWeight() bool
+    }
+    class AssessmentResult {
+      +UUID assessmentResultId
+      +decimal score
+      +recordScore(score,staff) void
+      +validateScore() bool
+    }
+    class PredictionModel {
+      +UUID predictionModelId
+      +string taskType
+      +string targetDefinition
+      +selectActiveVersion() ModelVersion
+    }
+    class ModelVersion {
+      +UUID modelVersionId
+      +string versionLabel
+      +string evaluationSummary
+      +isApprovedForUse() bool
+    }
+    class PredictionRun {
+      +UUID predictionRunId
+      +datetime predictionTime
+      +string status
+      +validateInputs() bool
+      +execute() PredictionResult
+    }
+    class PredictionResult {
+      +UUID predictionResultId
+      +string predictedCategory
+      +decimal predictedValue
+      +string explanationSummary
+    }
+    class StudyPlan {
+      +UUID studyPlanId
+      +string title
+      +string status
+      +addItem(item) void
+      +updateStatus(status) void
+    }
+    class StudyPlanItem {
+      +UUID studyPlanItemId
+      +string title
+      +date plannedStart
+      +date plannedEnd
+      +markCompleted() void
+      +defer(newDate) void
+    }
+    class AdvisingSession {
+      +UUID advisingSessionId
+      +datetime sessionDatetime
+      +string summary
+      +recordOutcome(summary) void
+    }
+    class AdvisingRecommendation {
+      +UUID advisingRecommendationId
+      +string recommendationText
+      +string recommendationType
+    }
+    class PlacementCycle {
+      +UUID placementCycleId
+      +string cycleName
+      +string status
+      +getApplicablePolicy(stage) PolicyVersion
+    }
+    class AcademicField {
+      +UUID fieldId
+      +string fieldCode
+      +string fieldName
+    }
+    class EngineeringProgrammeOption {
+      +UUID engineeringOptionId
+      +string programmeCode
+      +string programmeName
+    }
+    class EligibilityPolicy {
+      +UUID eligibilityPolicyId
+      +string policyName
+      +string stage
+    }
+    class PolicyVersion {
+      +UUID policyVersionId
+      +int versionNumber
+      +string verificationStatus
+      +isVerifiedFor(cycle) bool
+    }
+    class StudentPreference {
+      +UUID preferenceId
+      +int preferenceRank
+      +submit() void
+    }
+    class EligibilityEvaluation {
+      +UUID evaluationId
+      +string evaluationStatus
+      +evaluate(policy,student) Result
+    }
+    class PlacementRecommendation {
+      +UUID recommendationId
+      +string explanation
+      +generateFrom(evaluation) void
+    }
+    class PlacementDecision {
+      +UUID decisionId
+      +string decisionStatus
+      +recordOfficialDecision(actor) void
+    }
+    class Notification {
+      +UUID notificationId
+      +string title
+      +datetime createdAt
+      +markRead() void
+    }
+    class AuditLog {
+      +UUID auditLogId
+      +string action
+      +datetime occurredAt
+      +recordEvent(actor,action) void
+    }
+
+    User <|-- Student
+    User <|-- Staff
+    User "1" *-- "0..*" UserRole : role assignments
+    Role "1" -- "0..*" UserRole : assigned role
+    Department "1" o-- "0..*" Programme : contains
+    Department "1" o-- "0..*" Staff : employs
+    Programme "1" *-- "1..*" CurriculumVersion : versions
+    CurriculumVersion "1" *-- "1..*" CurriculumCourse : requirements
+    Course "1" -- "0..*" CurriculumCourse : curriculum entry
+    AcademicPeriod "1" -- "0..*" CourseOffering : period
+    Course "1" -- "0..*" CourseOffering : offered course
+    Student "1" -- "0..*" Registration : registers
+    CourseOffering "1" -- "0..*" Registration : receives
+    CourseOffering "1" *-- "1..*" Assessment : defines
+    Registration "1" -- "0..*" AssessmentResult : earns
+    Assessment "1" -- "0..*" AssessmentResult : assesses
+    PredictionModel "1" *-- "1..*" ModelVersion : versions
+    ModelVersion "1" -- "0..*" PredictionRun : executes
+    PredictionRun "1" *-- "1..*" PredictionResult : produces
+    Student "1" *-- "0..*" StudyPlan : owns
+    StudyPlan "1" *-- "1..*" StudyPlanItem : contains
+    Student "1" -- "0..*" AdvisingSession : attends
+    AdvisingSession "1" o-- "0..*" AdvisingRecommendation : records
+    PlacementCycle "1" o-- "1..*" AcademicField : offers
+    PlacementCycle "1" o-- "0..*" EngineeringProgrammeOption : offers
+    EligibilityPolicy "1" *-- "1..*" PolicyVersion : versions
+    PlacementCycle "1" -- "1..*" PolicyVersion : applies
+    Student "1" -- "0..*" StudentPreference : submits
+    PolicyVersion "1" -- "0..*" EligibilityEvaluation : governs
+    Student "1" -- "0..*" EligibilityEvaluation : evaluated
+    EligibilityEvaluation "1" *-- "0..*" PlacementRecommendation : generates
+    EligibilityEvaluation "1" --> "0..1" PlacementDecision : may lead to
+    User "1" -- "0..*" Notification : receives
+    User "1" -- "0..*" AuditLog : actor
+```
+
 ### 4.3.4 Separation of Academic, Advisory, and Official Data
 
 The system must preserve the distinction between three types of information:
