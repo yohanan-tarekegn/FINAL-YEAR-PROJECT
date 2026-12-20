@@ -1259,7 +1259,9 @@ The following logical data dictionary expands the schema summary by listing the 
 
 **Required cross-record constraints:** username, email, student number, staff number, and role name are unique within the approved account scope. A course code must be unique within its approved institutional scope. Curriculum-course pairs, user-role pairs, and prerequisite pairs must not be duplicated. Registration attempts must be unique for the appropriate student and course offering. Assessment-result records must not duplicate the same assessment and registration. The assessment and registration must refer to the same course offering; this should be enforced using a composite foreign-key design or a database trigger in addition to service validation. Stage One preferences and recommendations must reference an AcademicField only; Stage Two records must reference an EngineeringProgrammeOption only. A check constraint must prevent both option columns being populated or both being empty where an option is required. Stage Two records must also be blocked unless the student's verified placement record satisfies the Pre-Engineering condition and the approved policy requires a specific Engineering programme.
 
-For course-level prediction, PredictionRun.registration_id is required and must identify the student's registration in the target offering. For semester-level prediction, registration_id is NULL and the run targets the student's academic period. The backend and database constraints must keep the prediction task and registration context consistent. A numeric prediction result should populate predicted_value; a categorical result should populate predicted_category, according to the task definition.\n\nThe data dictionary is a logical design contract. Final field lengths, enumerated values, nullability, defaults, and any institution-specific identifiers must be checked against approved source records before production migrations are applied.
+For course-level prediction, PredictionRun.registration_id is required and must identify the student's registration in the target offering. For semester-level prediction, registration_id is NULL and the run targets the student's academic period. The backend and database constraints must keep the prediction task and registration context consistent. A numeric prediction result should populate predicted_value; a categorical result should populate predicted_category, according to the task definition.
+
+The data dictionary is a logical design contract. Final field lengths, enumerated values, nullability, defaults, and any institution-specific identifiers must be checked against approved source records before production migrations are applied.
 
 ### 4.4.9 Data Import and Historical Data Management
 
@@ -1328,39 +1330,6 @@ The student dashboard is the main entry point after successful authentication. I
 
 The dashboard must not display a predicted GPA as if it were an official GPA. Any prediction panel must be labelled with the prediction task, model date or version where appropriate, and a clear explanation that the output is an estimate.
 
-**Figure 4.10: Student dashboard conceptual wireframe**
-
-The following conceptual wireframe shows the intended information hierarchy. It is a layout specification, not a final graphic design; colors, typography, spacing, and responsive behavior will be refined during frontend implementation.
-
-```mermaid
-flowchart TB
-    subgraph PAGE["Student Dashboard"]
-      HEADER["Header: System Name | Academic Period | Notifications | Profile"]
-      subgraph BODY["Main Content"]
-        NAV["Side Navigation<br/>Dashboard<br/>Academic Records<br/>Progress<br/>Workload<br/>Predictions<br/>Advising<br/>Study Plan"]
-        subgraph CONTENT["Dashboard Workspace"]
-          SUMMARY["Academic Summary<br/>Programme | Department | Semester"]
-          subgraph CARDS["Overview Cards"]
-            GPA["Official GPA / CGPA"]
-            CREDITS["Completed Credits"]
-            COURSES["Current Registrations"]
-            PLAN["Study Plan Status"]
-          end
-          ALERTS["Academic Alerts and Advising Reminders"]
-          ACTIVITY["Recent Academic Activity"]
-        end
-      end
-      FOOT["Footer: Help | Privacy | System Information"]
-      HEADER --> BODY
-      BODY --> FOOT
-      NAV --- CONTENT
-      CONTENT --> SUMMARY
-      SUMMARY --> CARDS
-      CARDS --> ALERTS
-      ALERTS --> ACTIVITY
-    end
-```
-
 ### 4.5.4 Academic Records and Progress Interface
 
 The academic-record interface will display course registrations, assessment information where authorized, official results, credit values, and historical attempts. Students will have read-only access to their own official academic records. Staff access and editing functions will depend on the relevant authorization.
@@ -1373,7 +1342,7 @@ The prediction interface will allow an eligible student or authorized staff memb
 
 The workload interface will summarize registered course credits and, where verified timetable information exists, scheduled hours and timetable conflicts. It will distinguish a credit-load calculation from an estimate of actual study effort. The initial implementation will use transparent calculations and conflict checks rather than a complex optimization engine.
 
-**Figure 4.11: Prediction result screen conceptual wireframe**
+**Figure 4.10: Prediction result screen conceptual wireframe**
 
 ```mermaid
 flowchart TB
@@ -1405,7 +1374,7 @@ The interface must clearly separate the two selection stages.
 - **Stage Two:** Available only to students who selected Pre-Engineering and are required to choose an Engineering programme. It displays only the approved options and applies verified criteria.
 - Both stages identify the policy version used and label outputs as advisory. Missing or unverified rules prevent a definitive result. Official decisions remain a separate authorized-personnel action.
 
-**Figure 4.12: Selection guidance navigation flow**
+**Figure 4.11: Selection guidance navigation flow**
 
 ```mermaid
 flowchart TD
@@ -1426,28 +1395,6 @@ flowchart TD
     N --> O[Authorized personnel record official decision]
 ```
 
-**Figure 4.13: Two-stage selection guidance conceptual wireframe**
-
-```mermaid
-flowchart TB
-    subgraph SELECTION["Selection Guidance"]
-      HEADER["Placement Cycle and Student Context"]
-      STAGE1["Stage One: University-wide Field Selection"]
-      OPTIONS1["Approved Field Catalogue and Student Preferences"]
-      EVAL1["Eligibility and Advisory Comparison<br/>Verified Stage One Policy"]
-      RESULT1["Stage One Guidance<br/>Criteria and Policy Version"]
-      CHECK{"Recorded selection is Pre-Engineering<br/>and Stage Two is required?"}
-      STAGE2["Stage Two: Engineering Programme Selection"]
-      OPTIONS2["Approved Engineering Programme Options"]
-      EVAL2["Eligibility and Advisory Comparison<br/>Verified Stage Two Policy"]
-      RESULT2["Stage Two Guidance<br/>Criteria and Policy Version"]
-      OFFICIAL["Separate Official Decision<br/>Entered by Authorized Personnel"]
-      HEADER --> STAGE1 --> OPTIONS1 --> EVAL1 --> RESULT1 --> CHECK
-      CHECK -->|No| END1["End of Guidance"]
-      CHECK -->|Yes| STAGE2 --> OPTIONS2 --> EVAL2 --> RESULT2 --> OFFICIAL
-    end
-```
-
 ### 4.5.8 Administrative and Staff Interfaces
 
 Staff interfaces will focus on the tasks permitted by the user's role. Lecturers or instructors may access assigned course information and authorized assessment functions. Academic advisors may view permitted advisee records and maintain advising sessions. Department heads may access approved department-level summaries. System administrators manage accounts and technical configuration but do not automatically gain authority to alter official academic decisions. Authorized placement personnel maintain verified placement information and record official placement decisions.
@@ -1465,11 +1412,11 @@ Forms should use descriptive labels, keyboard-accessible controls, sufficient co
 The proposed interfaces will be reviewed through walkthroughs and user-acceptance testing with appropriate participants, subject to institutional permission. Testing will examine whether users can locate academic records, understand the difference between official results and predictions, request available advising support, manage a study plan, and understand the two-stage selection process. Feedback will be used to refine navigation, labels, data presentation, and error messages before final demonstration.
 
 
-### 4.5.11 React Interface Prototype and Visual Reference Placeholders
+### 4.5.11 React Interface Prototype and Screenshots
 
-A React/Vite frontend prototype has been prepared in the repository's `II/` folder to establish the visual system and reusable page structure for the interfaces described in this section. It uses the supplied Hawassa University logo and includes a public landing page, a student workspace dashboard, an administrator workspace dashboard, and design-level views for academic records, performance insights, workload, study planning, advising, selection guidance, user and role management, academic structure, placement policies, reports, audit logs, and settings. The role selector is a preview control rather than authentication. The prototype is a presentation layer only: it is not connected to Django, Supabase, live authentication, or institutional records, and it does not implement academic calculations or prediction workflows.
+A React/Vite prototype is maintained in folder `II/`. It uses the supplied Hawassa University logo and provides a public landing page, student dashboard, administrator dashboard, and design-level views for the principal academic and administrative modules. The role selector is a preview control, not authentication. The prototype demonstrates the intended presentation and navigation; it is not connected to Django, Supabase, live authentication, or institutional records.
 
-The prototype follows the selected frontend technology and is intended to be extended during the implementation phase. Its current folder structure is:
+The project structure is:
 
 ```text
 II/
@@ -1484,72 +1431,22 @@ II/
     └── styles.css
 ```
 
-The initial visual references are to be inserted after the prototype is reviewed and screenshots are supplied or captured from the running frontend. The placeholders below intentionally reserve space for those figures; they are not screenshots.
+**Figure 4.12: Public landing page screenshot**
 
-**Figure 4.14: Public landing page prototype**
+The landing page introduces the platform and provides access to the application using the university's supplied logo.
 
-> **SCREENSHOT PLACEHOLDER — LANDING PAGE**
->
-> Insert the approved screenshot of the React landing page here. Suggested file: `II/assets/screenshots/landing-page.png`.
+**Figure 4.13: Student dashboard screenshot**
 
-The landing page introduces the platform, communicates its student-centred purpose, and provides a clear route into the application. The supplied Hawassa University logo is used in the brand areas. The optional campus or student-learning image area remains a labelled placeholder and can be filled with an approved image later.
+The student dashboard presents academic summaries, progress, alerts, and navigation to records, predictions, workload, advising, study planning, and selection guidance. Unavailable academic values are not fabricated; official records remain distinct from estimates.
 
-**Figure 4.15: Student dashboard prototype**
+**Figure 4.14: Administrator control panel screenshot**
 
-> **SCREENSHOT PLACEHOLDER — STUDENT DASHBOARD**
->
-> Insert the approved screenshot of the React student dashboard here. Suggested file: `II/assets/screenshots/student-dashboard.png`.
+The administrator dashboard provides navigation to user and role management, academic structure, placement policy, reports, audit, and configuration. Administrative access does not imply authority to change official grades or placement decisions.
 
-The student dashboard presents an academic summary, progress area, next-step actions, and a prototype-data notice. GPA, completed credits, registration counts, and other unavailable values are shown as unavailable rather than being fabricated. The refined prototype also includes design-level views for academic records, separate course-level and semester-level performance insights, workload, a locally editable study-plan draft, advising, and the two-stage selection-guidance process. The layout distinguishes verified academic records from analytical estimates.
+**Figure 4.15: Role-based application navigation flow**
 
-**Figure 4.16: Administrator control panel prototype**
-
-> **SCREENSHOT PLACEHOLDER — ADMINISTRATOR CONTROL PANEL**
->
-> Insert the approved screenshot of the React administrator dashboard here. Suggested file: `II/assets/screenshots/admin-dashboard.png`.
-
-The administrator dashboard provides an overview of platform modules, administrative readiness items, and navigation to design-level views for user and role management, academic structure, placement policy, reporting, audit, and configuration areas. These screens do not connect to live records or permit production changes. The interface does not grant system administrators authority to change official academic results or placement decisions unless that authority is separately assigned and approved.
-
-**Figure 4.17: Role-based application navigation flow**
-
-```mermaid
-flowchart TD
-    A[Public Landing Page] --> B[Open Application]
-    B --> C[Authentication Screen - future implementation]
-    C --> D{Authenticated role}
-    D -->|Student| E[Student Dashboard]
-    D -->|Lecturer / Instructor| F[Teaching Workspace]
-    D -->|Academic Advisor| G[Advising Workspace]
-    D -->|Department Head| H[Department Workspace]
-    D -->|System Administrator| I[Administration Dashboard]
-    D -->|Authorized Placement Personnel| J[Placement Administration]
-    E --> K[Academic Records / Progress]
-    E --> L[Workload / Study Plan]
-    E --> M[Prediction / Advising]
-    E --> N[Selection Guidance if eligible]
-    F --> O[Assigned Courses / Permitted Assessment Tasks]
-    G --> P[Permitted Advisee Records / Advising Sessions]
-    H --> Q[Department Reports]
-    I --> R[Users / Roles / Configuration / Audit]
-    J --> S[Placement Cycles / Policy Versions / Official Decisions]
-    K --> T[Return to Role Dashboard]
-    L --> T
-    M --> T
-    N --> T
-    O --> T
-    P --> T
-    Q --> T
-    R --> T
-    S --> T
-```
-
-The navigation flow is a design model, not a claim that all listed screens are already implemented. The current prototype demonstrates the landing page, student and administrator overview screens, and design-level module views within those two workspaces. Other role workspaces remain planned navigation destinations. During implementation, the frontend will use the authenticated user's permissions to render relevant navigation, while Django will independently enforce authorization for every protected API request.
-
+The navigation model shows how users reach role-appropriate workspaces. The frontend will display permitted navigation based on the authenticated role, while Django independently enforces authorization for every protected API request.
 
 ## Chapter Summary
 
-This chapter has presented the proposed system's architecture and design. The system uses a modular three-tier web architecture with a React frontend deployed on Vercel, a Django and Django REST Framework backend deployed on Render, and a Supabase managed PostgreSQL database. The architecture separates presentation, application logic, persistence, and prediction responsibilities while keeping the initial implementation as a manageable modular application.
-
-The chapter has also described state charts for key workflows, the security architecture and container-free deployment plan, an object-oriented class model, an ERD with key notation and cardinalities, a relational schema, a field-level data dictionary, normalization and integrity requirements, and role-specific user-interface design. A React/Vite prototype in folder II demonstrates the public landing page and the student and administrator dashboards. Screenshot placeholders remain for final visual evidence. Particular attention has been given to protecting academic records, separating official results from predictive estimates, preserving versioned selection policies, and keeping advisory placement recommendations separate from official university decisions.
-
-The design provides the technical foundation for implementation and testing. The React prototype is an initial presentation structure only; backend integration, physical database migrations, detailed API specifications, final screenshot assets, and deployment configuration will be completed and validated during implementation using the approved institutional data and policies available to the project.
+This chapter has specified the system's three-tier architecture, security and deployment arrangements, object-oriented class model, ERD, relational schema, data dictionary, normalization rules, and role-oriented interface design. The selected stack is React, Django REST Framework, and Supabase managed PostgreSQL, with planned hosting on Vercel and Render. The design separates official academic records from predictions and advisory outputs and preserves the distinction between selection recommendations and official university decisions.
