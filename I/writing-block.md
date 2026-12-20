@@ -348,67 +348,33 @@ Invite representative students and authorized staff to review task completion, n
 
 ## 3.4 Product Functions
 
-The proposed system is an integrated academic intelligence and decision-support platform. Its product functions are grouped into related modules that work together to provide academic information and intelligent support.
+The product functions summarize the services defined in the functional requirements.
 
-### 3.4.1 User Management Function
-
-The system provides account creation, authentication, role assignment, and access control. It ensures that students, lecturers, advisors, department heads, and administrators access only the functions and records appropriate to their responsibilities.
-
-### 3.4.2 Student Information Management Function
-
-The system maintains student profiles and academic histories. It provides students with access to their own academic information and allows authorized academic staff to manage relevant records.
-
-### 3.4.3 Academic Structure Management Function
-
-The system maintains departments, programmes, courses, curriculum versions, prerequisites, and course offerings. It supports shared courses across the three departments through centralized course records and department-specific curriculum relationships.
-
-### 3.4.4 Staged Field and Programme Selection Guidance Function
-
-The system provides two distinct advisory stages. Stage One supports all eligible students in the university-wide field-selection process. Stage Two is available only to students who selected Pre-Engineering and must choose a specific Engineering programme. Both stages use versioned, university-approved eligibility rules and catalogue information. Recommendations remain advisory and do not constitute official placement decisions.
-
-### 3.4.5 Academic Performance Prediction Function
-
-The system applies machine-learning techniques to estimate academic performance for eligible CS students. It uses authorized historical and current academic information, validates prediction inputs, and presents estimates with relevant explanations and limitations.
-
-The prediction function is intended to identify possible academic risks early enough to support intervention. It does not guarantee a student's final result and does not replace official assessment or grading.
-
-### 3.4.6 Workload Intelligence Function
-
-The system evaluates the student's registered courses, credit hours, timetables, examination schedules, and assessment deadlines. It identifies direct scheduling conflicts and potential workload pressure and provides understandable warnings.
-
-### 3.4.7 Academic Advising Function
-
-The system provides recommendations concerning course selection, prerequisites, academic progress, outstanding requirements, and other approved academic matters. The depth of advising depends on the student's department and the availability of verified programme information.
-
-### 3.4.8 Personalized Study Planning Function
-
-For eligible CS students, the system supports study-task organization and time allocation. It helps students develop realistic study schedules based on available time, task deadlines, and academic priorities.
-
-### 3.4.9 Reporting and Analytics Function
-
-The system provides academic summaries and reports to students and authorized university staff. It supports monitoring of academic progress, workload, course performance, and prediction-model evaluation within the approved scope.
-
-### 3.4.10 Notification Function
-
-The system informs users about relevant warnings, recommendations, and study-planning reminders. Notifications are generated from system events and are delivered only to authorized recipients.
-
-### 3.4.11 Department-Specific Product Functions
-
-The system provides different feature levels according to department membership.
+| Product function | Main capability |
+|---|---|
+| User management | Authenticate users and manage accounts, roles, permissions, and access. |
+| Student information management | Maintain authorized student profiles and academic histories. |
+| Academic structure management | Maintain departments, programmes, courses, curricula, prerequisites, and offerings. |
+| Staged selection guidance | Provide university-wide Stage One field guidance and conditional Stage Two guidance only for students who selected Pre-Engineering. |
+| Academic performance prediction | Provide separate course-level and semester-level estimates for the validated CS scope. |
+| Workload intelligence | Summarize credit load and identify supported timetable, examination, and assessment conflicts. |
+| Academic advising | Explain verified academic rules and provide recommendations for human review. |
+| Personalized study planning | Allow eligible CS students to create and edit study schedules. |
+| Reporting and analytics | Generate role-appropriate student, course, and departmental summaries. |
+| Notifications | Deliver relevant warnings, recommendations, and reminders to authorized recipients. |
+| Department-specific services | Provide advanced features for CS and selected foundational services for IT and IS, as summarized below. |
 
 | Product function | CS | IT | IS |
 |---|---|---|---|
-| Student academic profile | Full | Basic | Basic |
-| Course and curriculum information | Full | Basic/shared | Basic/shared |
-| Academic progress monitoring | Full | Basic | Basic |
-| Performance prediction | Full, subject to data validation | Not initially available | Not initially available |
+| Student profile, academic records, course information | Full | Basic | Basic |
+| Progress monitoring and rule-based guidance | Full | Basic / verified rules | Basic / verified rules |
+| Performance prediction | Full, subject to data validation | Not initially enabled | Not initially enabled |
 | Academic advising | Advanced | Limited | Limited |
-| Prerequisite checking | Full | Verified rules only | Verified rules only |
 | Workload analysis | Advanced | Basic indicators | Basic indicators |
-| Personalized study planning | Full | Not initially available | Not initially available |
-| Advanced analytics | Full | Not initially available | Not initially available |
+| Personalized study planning | Full | Not initially enabled | Not initially enabled |
+| Advanced analytics | Full | Not initially enabled | Not initially enabled |
 
-The system uses a common application and database. Department-specific functionality is controlled by authorization and feature availability rather than by developing separate applications for each department.
+All departments use one application and database. Feature availability and access are controlled by role and department permissions.
 
 ## 3.5 Principal Actors
 
