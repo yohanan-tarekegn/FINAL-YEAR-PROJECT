@@ -34,9 +34,7 @@ The design follows modularity, separation of concerns, least-privilege access, d
 
 ### 4.1.1 Architectural Style
 
-The proposed system will use a **modular three-tier web architecture**. The presentation tier is implemented with React and is delivered to users through a web browser. The application tier is implemented with Django and Django REST Framework and contains authentication, authorization, academic business rules, reporting services, and prediction workflows. The data tier is provided by Supabase's managed PostgreSQL database.
-
-The initial implementation will be a modular monolithic backend rather than a collection of independently deployed microservices. This reduces deployment and maintenance complexity while keeping internal modules sufficiently separated to allow future extraction if actual usage justifies it. The machine-learning functions will initially be called as a backend module or controlled service within the Django application environment; a separate prediction microservice is not required for the first implementation.
+The system will use a **modular three-tier web architecture**: React provides the presentation tier; Django and Django REST Framework implement application logic and APIs; and Supabase provides managed PostgreSQL storage. The initial backend will be a modular monolith rather than independently deployed microservices, reducing deployment complexity while keeping functional modules separated. Prediction functions will initially run as a controlled backend module.
 
 **Figure 4.1: High-level system architecture**
 
@@ -64,85 +62,56 @@ flowchart LR
     V --> B
 ```
 
-The diagram represents logical responsibilities and request flow. The React application does not connect directly to PostgreSQL. It communicates with the Django API over HTTPS. Database credentials remain on the backend and are never included in frontend source code or browser-delivered environment variables.
+The browser communicates with the Django API over HTTPS; React never connects directly to PostgreSQL. Database credentials remain server-side.
 
 ### 4.1.2 Presentation Tier
 
-The presentation tier is a React single-page web application. It provides role-appropriate screens and navigation for students, lecturers or instructors, academic advisors, department heads, system administrators, and authorized university placement personnel.
-
-The frontend is responsible for displaying information, collecting user input, performing basic client-side validation for usability, and sending requests to the backend API. Client-side checks are not security controls; all permissions, validation, eligibility checks, calculations, and sensitive operations must be enforced by the backend.
-
-The frontend will use reusable components for navigation, forms, tables, notifications, dashboard summaries, charts, and status indicators. Department and role permissions determine which functions are shown, but the backend remains authoritative and independently checks access to every protected operation.
+The React single-page application provides responsive, role-specific screens for students, lecturers, advisors, department heads, administrators, and authorized placement personnel. It displays information, collects input, and performs basic usability validation. All permissions, eligibility checks, calculations, and sensitive validation remain enforced by the backend.
 
 ### 4.1.3 Application Tier
 
-The application tier uses Python, Django, and Django REST Framework. It exposes versioned REST endpoints and contains the system's core business logic. The proposed internal modules are:
+Python, Django, and Django REST Framework expose versioned APIs and enforce the system's business rules. The application is organized into these modules:
 
-| Application module | Main responsibility |
+| Module | Main responsibility |
 |---|---|
-| Authentication and access control | Login, logout, session or token handling, roles, permissions, and department-aware authorization |
-| Student and staff profiles | User-linked student and staff information and profile access |
-| Academic structure | Departments, programmes, academic periods, courses, curricula, prerequisites, and course offerings |
-| Academic records | Registration, assessment definitions, assessment results, grades, and academic history |
-| Progress monitoring | Semester and cumulative calculations using verified institutional rules |
-| Prediction | Input preparation, model selection, prediction execution, evaluation metadata, and result storage |
-| Workload intelligence | Credit-load summaries, scheduled-time summaries, and timetable-conflict checks where timetable data exist |
-| Academic advising | Rule-grounded guidance, advising records, and follow-up information |
-| Study planning | Student-editable study plans and study-plan tasks |
-| Selection guidance | Placement cycles, policy versions, Stage One and Stage Two eligibility evaluation, and advisory recommendations |
-| Reporting and notifications | Authorized reports, dashboard summaries, and notification records |
-| Audit and administration | Audit events, configuration, and controlled maintenance functions |
+| Authentication and access | Accounts, roles, permissions, and department-aware authorization |
+| Profiles and academic structure | Student/staff profiles, departments, programmes, courses, curricula, and offerings |
+| Academic records and progress | Registrations, assessments, results, and progress calculations |
+| Prediction | Input validation, model execution, versioning, evaluation metadata, and result storage |
+| Workload and planning | Credit summaries, schedule checks, and editable study plans |
+| Advising and selection | Verified academic rules, advising records, placement policies, and advisory recommendations |
+| Reporting and administration | Reports, notifications, configuration, and audit records |
 
-Business logic should be placed in service classes or domain functions rather than duplicated across API views. API serializers validate request and response structures. Permission classes and service-level checks enforce access rules. Database transactions are used for operations that must be committed as a unit, such as recording a verified academic result or saving a placement evaluation with its recommendation.
+Business rules should be implemented in reusable services, with serializers validating API data and permission checks protecting every operation. Transactions will protect related updates that must succeed or fail together.
 
 ### 4.1.4 Data Tier
 
-Supabase will provide the managed PostgreSQL database. PostgreSQL relational features will be used for primary keys, foreign keys, unique constraints, check constraints, transactions, indexes, views, and reporting queries. Supabase provides the hosted database service and its operational management features; it does not replace the Django application layer in this design.
-
-The backend will connect to the Supabase database using a server-side connection configuration stored in Render environment variables. The database connection string and any privileged database credentials must never be committed to GitHub or exposed to React. A connection-pooling option appropriate to the selected Supabase and Render configuration should be used where needed. The final connection mode, SSL settings, and pool limits must be confirmed during deployment testing.
-
-The database will store user and role information, academic structures, academic records, advising data, workload and study-plan data, placement policies and evaluations, prediction metadata and results, notifications, and audit events. Large raw datasets used for model development should be managed separately from routine transactional records when their size or governance requirements make that necessary.
+Supabase provides the managed PostgreSQL database for user accounts, academic structures and records, advising, workload and study plans, placement policies, prediction metadata, notifications, and audit events. PostgreSQL keys, constraints, transactions, indexes, and queries will enforce data integrity. Django connects using server-side configuration stored in Render environment variables; privileged credentials must never appear in frontend code or the repository. Large model-development datasets may be governed separately from routine transactional records.
 
 ### 4.1.5 Prediction Component
 
-The prediction component will use Python and scikit-learn to support two separate prediction tasks defined in Chapter Three:
+Python and scikit-learn will support two distinct tasks:
 
-- **Course-level prediction:** estimate the risk or likely outcome for an individual registered CS course, where suitable historical course-level data and authorized input variables exist.
-- **Semester-level prediction:** estimate an overall semester performance measure, such as semester GPA or an approved performance category, where suitable data exist.
+- **Course-level prediction:** Estimate risk or likely outcome for an individual registered CS course.
+- **Semester-level prediction:** Estimate semester performance, such as semester GPA or an approved performance category.
 
-These are separate prediction targets and must be trained, evaluated, versioned, and interpreted separately where separate models are required. The system must determine the prediction time point from the verified assessment schedule and dataset. Variables recorded after that time point or after the target outcome must not be used as predictors. The model must not invent missing grades or silently substitute unverified data.
-
-Each stored prediction should identify the student and relevant academic period or course registration, the prediction task, model version, prediction date, target definition, output value or category, and available explanation or risk indicators. A prediction is an estimate and must never be written into the official assessment-result or grade records.
-
-If authorized historical data are unavailable, the prediction workflow may be developed and tested using clearly labelled test data, but the project must not claim that such testing establishes real-world predictive validity. The scope and claims must be revised if institutional data access is not granted.
+Each task requires a defined target, prediction time, inputs, model version, and separate evaluation. Only information available at the prediction time may be used. Stored predictions must identify their academic context and model version and remain separate from official grades. If authorized historical data are unavailable, test data may support technical demonstrations only; they cannot establish real-world predictive validity.
 
 ### 4.1.6 Main Request and Data Flows
 
-A typical academic-record request follows this sequence:
+A typical request follows this path: the user accesses React and authenticates; React sends an HTTPS request to Django; Django verifies identity and permissions; the relevant service retrieves or updates permitted Supabase records and applies approved rules; the API returns structured data for React to display.
 
-1. A user opens the React application in a browser and authenticates.
-2. React sends the request to the Django REST API through HTTPS.
-3. Django verifies the authenticated identity and checks role, department, and record-level permissions.
-4. The relevant application service validates the request and retrieves permitted information from Supabase PostgreSQL.
-5. Django applies any required academic calculations or business rules.
-6. The API returns a structured response to React.
-7. React displays the result using the appropriate dashboard, table, form, or chart.
-
-A prediction request follows the same authenticated API path, but the prediction service additionally checks the task definition, model availability, input completeness, and prediction cut-off. It records the model version and prediction metadata and stores the prediction separately from official academic results.
-
-A selection-guidance request retrieves the applicable placement cycle and verified policy version. The backend first checks whether the student is eligible for the relevant stage. Stage One is available to all eligible students in the university-wide field-selection process. Stage Two is available only where the student's recorded selection is Pre-Engineering and the student is required to choose a specific Engineering programme. If the relevant policy or thresholds are missing, outdated, or unverified, the system must withhold a definitive evaluation and explain that the required policy information is unavailable.
+Prediction requests additionally validate the task, model, input completeness, and prediction cut-off, then store the output separately from official results. Selection requests retrieve the applicable placement cycle and verified policy. Stage One is available to eligible participants in university-wide field selection; Stage Two is enabled only for students who selected Pre-Engineering and must choose an Engineering programme. Missing or unverified policy information prevents a definitive result.
 
 ### 4.1.7 Deployment Architecture
 
-The planned deployment arrangement is:
-
-| Component | Platform | Deployment responsibility |
+| Component | Platform | Responsibility |
 |---|---|---|
-| React frontend | Vercel | Build and serve the browser application over HTTPS |
-| Django and Django REST Framework backend | Render | Run the API and application services |
-| Relational database | Supabase | Host and manage the PostgreSQL database |
-| Source code | GitHub | Version control and controlled deployment source |
-| Machine-learning libraries | Backend runtime on Render | Execute the approved prediction workflow within the backend environment |
+| React frontend | Vercel | Build and serve the web application |
+| Django REST API | Render | Run application and API services |
+| Managed database | Supabase | Host PostgreSQL |
+| Source repository | GitHub | Version control and deployment source |
+| Prediction libraries | Render backend runtime | Execute approved prediction workflows |
 
 **Figure 4.2: Planned deployment architecture**
 
@@ -174,10 +143,7 @@ flowchart TB
     PRED --> PG
 ```
 
-The Vercel frontend and Render backend will be configured with the correct production API origin, allowed CORS origins, HTTPS settings, and environment-specific configuration. The backend must reject requests from unapproved origins where browser-based cross-origin access is involved. CORS is not a substitute for authentication or authorization.
-
-The production deployment should use separate development and production configuration values. Database credentials, Django secret keys, allowed-host settings, CORS settings, email credentials if used, and other secrets must be configured through platform environment variables or an approved secret-management facility. They must not be placed in source code, committed configuration files, or frontend variables that are exposed to the browser.
-
+The hosted services will use separate environment configuration, HTTPS, approved CORS/CSRF settings, and server-side secrets. React receives only a public API address; database credentials and Django secrets remain in backend environment variables.
 
 ### 4.1.8 State Chart Diagrams
 
@@ -327,28 +293,15 @@ The project should retain controlled exports of essential schema and migration f
 
 ### 4.2.7 Deployment and Environment Configuration
 
-The deployment process will be organized into development, testing, and production or demonstration environments.
+The deployment plan separates development, testing, and production or demonstration environments.
 
-| Environment | Purpose | Configuration approach |
+| Environment | Purpose | Configuration |
 |---|---|---|
-| Development | Local feature development and developer testing | Local React and Django configuration with a development database or isolated Supabase development project |
-| Testing / Staging | Integration, security, and user-acceptance testing | Separate test configuration and non-production data |
-| Production / Demonstration | Final hosted system for authorized users and project evaluation | Vercel frontend, Render backend, and the approved Supabase database configuration |
+| Development | Feature development | Local React/Django setup and isolated development database |
+| Testing / Staging | Integration, security, and acceptance testing | Separate configuration and non-production data |
+| Production / Demonstration | Hosted access for authorized evaluation | Vercel frontend, Render backend, approved Supabase database |
 
-The deployment sequence is:
-
-1. Maintain the frontend and backend source code in GitHub.
-2. Configure the Supabase project, database, database role, and connection settings.
-3. Apply Django database migrations to the intended database.
-4. Configure Render environment variables, allowed hosts, CORS, CSRF, and HTTPS-related settings.
-5. Deploy and verify the Django API on Render.
-6. Configure the React production API base URL and deploy the frontend on Vercel.
-7. Test authentication, role permissions, database operations, API communication, and key workflows.
-8. Verify backup arrangements, audit logging, and recovery procedures.
-9. Conduct user-acceptance testing with authorized participants before presenting the system as ready for its intended use.
-
-Deployment is subject to platform availability, usage limits, configuration, possible service charges, and university approval. The project must not be described as an official university production system unless the institution authorizes that status.
-
+The deployment sequence is to configure Supabase and database roles, apply reviewed Django migrations, configure Render environment variables and security settings, deploy and verify the API, configure the frontend API address, deploy to Vercel, and test authentication, permissions, database operations, backups, and key workflows. Any production or institutional use requires the relevant approval.
 
 #### Source Control, Continuous Integration, and Deployment Workflow
 
@@ -377,314 +330,30 @@ The model is intended to show the principal classes and relationships, not every
 
 ### 4.3.2 Main Class Responsibilities
 
-| Class | Main responsibility |
-|---|---|
-| User | Represents an authenticated system account and its account status |
-| Role | Defines a named access role |
-| UserRole | Associates a user with one or more roles, subject to approved access rules |
-| Student | Stores student-specific identity and academic profile information |
-| Staff | Stores staff-specific profile information |
-| Department | Represents CS, IT, or IS and supports department-aware academic organization |
-| Programme | Represents an academic programme offered by a department or institution |
-| AcademicPeriod | Represents an academic year and semester |
-| Course | Stores reusable course identity, code, title, and credit information |
-| CurriculumVersion | Represents a programme curriculum applicable to a defined cohort or effective period |
-| CurriculumCourse | Associates a course with a curriculum and its requirement type |
-| Prerequisite | Represents a verified prerequisite relationship between courses |
-| CourseOffering | Represents a course delivered in a particular academic period and section |
-| Registration | Represents a student's registration in a course offering |
-| Assessment | Defines an assessment component for a course offering |
-| AssessmentResult | Stores a student's recorded result for an assessment |
-| PredictionModel | Identifies a prediction task and its model definition |
-| ModelVersion | Identifies a particular trained and evaluated version of a model |
-| PredictionRun | Records an execution of a model for a defined student and academic context |
-| PredictionResult | Stores the estimated output and relevant explanation metadata |
-| WorkloadRecord | Stores or derives a student's workload summary for an academic period |
-| StudyPlan | Represents a student-owned study plan |
-| StudyPlanItem | Represents an editable task or study activity within a plan |
-| AdvisingSession | Records an advising interaction and its outcome |
-| AdvisingRecommendation | Stores a rule-grounded or advisor-provided recommendation |
-| PlacementCycle | Defines a university placement cycle and its stages |
-| AcademicField | Represents a field available during Stage One |
-| EngineeringProgrammeOption | Represents a specific Engineering programme option available at Stage Two |
-| EligibilityPolicy | Identifies a policy governing a placement stage |
-| PolicyVersion | Stores a version of the approved policy and its effective period |
-| StudentPreference | Records preferences submitted for a placement cycle and stage |
-| EligibilityEvaluation | Records the outcome and evidence of applying a policy version |
-| PlacementRecommendation | Stores a system-generated advisory recommendation |
-| PlacementDecision | Stores an official decision entered or imported by authorized personnel |
-| Notification | Stores a message or notification for a user |
-| AuditLog | Records important system and administrative actions |
+The principal classes are grouped by responsibility below. Their attributes, operations, visibility, and relationships are shown in Figure 4.7.
+
+| Class group | Classes | Responsibility |
+|---|---|---|
+| Identity and access | User, Role, UserRole, Student, Staff | Accounts, roles, and user profiles |
+| Academic structure | Department, Programme, AcademicPeriod, Course, CurriculumVersion, CurriculumCourse, Prerequisite, CourseOffering | Departments, programmes, courses, curricula, and offerings |
+| Academic records | Registration, Assessment, AssessmentResult | Registrations and recorded results |
+| Prediction | PredictionModel, ModelVersion, PredictionRun, PredictionResult | Prediction tasks, versions, executions, and outputs |
+| Workload and advising | WorkloadRecord, StudyPlan, StudyPlanItem, AdvisingSession, AdvisingRecommendation | Workload summaries, plans, and advising |
+| Placement guidance | PlacementCycle, AcademicField, EngineeringProgrammeOption, EligibilityPolicy, PolicyVersion, StudentPreference, EligibilityEvaluation, PlacementRecommendation, PlacementDecision | Versioned selection guidance and separate official decisions |
+| Administration | Notification, AuditLog | User notifications and audit history |
 
 ### 4.3.3 Class Relationships
 
-The main relationships are:
+The class model represents the following principal relationships:
 
-- A User may be associated with one Student profile or one Staff profile, according to the account type.
-- A User may have one or more assigned Roles through UserRole.
-- A Department may contain multiple Programmes and may be associated with multiple Courses through curriculum relationships.
-- A Programme may have multiple CurriculumVersions. A CurriculumVersion contains multiple CurriculumCourse records.
-- A Course may be associated with multiple CurriculumVersions. A Course may also have prerequisite relationships with other Courses.
-- A CourseOffering represents a Course delivered in an AcademicPeriod.
-- A Student may have multiple Registrations. Each Registration refers to one CourseOffering.
-- A CourseOffering may have multiple Assessments. Each Assessment may have multiple AssessmentResults, each associated with the relevant student registration.
-- A PredictionModel may have multiple ModelVersions. A ModelVersion may be used in multiple PredictionRuns, and a run may produce one or more PredictionResults depending on the prediction task.
-- A Student may have WorkloadRecords, StudyPlans, AdvisingSessions, and Notifications across academic periods.
-- A StudyPlan contains multiple StudyPlanItems.
-- A PlacementCycle contains the stages and policy versions applicable to its cohort. A cycle makes available multiple AcademicFields for Stage One and, where applicable, EngineeringProgrammeOptions for Stage Two.
-- A PolicyVersion is associated with a defined EligibilityPolicy and placement stage.
-- A Student may submit multiple StudentPreferences within a placement cycle.
-- An EligibilityEvaluation records the policy version and input context used for a student's evaluation.
-- A PlacementRecommendation is a system-generated advisory output associated with an evaluation.
-- A PlacementDecision is a separate official record entered or imported by an authorized user. It is not automatically created by the recommendation itself.
+- **Identity:** User specializes into Student or Staff profiles and receives roles through UserRole.
+- **Academic structure:** Departments contain programmes; programmes have curriculum versions; curriculum-course records associate reusable courses with requirements; offerings connect courses to academic periods.
+- **Academic records:** Students register in course offerings; offerings define assessments; assessment results link registrations to assessments.
+- **Prediction and support:** Prediction models have versions and runs; students may have workload records, study plans, advising sessions, and notifications; study plans contain tasks.
+- **Selection guidance:** Placement cycles provide fields and Engineering options; versioned policies govern evaluations; students submit preferences; evaluations may produce advisory recommendations.
+- **Official decisions:** Placement decisions are separate records entered by authorized personnel and are not automatically created by recommendations.
 
 **Figure 4.7: Main object-oriented class model**
-
-```mermaid
-classDiagram
-    class User {
-      -UUID userId
-      -string passwordHash
-      +string username
-      +string email
-      +string accountStatus
-      +authenticate(password) bool
-      +changePassword(oldPassword,newPassword) bool
-      +hasPermission(permission) bool
-    }
-    class Role {
-      +UUID roleId
-      +string roleName
-      +string description
-      +isAllowed(permission) bool
-    }
-    class UserRole {
-      +UUID userRoleId
-      +datetime assignedAt
-      +assign(user,role) void
-      +revoke() void
-    }
-    class Student {
-      +UUID studentId
-      +string studentNumber
-      +int admissionYear
-      +string academicStatus
-      +getAcademicSummary(period) Summary
-      +requestPrediction(task) PredictionRun
-      +updateStudyPlan(plan) void
-    }
-    class Staff {
-      +UUID staffId
-      +string staffNumber
-      +string staffType
-      +accessPermittedRecords() List
-    }
-    class Department {
-      +UUID departmentId
-      +string departmentCode
-      +string departmentName
-      +listProgrammes() List
-    }
-    class Programme {
-      +UUID programmeId
-      +string programmeCode
-      +string programmeName
-      +getCurrentCurriculum() CurriculumVersion
-    }
-    class Course {
-      +UUID courseId
-      +string courseCode
-      +string courseTitle
-      +decimal creditHours
-      +checkPrerequisites(student) bool
-    }
-    class CurriculumVersion {
-      +UUID curriculumVersionId
-      +string versionName
-      +date effectiveFrom
-      +isApplicable(student) bool
-    }
-    class CurriculumCourse {
-      +UUID curriculumCourseId
-      +string requirementType
-    }
-    class AcademicPeriod {
-      +UUID academicPeriodId
-      +string academicYear
-      +string semester
-      +isOpen(date) bool
-    }
-    class CourseOffering {
-      +UUID offeringId
-      +string section
-      +checkCapacity() bool
-    }
-    class Registration {
-      +UUID registrationId
-      +string status
-      +submit() void
-      +validateRules() bool
-      +withdraw(reason) void
-    }
-    class Assessment {
-      +UUID assessmentId
-      +string title
-      +decimal weight
-      +validateWeight() bool
-    }
-    class AssessmentResult {
-      +UUID assessmentResultId
-      +decimal score
-      +recordScore(score,staff) void
-      +validateScore() bool
-    }
-    class PredictionModel {
-      +UUID predictionModelId
-      +string taskType
-      +string targetDefinition
-      +selectActiveVersion() ModelVersion
-    }
-    class ModelVersion {
-      +UUID modelVersionId
-      +string versionLabel
-      +string evaluationSummary
-      +isApprovedForUse() bool
-    }
-    class PredictionRun {
-      +UUID predictionRunId
-      +datetime predictionTime
-      +string status
-      +validateInputs() bool
-      +execute() PredictionResult
-    }
-    class PredictionResult {
-      +UUID predictionResultId
-      +string predictedCategory
-      +decimal predictedValue
-      +string explanationSummary
-    }
-    class StudyPlan {
-      +UUID studyPlanId
-      +string title
-      +string status
-      +addItem(item) void
-      +updateStatus(status) void
-    }
-    class StudyPlanItem {
-      +UUID studyPlanItemId
-      +string title
-      +date plannedStart
-      +date plannedEnd
-      +markCompleted() void
-      +defer(newDate) void
-    }
-    class AdvisingSession {
-      +UUID advisingSessionId
-      +datetime sessionDatetime
-      +string summary
-      +recordOutcome(summary) void
-    }
-    class AdvisingRecommendation {
-      +UUID advisingRecommendationId
-      +string recommendationText
-      +string recommendationType
-    }
-    class PlacementCycle {
-      +UUID placementCycleId
-      +string cycleName
-      +string status
-      +getApplicablePolicy(stage) PolicyVersion
-    }
-    class AcademicField {
-      +UUID fieldId
-      +string fieldCode
-      +string fieldName
-    }
-    class EngineeringProgrammeOption {
-      +UUID engineeringOptionId
-      +string programmeCode
-      +string programmeName
-    }
-    class EligibilityPolicy {
-      +UUID eligibilityPolicyId
-      +string policyName
-      +string stage
-    }
-    class PolicyVersion {
-      +UUID policyVersionId
-      +int versionNumber
-      +string verificationStatus
-      +isVerifiedFor(cycle) bool
-    }
-    class StudentPreference {
-      +UUID preferenceId
-      +int preferenceRank
-      +submit() void
-    }
-    class EligibilityEvaluation {
-      +UUID evaluationId
-      +string evaluationStatus
-      +evaluate(policy,student) Result
-    }
-    class PlacementRecommendation {
-      +UUID recommendationId
-      +string explanation
-      +generateFrom(evaluation) void
-    }
-    class PlacementDecision {
-      +UUID decisionId
-      +string decisionStatus
-      +recordOfficialDecision(actor) void
-    }
-    class Notification {
-      +UUID notificationId
-      +string title
-      +datetime createdAt
-      +markRead() void
-    }
-    class AuditLog {
-      +UUID auditLogId
-      +string action
-      +datetime occurredAt
-      +recordEvent(actor,action) void
-    }
-
-    User <|-- Student
-    User <|-- Staff
-    User "1" *-- "0..*" UserRole : role assignments
-    Role "1" -- "0..*" UserRole : assigned role
-    Department "1" o-- "0..*" Programme : contains
-    Department "1" o-- "0..*" Staff : employs
-    Programme "1" *-- "1..*" CurriculumVersion : versions
-    CurriculumVersion "1" *-- "1..*" CurriculumCourse : requirements
-    Course "1" -- "0..*" CurriculumCourse : curriculum entry
-    AcademicPeriod "1" -- "0..*" CourseOffering : period
-    Course "1" -- "0..*" CourseOffering : offered course
-    Student "1" -- "0..*" Registration : registers
-    CourseOffering "1" -- "0..*" Registration : receives
-    CourseOffering "1" *-- "1..*" Assessment : defines
-    Registration "1" -- "0..*" AssessmentResult : earns
-    Assessment "1" -- "0..*" AssessmentResult : assesses
-    PredictionModel "1" *-- "1..*" ModelVersion : versions
-    ModelVersion "1" -- "0..*" PredictionRun : executes
-    PredictionRun "1" *-- "1..*" PredictionResult : produces
-    Student "1" *-- "0..*" StudyPlan : owns
-    StudyPlan "1" *-- "1..*" StudyPlanItem : contains
-    Student "1" -- "0..*" AdvisingSession : attends
-    AdvisingSession "1" o-- "0..*" AdvisingRecommendation : records
-    PlacementCycle "1" o-- "1..*" AcademicField : offers
-    PlacementCycle "1" o-- "0..*" EngineeringProgrammeOption : offers
-    EligibilityPolicy "1" *-- "1..*" PolicyVersion : versions
-    PlacementCycle "1" -- "1..*" PolicyVersion : applies
-    Student "1" -- "0..*" StudentPreference : submits
-    PolicyVersion "1" -- "0..*" EligibilityEvaluation : governs
-    Student "1" -- "0..*" EligibilityEvaluation : evaluated
-    EligibilityEvaluation "1" *-- "0..*" PlacementRecommendation : generates
-    EligibilityEvaluation "1" --> "0..1" PlacementDecision : may lead to
-    User "1" -- "0..*" Notification : receives
-    User "1" -- "0..*" AuditLog : actor
-```
-The diagram uses generalization to show Student and Staff as specialized application account types derived from the common User class; the database may persist their additional profile fields in linked one-to-one profile tables. The diagram uses UML visibility notation: `+` denotes public operations or attributes, `-` denotes private implementation details, and `#` denotes protected members where inheritance requires them. It also distinguishes associations (`--`), aggregation (`o--`), composition (`*--`), and generalization where a true subtype relationship exists. Composition is used for lifecycle-dependent records such as study-plan items and model versions; aggregation is used where a department or placement cycle groups records that may have independent institutional identity. The class model is a logical object-oriented design. The physical database will enforce relationships through primary keys, foreign keys, unique constraints, and check constraints.
 
 ### 4.3.4 Separation of Academic, Advisory, and Official Data
 
@@ -1119,29 +788,7 @@ Indexes should be added based on actual query patterns and tested with represent
 
 ### 4.4.7 Data Dictionary Conventions
 
-The physical data dictionary will be completed alongside the database migrations. Each field will document its name, data type, nullability, key status, validation rule, and description. The following examples establish the intended conventions:
-
-| Table.Field | Suggested PostgreSQL type | Key / constraint | Description |
-|---|---|---|---|
-| User.user_id | UUID | PK | Unique internal account identifier |
-| User.username | VARCHAR(80) | UNIQUE, NOT NULL | Login username |
-| User.password_hash | VARCHAR(255) | NOT NULL | Secure password hash produced by the authentication framework |
-| Student.student_number | VARCHAR(40) | UNIQUE, NOT NULL | Institutional student identifier |
-| Department.department_code | VARCHAR(20) | UNIQUE, NOT NULL | Department code such as CS, IT, or IS |
-| Course.course_code | VARCHAR(30) | NOT NULL | Official course code |
-| Course.credit_hours | NUMERIC(4,1) | CHECK greater than zero | Course credit value |
-| AcademicPeriod.academic_year | VARCHAR(20) | NOT NULL | Institutional academic-year label |
-| Assessment.weight | NUMERIC(5,2) | CHECK greater than zero | Assessment contribution or weight |
-| AssessmentResult.score | NUMERIC(6,2) | CHECK within approved range | Recorded assessment score |
-| PredictionRun.prediction_time | TIMESTAMPTZ | NOT NULL | Cut-off time defining information available to a prediction |
-| ModelVersion.version_label | VARCHAR(40) | NOT NULL | Identifier for the trained model version |
-| PolicyVersion.verification_status | VARCHAR(20) | NOT NULL | Whether the policy version is verified and approved for use |
-| EligibilityEvaluation.evaluation_status | VARCHAR(30) | NOT NULL | Outcome or blocked status of the evaluation |
-| PlacementDecision.decision_date | TIMESTAMPTZ | NOT NULL | Time at which the authorized official decision was recorded |
-| AuditLog.occurred_at | TIMESTAMPTZ | NOT NULL | Time of the recorded audit event |
-
-The final field definitions must be checked against the official academic data dictionary and approved institutional documents. The project must not assume that a locally invented field name or grading range is an official university standard.
-
+The relational data dictionary below specifies each principal field, PostgreSQL type, key or validation constraint, and purpose. UUIDs are used for internal identifiers; institutional identifiers remain unique business keys where confirmed. Numeric academic values use suitable decimal types, while dates and timestamps use PostgreSQL date/time types. Final lengths and rules must be checked against approved university data.
 
 ### 4.4.8 Relational Data Dictionary
 
@@ -1507,25 +1154,11 @@ The study-planning interface will allow a student to create, edit, complete, and
 
 ### 4.5.7 Two-Stage Selection Guidance Interfaces
 
-The selection-guidance interface must visibly distinguish the two stages.
+The interface must clearly separate the two selection stages.
 
-**Stage One – University-wide field selection**
-
-- Available to all eligible students participating in the university-wide field-selection process.
-- Displays the approved field catalogue for the student's placement cycle.
-- Collects student preferences and interests.
-- Presents eligibility information and advisory comparisons based on a verified policy version.
-- Explains missing information or unverified criteria.
-- Clearly labels output as guidance rather than an official placement decision.
-
-**Stage Two – Pre-Engineering programme selection**
-
-- Displayed only to students recorded as having selected Pre-Engineering and who are required to choose a specific Engineering programme.
-- Displays only the approved Engineering programme options for the applicable cycle.
-- Applies only verified academic results, thresholds, and policy rules.
-- Shows the criteria and policy version used for any advisory recommendation.
-- Does not allow a non-Pre-Engineering student to enter the Stage Two workflow.
-- Keeps the official decision separate and restricts its entry to authorized placement personnel.
+- **Stage One:** Available to all eligible students in the university-wide field-selection process. It displays the approved field catalogue, records preferences, and presents comparisons based on the verified policy for the placement cycle.
+- **Stage Two:** Available only to students who selected Pre-Engineering and are required to choose an Engineering programme. It displays only the approved options and applies verified criteria.
+- Both stages identify the policy version used and label outputs as advisory. Missing or unverified rules prevent a definitive result. Official decisions remain a separate authorized-personnel action.
 
 **Figure 4.12: Selection guidance navigation flow**
 
@@ -1548,8 +1181,6 @@ flowchart TD
     N --> O[Authorized personnel record official decision]
 ```
 
-If the active placement cycle, eligibility rules, thresholds, or programme options cannot be verified, the interface must explain that a definitive result cannot be provided. It must not substitute invented thresholds or infer official eligibility from incomplete information.
-
 **Figure 4.13: Two-stage selection guidance conceptual wireframe**
 
 ```mermaid
@@ -1571,8 +1202,6 @@ flowchart TB
       CHECK -->|Yes| STAGE2 --> OPTIONS2 --> EVAL2 --> RESULT2 --> OFFICIAL
     end
 ```
-
-The interface must not expose the Stage Two controls to students who do not satisfy the recorded Pre-Engineering condition. The official decision area is a separate authorized-personnel workflow and is not a continuation that automatically accepts a system recommendation.
 
 ### 4.5.8 Administrative and Staff Interfaces
 
