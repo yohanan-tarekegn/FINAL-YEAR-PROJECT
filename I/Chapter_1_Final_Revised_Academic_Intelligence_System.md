@@ -283,14 +283,3 @@ The proposed system will require:
 - Backup storage for approved system and database backups.
 
 The final minimum specifications will be established after the implementation environment and expected user load are confirmed.
-
-## References
-
-Almalawi, A., Soh, B., Li, A., & Samra, H. (2024). Predictive models for educational purposes: A systematic review. *Big Data and Cognitive Computing, 8*(12), Article 187. https://doi.org/10.3390/bdcc8120187
-
-Ersozlu, Z., Taheri, S., & Koch, I. (2024). A review of machine learning methods used for educational data. *Education and Information Technologies, 29*, 22125–22145. https://doi.org/10.1007/s10639-024-12704-0
-
-Getachew, F. (2020). *Academic performance prediction model for teacher's training colleges using machine learning approach* [Master's thesis, Hawassa University]. Hawassa University Institutional Repository. https://etd.hu.edu.et/items/b4feabc9-5981-47b2-96b6-81096fd0a315
-
-Tsegab, D. (2017). *Dialogue system for advising Ethiopian public universities students* [Thesis, Addis Ababa University]. Addis Ababa University Institutional Repository. https://etd.aau.edu.et/items/6147c7db-dcd2-4ad2-b80c-93b31c50d8ee
-
