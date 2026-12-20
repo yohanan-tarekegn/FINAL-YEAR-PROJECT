@@ -4,106 +4,73 @@
 
 ## 2.1 Introduction
 
-Academic advising and student performance monitoring are important activities in higher education. Students need access to accurate academic information to understand their progress, identify difficulties, make informed decisions, and plan their studies. Academic advisors and instructors also rely on relevant student records and institutional academic rules when providing guidance.
+Academic advising and performance monitoring help students understand their progress, respond to difficulties, and make informed decisions. Advisors and instructors also rely on academic records and institutional rules when supporting students.
 
-For this project, the existing academic support context is examined through two connected elements: the academic information and records maintained through university procedures, and the advising support provided through direct interaction between students and academic personnel. The project does not identify or assume the existence of a particular third-party student-performance prediction website or application. Any digital platform, reporting tool, or information system currently used by the university will be documented only after it has been confirmed through institutional investigation.
+This chapter examines two elements of the existing academic-support context: academic information and record handling, and guidance provided through interaction with university personnel. It does not assume the use or absence of a particular digital platform. Specific systems, procedures, and reporting practices will be described only when confirmed through authorized institutional investigation.
 
-This chapter describes the functions, participants, information and reporting practices, strengths, and limitations relevant to the existing academic support context. It then discusses related research and presents the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**.
+The chapter outlines the existing context, its participants, reporting, strengths, and possible limitations; reviews related research; and presents the proposed **AI-Powered Academic Intelligence & Student Performance Prediction System**.
 
 ## 2.2 Functions of the Existing System
 
-The existing academic support context relevant to this project includes the handling of academic records and the provision of academic guidance. The exact procedures and tools used by the university must be confirmed through interviews, observation, and authorized institutional documents. The functions described below identify the academic activities that form the basis of the investigation; they are not intended to assert unverified details about a particular university information system.
+The existing academic-support context includes academic record handling and direct academic advising. The exact tools and procedures used by the university must be verified through interviews, observation, and approved documents.
 
 ### 2.2.1 Academic Information and Record Handling
 
-Universities maintain academic information required to administer teaching and monitor student progress. Depending on the applicable institutional procedures, this information may include student details, programme and curriculum information, course registrations, assessment results, semester grades, and academic standing.
-
-These records support activities such as:
-
-- **Student academic record maintenance:** Maintaining information about students and their academic histories.
-- **Course and curriculum administration:** Using approved programme structures, course information, prerequisites, and curriculum requirements.
-- **Registration and result processing:** Recording course registrations, assessment outcomes, and final grades according to institutional procedures.
-- **Academic progress review:** Consulting available academic records to understand completed courses, outstanding requirements, failed or repeated courses, and overall progress.
-- **Administrative reporting:** Preparing or retrieving academic information required by students and authorized university personnel.
-
-The specific offices responsible for each activity, the systems or documents used, and the extent of automation must be verified during the project’s requirements investigation.
+Universities maintain student details, programme and curriculum information, course registrations, assessment results, semester grades, and academic-standing records. These support student-record maintenance, course administration, registration and result processing, progress review, and administrative reporting. The responsible offices, systems, and degree of automation at Hawassa University will be confirmed during requirements investigation.
 
 ### 2.2.2 Face-to-Face Academic Advising
 
-Face-to-face academic advising involves direct communication between a student and an academic advisor. A student can explain academic concerns, ask questions, and discuss possible actions with an advisor. The advisor uses the information available and professional judgment to provide guidance within the applicable university rules.
-
-The advising activities relevant to this project include:
-
-- **Academic guidance:** Discussing academic progress, programme requirements, course choices, and study-related concerns.
-- **Discussion of academic difficulties:** Reviewing concerns such as low marks, failed courses, repeated courses, and challenges affecting study progress.
-- **Academic decision support:** Helping students understand available academic options and the rules that apply to their circumstances.
-- **Study planning:** Discussing areas requiring attention and possible ways to organize academic work.
-- **Follow-up consultation:** Reviewing progress in later consultations when follow-up is arranged.
-
-The exact advising procedures, frequency of meetings, records maintained, and responsibilities of advisors at Hawassa University must be established through stakeholder consultation and relevant institutional documents.
+Students may consult academic advisors to discuss progress, course choices, programme requirements, failed or repeated courses, study difficulties, and possible actions. Advisors apply professional judgment and relevant university rules. The frequency of consultations, records maintained, and follow-up procedures will be established through stakeholder consultation.
 
 ## 2.3 Players of the Existing System
 
-The academic support activities considered in this project involve students and university personnel who maintain, interpret, or use academic information. The following table identifies the principal participants relevant to the investigation. Their precise responsibilities and authorization levels must be confirmed against the university’s organizational structure and official procedures.
+The main participants in the academic-support activities are summarized below. Their actual responsibilities and permissions will be verified against university procedures.
 
-| Actor/Player | Responsibilities relevant to the existing academic support context |
+| Actor | Relevant responsibilities |
 |---|---|
-| **Student** | Participates in academic activities, reviews available academic information, raises academic concerns, consults advisors when necessary, and makes academic decisions in accordance with university rules. |
-| **Academic Advisor** | Provides academic guidance, discusses students’ academic progress and challenges, explains applicable academic requirements, and supports students in considering academic options. |
-| **Instructor/Lecturer** | Delivers courses, conducts or supports assessment, and records or submits academic results according to the institution’s procedures. |
-| **Department Head or Authorized Department Personnel** | Oversees relevant departmental academic activities and may review academic information or approve actions within the authority assigned by the university. |
-| **Registrar or Authorized Academic Records Personnel** | Maintains or administers official student and academic records, registration information, and results according to institutional responsibilities. |
+| Student | Reviews available academic information, raises concerns, consults advisors, and makes decisions under university rules. |
+| Academic Advisor | Reviews progress, explains requirements, and supports students in considering academic options. |
+| Instructor/Lecturer | Delivers courses and conducts or records assessment according to institutional procedures. |
+| Department Head / Authorized Department Personnel | Oversees assigned departmental academic activities and reviews relevant information. |
+| Registrar / Academic Records Personnel | Maintains or administers official student, registration, and result records. |
 
-The table describes roles relevant to the project rather than asserting that every participant uses the same information system. The project will verify the actual responsibilities, approval paths, and access permissions before translating them into system requirements.
+These roles describe participants relevant to the project; they do not imply that all actors use one information system.
 
 ## 2.4 Report Generating in the Existing System
 
-Academic reporting provides information used to monitor student progress and support academic administration. In the existing context examined by this project, relevant information may be available through official academic records, reports prepared by responsible university offices, and information reviewed during advising consultations.
+Academic information used for monitoring and administration may include student profiles, registrations, course completion, assessment results, semester grades, CGPA, failed or repeated courses, academic standing, and outstanding programme requirements. Such information may be available through official records, reports prepared by responsible offices, or advising consultations.
 
-Depending on the records and reporting procedures confirmed by the university, relevant information may include:
-
-- Student academic profiles and programme information.
-- Course registration and course-completion records.
-- Assessment results, semester grades, and cumulative academic performance.
-- Failed, repeated, completed, and outstanding courses.
-- Academic standing and progress toward programme requirements.
-
-The project does not assume that all these reports are currently generated automatically, are available to every actor, or are stored in one integrated system. Their formats, generation procedures, update frequency, filtering options, and access permissions will be investigated through authorized sample reports and interviews.
-
-During face-to-face advising, students and advisors may consult relevant academic information to discuss progress and possible actions. Whether these consultations produce standardized electronic advising reports, formal action records, or follow-up notes must also be confirmed through institutional investigation.
-
-The proposed system will provide role-appropriate reports and dashboards based on verified data. Access to student records will be restricted according to authorization rules, and system-generated predictions or recommendations will be clearly distinguished from official academic records and decisions.
+The project will verify report formats, generation procedures, update frequency, filters, and access permissions using authorized sample reports and interviews. It does not assume that all reports are automated or accessible to every user. The proposed system will provide role-appropriate dashboards and reports using verified data and will distinguish official records from predictions and recommendations.
 
 ## 2.5 Weakness of the Existing System
 
-The initial student questionnaire provides preliminary evidence about the needs reported by a small group of respondents. Fourteen usable responses were received (13 from Computer Science and one from Information Technology); one incomplete submission was excluded. Eleven respondents reported academic-management difficulties at least sometimes, and 13 reported sometimes or frequently struggling when assignments or examination preparation coincide with other academic activities. The most frequently selected challenges were difficulty understanding certain courses (6 selections) and difficulty managing study time (4 selections). In addition, 5 of the 13 respondents who answered the advising-access question said they had never used the service, while 2 described access as difficult.
+The preliminary questionnaire provides limited evidence about student needs. Fourteen usable responses were received: 13 from Computer Science and one from Information Technology; one incomplete submission was excluded. Eleven respondents reported academic-management difficulties at least sometimes, and 13 reported sometimes or frequently struggling when assignments or examination preparation overlapped. The most selected challenges were understanding certain courses (6 selections) and managing study time (4). Of 13 respondents who answered the advising-access question, five had never used the service and two described access as difficult.
 
-When asked about expected system features, 10 respondents selected early warnings and 10 selected academic progress monitoring. Performance prediction, course-combination/workload analysis, and personalized study planning each received 9 selections. These results help explain why the proposed system includes early-warning support, progress monitoring, workload analysis, and study planning. However, the sample is small, consists mainly of Computer Science fourth-year students, and contains no Information Systems responses. It therefore cannot establish the prevalence of these issues across the university or confirm deficiencies in any official university service.
+Early warnings and progress monitoring were each selected by ten respondents as expected features. Performance prediction, workload analysis, and personalized study planning each received nine selections. The sample is small, concentrated in CS and fourth-year students, and includes no IS responses. It cannot establish the prevalence of problems across the university or confirm deficiencies in official services.
 
-The project will investigate whether the current academic information and advising practices present limitations that could be addressed through an integrated decision-support system. The following are potential areas of concern to be examined further through additional questionnaires, interviews, observation, and document analysis; they should not be treated as confirmed institutional deficiencies before that investigation is completed.
+The following are therefore investigation areas rather than confirmed institutional weaknesses:
 
-- **Fragmented academic information:** Relevant information may be maintained or accessed through different offices, records, or tools. If information is not readily connected, students and advisors may need additional effort to obtain a complete view of academic progress.
-- **Dependence on consultation for some forms of guidance:** Students may need to approach an advisor to discuss concerns that could benefit from timely review. The extent to which students can access guidance outside scheduled consultations requires investigation.
-- **Limited early-warning support:** Final grades describe completed academic outcomes, but they may not provide an early indication of difficulty during an ongoing semester. The availability of earlier progress indicators will be examined.
-- **Difficulty assessing combined workload:** Credit hours alone may not represent the demands created by overlapping assessments, assignment deadlines, repeated courses, or timetable conflicts. The availability of information for this type of analysis must be investigated.
-- **Manual effort in applying academic rules:** If prerequisite, credit-load, or programme-completion checks depend on manual review, students and staff may need additional time to verify requirements. The actual procedures and tools used for these checks must be confirmed.
-- **Limited continuity of advising information:** If consultation outcomes and follow-up actions are not recorded consistently, it may be difficult to review the support previously provided to a student. The university’s current advising-record practices will be investigated.
-- **Lack of integrated decision support:** The project will examine whether academic records, performance analysis, workload information, study planning, and advising support are available through connected processes or require users to consult separate sources.
+- **Information fragmentation:** Relevant records may require users to consult more than one source or office.
+- **Access to timely guidance:** Students may need additional ways to obtain guidance between consultations.
+- **Early identification:** Final grades may not reveal emerging difficulties during a semester.
+- **Combined workload:** Credit totals alone may not show overlapping assessments, repeated courses, or timetable conflicts.
+- **Rule checking:** Manual verification of prerequisites and programme requirements may require additional effort.
+- **Advising continuity:** The consistency of consultation records and follow-up practices needs verification.
+- **Integrated decision support:** The project will examine whether academic records, workload information, prediction, and advising are connected or accessed separately.
 
-These points define investigation questions and possible improvement opportunities. They do not establish that Hawassa University lacks existing digital services or that every listed limitation currently occurs. The final description of institution-specific weaknesses must be based on evidence collected with appropriate authorization.
+These points will be investigated through further consultation, observation, and authorized document analysis. The project does not assume that Hawassa University lacks existing digital services.
 
 ## 2.6 Strength of the Existing System
 
-The existing academic support context has important strengths that the proposed system should preserve and complement.
+The proposed system should preserve and complement the strengths of current academic processes:
 
-- **Official academic records:** University-maintained records provide the authoritative basis for reviewing student registrations, assessment outcomes, grades, and academic progress.
-- **Established academic rules and procedures:** Approved curricula, prerequisites, registration requirements, and academic regulations provide a formal basis for consistent academic administration.
-- **Human academic judgment:** Advisors and instructors can consider personal circumstances and contextual information that may not be represented in structured academic records.
-- **Direct communication:** Face-to-face advising allows students to explain concerns, ask follow-up questions, and discuss options with academic personnel.
-- **Professional and institutional accountability:** Academic decisions remain subject to the responsibilities and approval procedures assigned to authorized university personnel.
-- **Existing academic information sources:** Records and reports already maintained by the university can provide a foundation for improved monitoring and decision support, subject to access authorization, data quality, and technical feasibility.
+- Official academic records provide the authoritative basis for reviewing registrations, results, and progress.
+- Approved curricula, prerequisites, and academic regulations provide formal decision rules.
+- Advisors and instructors contribute professional judgment and contextual understanding.
+- Direct consultation allows students to explain concerns and ask follow-up questions.
+- Institutional responsibilities and approval procedures maintain accountability.
 
-The proposed system should build on these strengths rather than replace official records, institutional procedures, or human academic judgment. Predictions and recommendations will be advisory; official academic and placement decisions will remain with the university authorities designated to make them.
+System predictions and recommendations will remain advisory. Official academic and placement decisions will stay with authorized university personnel.
 
 ## 2.7 Description of the Proposed System
 
@@ -122,508 +89,109 @@ system may address.
 
 ### 2.7.1.1 Student Academic Performance Prediction
 
-Student performance prediction applies statistical analysis and
-machine-learning methods to historical or current educational data to
-estimate academic outcomes. Depending on the study, the target may be a
-final grade, performance category, pass/fail status, dropout risk, or
-future semester achievement. The choice of target and the timing of
-prediction are important because a useful early-warning model must make
-predictions before the final outcome is already known.
+Student performance prediction uses educational data to estimate outcomes such as grades, pass/fail status, performance categories, or future achievement. The target and prediction time are important: an early-warning model must use only information available before the outcome is known.
 
-Nemomsa, Sharma, and Mulugeta (2020) examined student performance
-analytics using educational data mining techniques. Their study
-categorized student status into performance groups and compared
-decision-tree algorithms, including J48 and Random Forest, Bayesian
-algorithms, including Naïve Bayes and BayesNet, and rule-based
-algorithms, including JRip and PART. The study reported overall
-classifier accuracy above 80%, but also indicated that prediction
-performance differed across classes and was weakest for the
-failing-student class. This finding is important because overall
-accuracy alone may hide poor identification of students who need support
-most. The study supports the use of educational data mining for
-performance analysis while highlighting the need to evaluate each
-outcome class separately.
+Nemomsa, Sharma, and Mulugeta (2020) compared decision-tree, Bayesian, and rule-based classifiers for student performance analytics in Ethiopia. Although overall accuracy exceeded 80%, the failing-student class was more difficult to identify, demonstrating why class-specific metrics matter. Tsedalu (2020), studying English and Mathematics, compared J48, Naïve Bayes, and Random Forest and reported different accuracies across algorithms, illustrating that results depend on the dataset and task.
 
-Tsedalu (2020) investigated the prediction of student performance in
-selected subjects, specifically English and Mathematics. The study used
-student learning-behavior and background attributes and compared J48,
-Naïve Bayes, and Random Forest classifiers. The reported accuracies were
-72.2% for J48, 72.4% for Naïve Bayes, and 69.23% for Random Forest. The
-results show that the best-performing algorithm can vary with the
-dataset and prediction task. The study is relevant because it
-demonstrates the application of data-mining methods to educational
-records, but its selected-subject context differs from a
-university-level system that supports course-level and semester-level
-academic decisions.
+Getachew (2020) developed a performance-prediction model using records from a teacher-training college at Hawassa University. Its local context is relevant, but its student population differs from the Faculty of Informatics. Mohammed, Ayde, and Bedaso (2023) examined undergraduate achievement prediction using Ethiopian student-management data and several classifiers. Reported high accuracy should be interpreted in light of target definition, feature timing, data partitioning, and possible leakage.
 
-Getachew (2020), in a Hawassa University study, developed an academic
-performance prediction model for teacher-training college students. The
-repository abstract reports a dataset of 1,023 active students from the
-2018/2019 academic year. The study considered academic and background
-information, including previous schooling, department, library use,
-study hours, family support, and other questionnaire-based variables.
-This study is locally relevant because it was conducted at Hawassa
-University. However, its population was students in a teacher-training
-college, and its dataset and target context should not automatically be
-treated as representative of undergraduate Computer Science students.
+Other reviewed studies address next-term performance in Ghana (Diekuu et al., 2025), student attrition in Kenya (Nyawira et al., 2025) and Uganda (Mukooyo & Kasse, 2024), and mathematics performance in Tanzania (Mushi & Ngondya, 2021). These studies use different populations and targets; attrition prediction, course outcomes, and semester performance are not interchangeable.
 
-Mohammed, Ayde, and Bedaso (2023) studied undergraduate student
-achievement prediction in Ethiopian higher education institutions using
-student-management-system data. The repository record reports the use of
-variables such as grade points, grades, previous GPA-related
-information, and other student attributes. The study compared several
-machine-learning algorithms, including Random Forest, K-nearest
-neighbors, logistic regression, support vector machines, and Naïve
-Bayes. The reported accuracies were very high for some models. These
-figures should be interpreted cautiously unless the full thesis's data
-partitioning, feature timing, class distribution, and possible data
-leakage are examined. In particular, variables that directly encode or
-are calculated from the target outcome can make prediction results
-appear unrealistically strong.
-
-Diekuu et al. (2025) examined next-term student performance prediction
-in degree programmes using an AI-based approach, with a case study from
-Ghana. The study emphasizes the value of longitudinal academic records
-for forecasting future performance and reports that prior academic
-performance, including semester GPA and earlier grades, is influential
-in its models. This work is relevant to the proposed system's intention
-to use historical academic records for early identification of possible
-academic difficulties. Its results, however, must be validated against
-the data and academic context of the institution where the proposed
-system will be evaluated.
-
-Nyawira, Musau, Adem, and Jobunga (2025) examined student attrition
-prediction in Kenyan universities by comparing Decision Tree, Random
-Forest, Naïve Bayes, and Logistic Regression classifiers. Their study
-reports that Logistic Regression achieved the most balanced precision
-and recall among the compared methods. The study is relevant to early
-warning, but its target is student attrition rather than the outcome of
-an individual course or a semester GPA. Its reported results therefore
-provide context, not a performance benchmark for the proposed CS
-prediction tasks.
-
-Mukooyo and Kasse (2024) presented an early student-dropout prediction
-model based on information collected from five higher-education
-institutions in Uganda. Their article reports 532 respondents and a
-validation experiment involving 523 participants, with the model
-predicting a 10% dropout proportion. This proportion should not be
-misinterpreted as a model-accuracy score. The work provides a regional
-example of early-warning research, while its dropout target differs
-from the course-level and semester-level outcomes planned for this
-project.
-
-Mushi and Ngondya (2021) studied mathematics performance among
-management students at Mzumbe University in Tanzania. They reported
-99% accuracy for a Random Forest model. However, the study's predictor
-set included final-examination marks while the target was the final
-course pass/fail outcome. Because the final examination contributes to
-that outcome, this creates a serious risk of target leakage for any
-claim of prediction before the final examination. The reported accuracy
-must therefore not be treated as evidence that the same level of early
-prediction is achievable in this project. The proposed system will
-exclude information that would not be available at its defined
-prediction time.
-
-Taken together, the additional African studies reinforce two design
-requirements: prediction targets must match the intended intervention,
-and model inputs must be restricted to information available at the
-time the prediction is made. Differences between attrition, course
-outcome, and semester-performance targets must remain explicit.
-
-Taken together, these studies show that academic performance prediction
-has been investigated in Ethiopian and other African higher-education
-contexts. They also show that the choice of variables, target
-definition, dataset, and evaluation method affects model performance.
-The proposed project should therefore compare suitable baseline and
-machine-learning models using institutionally authorized data, avoid
-using information that would not be available at prediction time, and
-report class-specific precision, recall, and F1-score rather than
-relying only on overall accuracy.
+The literature supports investigating educational data mining but does not establish that a model will transfer directly to Hawassa University. The proposed system must define separate course-level and semester-level targets, use only data available at the prediction time, compare appropriate baselines, and report class-wise precision, recall, and F1-score.
 
 ### 2.7.1.2 Academic Advising and Conversational Support Systems
 
-Academic advising involves more than predicting grades. It may include
-helping students understand academic regulations, registration
-requirements, course choices, academic warnings, probation, and progress
-toward graduation. A digital advising system can make some information
-easier to access, but its recommendations must be based on accurate
-institutional rules and should preserve access to human support.
+Academic advising covers academic regulations, registration, course choices, academic warnings, and progress toward graduation. Digital tools can improve access to information, but they must use accurate institutional rules and preserve human support.
 
-Tsegab (2017) developed a dialogue system for advising students in
-Ethiopian public universities. The study proposed the Higher Education
-Students Advising System (HESAS), designed to support communication
-between students and an academic advising service. Its described
-components included a user interface, spelling corrector,
-natural-language understanding, dialogue manager, response generator,
-and advising service. The repository abstract reports that the system
-was evaluated using traditional natural-language-processing measures and
-achieved a result close to 83% for precision, recall, and F1 in the
-second experimental phase. This work is particularly relevant because it
-demonstrates an Ethiopian research effort focused on conversational
-academic advising rather than performance prediction alone.
+Tsegab (2017) developed the Higher Education Students Advising System (HESAS), a dialogue-based advising system for Ethiopian public universities. Its components included a user interface, language-processing functions, a dialogue manager, response generation, and an advising service. The study provides a local precedent for conversational advising, but a dialogue interface alone does not validate predictions, calculate workload, or check prerequisites.
 
-The HESAS study provides a useful foundation for considering how
-students may interact with a digital advising service. However, a
-conversational interface alone does not establish that a system can
-accurately predict student performance, calculate workload, validate
-course prerequisites, or generate feasible semester plans. These
-functions require reliable academic records, formal university rules,
-and separate analytical or rule-based components.
+Alloug, Daoudi, and Oumaira (2026) reviewed 27 studies of AI-based academic advising published between 2018 and 2025. They identify pathway recommendations, predictive early-warning systems, and growing interest in generative AI, while noting concerns about transparency, evaluation, and institutional interpretability.
 
-Alloug, Daoudi, and Oumaira (2026) conducted a systematic literature
-review of AI-based academic advising across the student lifecycle. Their
-review analyzed 27 peer-reviewed studies published between 2018 and
-2025. The authors report that many systems focus on academic pathway
-recommendations using machine-learning or hybrid approaches, while
-early-warning systems commonly use predictive classification. They also
-identify growing interest in generative AI for interactive advising and
-highlight continuing concerns about transparency, evaluation standards,
-and institutional interpretability. This review supports the view that
-AI advising should be treated as a socio-technical service: a system
-must not only generate recommendations but also make their basis
-understandable and fit the institution's actual academic processes.
-
-The reviewed research suggests that the proposed system should combine
-conversational access with validated academic information. The
-conversational assistant should explain system results and official
-rules, not invent course requirements or make unsupported decisions.
-Decisions such as registration eligibility and prerequisite completion
-should be checked by a rule-based component using approved curriculum
-information.
+These studies support an advising interface that explains validated information. Formal eligibility, prerequisite, and registration checks should be performed by rule-based components using approved academic data; a conversational assistant should explain results rather than invent requirements.
 
 ### 2.7.1.3 Academic Risk Identification and Early Warning
 
-Early-warning systems aim to identify students who may be at risk of
-poor academic outcomes while there is still time for support. Their
-usefulness depends on when the prediction is made, which variables are
-available at that time, how accurately the system identifies students in
-the at-risk class, and whether appropriate interventions follow.
-
-The Ethiopian performance-prediction studies reviewed above provide
-evidence that student records can be analyzed to classify performance or
-achievement. However, a model that classifies a student's final status
-after all marks are available is not necessarily an early-warning model.
-To support early intervention, the proposed system should define a
-prediction point, such as after selected continuous-assessment
-activities or at a specified point in the semester. It should then use
-only information available by that point.
-
-The model should also distinguish between a risk indicator and a
-confirmed academic outcome. A student identified as potentially at risk
-should be offered an opportunity for review and support, not labelled as
-certain to fail. Authorized academic staff should be able to consider
-circumstances that are not represented in the dataset.
+Early-warning systems aim to identify possible academic difficulties while there is still time for support. Their usefulness depends on prediction timing, available input variables, identification of the at-risk class, and appropriate follow-up. A model that classifies final results after all marks are known is not necessarily an early-warning model. The proposed system must define a prediction point and use only information available by that time. A risk indicator should prompt review, not label a student as certain to fail.
 
 ### 2.7.1.4 Personalized Study Planning and Workload Support
 
-Personalized study planning requires the system to consider the
-student's learning priorities together with practical constraints.
-Relevant information may include course requirements, assessment dates,
-available study hours, areas of difficulty, and the student's progress
-against a plan. Workload analysis can also examine credit load, the
-number and timing of assessments, and possible timetable or examination
-conflicts.
+Study planning should consider course priorities, assessment dates, areas requiring attention, and the student's available study time. Workload analysis may consider credit load, assessment concentration, and timetable or examination conflicts. The proposed system will initially use transparent calculations and conflict checks rather than a complex optimizer. Student-reported availability and task completion will be treated as planning inputs, not objective measures of learning.
 
-The studies reviewed in this section provide stronger direct evidence
-for performance prediction and academic advising dialogue systems than
-for an integrated workload and study-planning solution in the specific
-Hawassa University context. The project therefore treats workload
-analysis and personalized study planning as proposed system functions
-that must be designed and evaluated, rather than claiming that the
-reviewed studies have already established the effectiveness of the exact
-approach planned here.
-
-For the proposed system, workload and schedule analysis should initially
-use transparent calculations and constraint checks. For example, the
-system can identify overlapping examination times, closely grouped
-assessment deadlines, or a high concentration of assessment tasks within
-a short period. A study plan should be considered feasible only when it
-fits the student's declared available time and the known academic
-schedule. Self-reported study hours and personal understanding ratings
-should be treated as optional, potentially imprecise inputs rather than
-unquestionable facts.
-
-Matimba and Ngoma (2026) developed a constraint-based academic timetable
-and conflict-detection system in a Zambian higher-education context.
-Their system used a Constraint Satisfaction Problem approach to support
-dynamic class rescheduling and check lecturer, venue, and
-programme-level conflicts. This provides a relevant technical precedent
-for explicit constraint checking. Its focus is institutional timetable
-rescheduling, however, not student workload measurement or prediction
-of academic performance. The proposed project will therefore use
-constraint checks only for the schedule information it can verify and
-will not claim to reproduce a full institutional timetable optimizer.
+Matimba and Ngoma (2026) describe a constraint-based timetable and conflict-detection system in Zambia. It provides a technical precedent for checking schedule constraints, but focuses on institutional timetable rescheduling rather than individual student workload or performance prediction. The proposed system will therefore analyze only schedule information that can be verified.
 
 ### 2.7.1.5 Summary and Comparative Analysis of Related Studies
 
-  ----------------------------------------------------------------------------------
-  Study             Context and focus  Methods or system    Relevance to the
-                                       described            proposed project
-  ----------------- ------------------ -------------------- ------------------------
-  Nemomsa, Sharma,  Student            J48, Random Forest,  Supports educational
-  and Mulugeta      performance        Naïve Bayes,         data mining and
-  (2020)            analytics in       BayesNet, JRip, and  highlights the need to
-                    Ethiopia           PART                 evaluate failing-student
-                                                            classification
-                                                            separately.
+| Study | Context and focus | Relevance and limitation |
+|---|---|---|
+| Nemomsa et al. (2020) | Ethiopian student-performance analytics | Shows value of multiple classifiers and class-wise evaluation. |
+| Tsedalu (2020) | English and Mathematics prediction | Demonstrates dataset-dependent model performance. |
+| Getachew (2020) | Teacher-training college, Hawassa University | Local prediction research; population differs from Informatics students. |
+| Mohammed et al. (2023) | Ethiopian undergraduate achievement | Relevant prediction study; high results require methodological scrutiny. |
+| Tsegab (2017) | Ethiopian university advising dialogue system | Local precedent for conversational academic advising. |
+| Diekuu et al. (2025) | Next-term prediction in Ghana | Supports use of longitudinal academic records. |
+| Nyawira et al. (2025); Mukooyo and Kasse (2024) | Attrition prediction in Kenya and Uganda | Relevant to early warning, but attrition differs from course or semester outcomes. |
+| Mushi and Ngondya (2021) | Mathematics performance in Tanzania | Demonstrates subject-specific educational data mining. |
+| Alloug et al. (2026) | Review of AI-based academic advising | Identifies pathway recommendation, early warning, and transparency concerns. |
+| Matimba and Ngoma (2026) | Timetable conflict detection in Zambia | Provides a constraint-checking precedent, not a student workload model. |
 
-  Tsedalu (2020)    English and        J48, Naïve Bayes,    Demonstrates that model
-                    Mathematics        and Random Forest    performance depends on
-                    performance                             the dataset and
-                    prediction in                           prediction task.
-                    Ethiopia                                
-
-  Getachew (2020)   Academic           Educational data and Provides local
-                    performance        machine-learning     institutional research
-                    prediction for     prediction           context, although the
-                    teacher-training                        population differs from
-                    college students                        the proposed target
-                    at Hawassa                              programme.
-                    University                              
-
-  Tsegab (2017)     Dialogue-based     HESAS dialogue       Provides a local
-                    academic advising  system with          precedent for
-                    for Ethiopian      natural-language     conversational academic
-                    public             processing and an    advising.
-                    universities       advising service     
-
-  Mohammed, Ayde,   Undergraduate      Comparison of        Provides evidence of
-  and Bedaso (2023) achievement        several              performance-prediction
-                    prediction in      machine-learning     research using Ethiopian
-                    Ethiopian higher   classifiers using    higher-education
-                    education          student-management   records; reported high
-                                       data                 accuracy requires
-                                                            careful methodological
-                                                            examination.
-
-  Diekuu et        Next-term          AI-based prediction  Supports the relevance
-  al. (2025)        performance        using longitudinal   of historical
-                    prediction in a    academic performance performance records for
-                    Ghanaian                                next-term prediction.
-                    degree-programme                        
-                    case study                              
-
-  Alloug, Daoudi,   Systematic review  Review of 27 studies Identifies trends in
-  and Oumaira       of AI-based        published from 2018  pathway recommendations,
-  (2026)            academic advising  to 2025              early-warning systems,
-                                                            generative AI,
-                                                            transparency, and
-                                                            evaluation.
-  ----------------------------------------------------------------------------------
-
-The comparative discussion also considers Nyawira et al. (2025) on
-student attrition in Kenya, Mukooyo and Kasse (2024) on early dropout
-warning in Uganda, Mushi and Ngondya (2021) on mathematics performance
-in Tanzania, and Matimba and Ngoma (2026) on constraint-based timetable
-conflict detection in Zambia. These studies address different targets
-and operational problems: attrition, course pass/fail, and institutional
-timetable conflicts are not interchangeable with course-level risk or
-semester-performance prediction for Computer Science students.
-
-The studies demonstrate that student performance prediction and digital
-academic advising have both been investigated. However, they differ in
-their target populations, datasets, prediction targets, and system
-functions. Some focus primarily on classifying academic performance,
-while others focus on conversational advising or academic pathway
-recommendations. Their findings cannot be assumed to transfer directly
-to Hawassa University without local validation.
+The studies cover different populations, datasets, prediction targets, and system functions. Their findings cannot be assumed to transfer directly to Hawassa University. Collectively, they support the feasibility of individual components while leaving a need to integrate them and validate them in the intended institutional setting.
 
 ### 2.7.1.6 Identified Research and System Development Gap
 
-The reviewed work provides a foundation for the proposed project, but it
-does not establish that one system already provides all the functions
-planned for this project in the target institutional context. The
-project is therefore motivated by an integration and context-specific
-system-development need, rather than by a claim that no related research
-or applications exist.
+The reviewed studies establish precedents for performance prediction, early warning, and digital advising, but do not establish that an integrated system with the proposed scope has been validated for the target context. The project focuses on combining:
 
-The proposed system will address the following areas:
+1. Separate course-level and semester-level performance prediction with defined targets and prediction times.
+2. Explainable advising based on academic records and approved rules.
+3. Rule-based checks for prerequisites, registration eligibility, credit limits, and programme requirements.
+4. Workload summaries and transparent checks for assessment or timetable conflicts.
+5. Student-editable study planning.
+6. Academic progress monitoring for students and authorized advisors.
+7. University-wide Stage One field-selection guidance and Stage Two Engineering-programme guidance only for students who selected Pre-Engineering.
 
-1.  **Performance prediction and early warning:** Use authorized
-    historical and current academic information to estimate course or
-    student performance risk at a defined point in the semester.
-2.  **Explainable academic advising:** Present understandable
-    explanations and recommendations based on validated academic records
-    and approved university information.
-3.  **Rule-based academic decision support:** Check prerequisites,
-    registration eligibility, permitted credit loads, and degree
-    requirements using formal academic rules rather than relying on an
-    unconstrained language model.
-4.  **Semester workload intelligence:** Analyze course combinations,
-    credit loads, assessment density, and available schedule information
-    to identify possible workload pressure and timetable conflicts.
-5.  **Personalized study planning:** Help students prepare feasible
-    study plans based on academic priorities, assessment dates, and
-    available study time.
-6.  **Academic progress monitoring:** Present relevant progress
-    information to students and authorized advisors so that
-    recommendations can be reviewed over time.
-7.  **Staged field and programme selection guidance:** Provide
-    university-wide field-selection information for all eligible
-    participants and conditional Engineering programme guidance only
-    for students who selected Pre-Engineering, using verified and
-    versioned university policy.
-
-The intended contribution is the design and implementation of an
-integrated, explainable academic decision-support prototype for the
-Faculty of Informatics (CS, IT, and IS), together with a separate
-university-wide field-selection guidance stage and a conditional
-Pre-Engineering programme-selection stage. Its prediction
-performance and recommendation usefulness will need to be evaluated
-using available, authorized data and feedback from relevant users. The
-project will not claim that the system guarantees improved grades or
-replaces academic advisors.
+The intended contribution is an integrated decision-support design for the Faculty of Informatics (CS, IT, and IS), alongside the separate university-wide selection guidance process. Its predictive performance and practical usefulness require evaluation using authorized data and feedback from relevant users. It will not guarantee improved grades or replace academic advisors.
 
 ### 2.7.2 Proposed System Overview
 
-The proposed system is titled **AI-Powered Academic Intelligence & Student Performance Prediction System**. It is a web-based academic intelligence and decision-support system intended to help students monitor academic performance, identify potential difficulties, plan their studies, and make informed academic decisions. It will also provide authorized instructors and academic advisors with relevant information for supporting students.
+The **AI-Powered Academic Intelligence & Student Performance Prediction System** is a web-based platform intended to help students monitor progress, identify possible difficulties, plan studies, and make informed academic decisions. Authorized instructors and advisors will receive relevant information to support students.
 
-The implementation has two connected but distinct scopes. First, the field-selection guidance component supports all eligible students participating in the university-wide field-selection process, regardless of which field they may choose. Second, only students who select Pre-Engineering and must subsequently choose a specific Engineering programme receive the second-stage programme-selection guidance. Separately, the Faculty of Informatics academic services cover Computer Science (CS), Information Technology (IT), and Information Systems (IS), with advanced academic-intelligence functions initially implemented for CS and foundational services for IT and IS.
-
-The exact timing, academic inputs, available fields/programmes, and eligibility thresholds for each placement stage must be configured from current university-approved documents. Until those documents are obtained and verified, the system requirements will not assume a particular semester, GPA threshold, ranking formula, or programme list.
-
-The academic-support modules will use one integrated platform for CS, IT, and IS. Advanced prediction, workload intelligence, and personalized study planning will initially focus on CS; IT and IS will receive student profiles, academic records, basic progress monitoring, shared-course information, and limited guidance based on verified programme rules. The staged field-selection guidance is a separate university-wide function and is not restricted to the Faculty of Informatics.
+The selection component has two distinct stages: Stage One supports all eligible participants in the university-wide field-selection process; Stage Two supports only students who selected Pre-Engineering and must choose a specific Engineering programme. Separately, academic services cover CS, IT, and IS, with advanced prediction and workload features initially focused on CS and foundational services for IT and IS. Fields, programme options, timing, and eligibility criteria must be configured from verified university policy.
 
 ### 2.7.2.1 Student Performance Prediction
 
-The system will analyze available historical academic records and
-current-semester information to estimate student performance or identify
-possible academic risk. Candidate input variables may include previous
-GPA, previous course results, current assessment marks, attendance, and
-course history, depending on data availability and institutional
-authorization.
-
-The prediction component will support two distinct tasks where the authorized dataset is adequate: (1) course-level outcome or academic-risk estimation for an individual registered CS course, and (2) semester-level performance estimation, such as semester GPA or an approved performance category. These tasks may require separate models and target definitions. The prediction time point and input variables will be selected only after examining the assessment calendar and dataset, so that information recorded after the target outcome is not used as an input. CGPA and previous course results may be used as historical indicators where appropriate; the system will not assume that one model predicts every outcome. The models will be trained and evaluated using suitable machine-learning methods. Results will be presented as estimates, not guaranteed outcomes. Where feasible, it will provide
-explanations of the factors associated with a prediction so that
-students and advisors can understand why further attention may be
-appropriate.
+Using authorized historical and current academic information, the system will support two separate tasks where data are adequate: course-level risk or outcome estimation for an individual registered CS course, and semester-level performance estimation such as semester GPA or an approved performance category. Each task requires its own target, inputs, prediction time, and evaluation. Candidate inputs may include prior results, GPA, and current assessment information, but only data available at the prediction point may be used. Outputs are estimates for review, not guaranteed outcomes or official grades.
 
 ### 2.7.2.2 Rule-Based Academic Advising and AI-Assisted Explanations
 
-The academic advising component will provide students with guidance
-based on their academic records, course information, and verified
-university rules. Students may use a conversational interface to ask
-questions about their progress, academic performance, course
-requirements, and available guidance.
-
-The advising component will distinguish between predictive
-recommendations and official academic decisions. For example, course
-prerequisites, registration eligibility, credit limits, and degree
-completion requirements will be checked against structured and approved
-academic rules. The conversational assistant will explain the results of
-those checks but will not independently invent or override university
-regulations.
-
-Recommendations will remain advisory. Students and authorized academic
-advisors will retain responsibility for reviewing important academic
-decisions.
+The advising component will explain academic information and verified university rules through an accessible interface. Prerequisites, registration eligibility, credit limits, and degree requirements will be checked using structured rules. Explanations and recommendations remain advisory, with students and authorized advisors retaining responsibility for important decisions.
 
 ### 2.7.2.3 Semester Workload Intelligence
 
-The system will examine a student's selected or registered courses to
-identify potential workload pressure. Depending on the information
-available, it may consider total credit hours, course combinations,
-assessment dates, examination schedules, and timetable information.
-
-The system will identify possible conflicts, such as overlapping
-examinations or several major assessment deadlines occurring within a
-short period. It may also provide a workload summary to help students
-and advisors recognize periods that require additional planning. The
-quality of this component will depend on the completeness and accuracy
-of course and schedule data.
+Workload analysis will summarize registered courses, credit hours, assessment dates, examinations, and timetable information where available. It will identify verifiable conflicts, such as overlapping examinations or concentrated assessment deadlines. Results depend on the completeness of course and schedule data.
 
 ### 2.7.2.4 Personalized Study Planning
 
-The study-planning component will help students organize study
-activities around their academic priorities and available time. It may
-use upcoming assessment dates, course workload, identified areas of
-difficulty, and the student's declared weekly availability to propose a
-study schedule.
-
-Students should be able to review and adjust the suggested plan. The
-system may compare planned and completed activities where students
-choose to record their progress. Since self-reported study time and task
-completion may be inaccurate, these values will be treated as planning
-information rather than objective measures of learning.
+The system will help CS students organize study activities around academic priorities, upcoming assessments, identified difficulties, and declared available time. Students can review and edit suggested plans. Self-reported time and task completion will be treated as planning information.
 
 ### 2.7.2.5 Academic Progress Monitoring
 
-The system will present relevant information about student progress,
-including completed courses, current performance, failed or repeated
-courses, and remaining degree requirements where reliable curriculum
-data are available. It may identify potential academic delays by
-comparing a student's progress with the approved programme structure.
-
-Any graduation-delay indication will be presented as an estimate based
-on recorded academic progress and applicable programme rules. It will
-not be treated as an official graduation decision.
+Students and authorized advisors will be able to review completed courses, current performance, failed or repeated courses, and remaining programme requirements where reliable curriculum data exist. Any indication of possible academic delay will be advisory, not an official graduation decision.
 
 ### 2.7.2.6 Staged University-Wide Field and Pre-Engineering Programme Selection Guidance
 
-The selection-guidance component has two separate stages:
+- **Stage One:** All eligible students in the university-wide field-selection process can review fields available to their cohort and receive guidance based on preferences, interests, strengths, and verified eligibility criteria.
+- **Stage Two:** Only students who selected Pre-Engineering and must choose a specific Engineering programme can review the officially available Engineering options and applicable verified criteria.
 
-**Stage One – University-wide field selection:** The system will support all eligible students participating in the university-wide field-selection process. It will present all fields officially available to the relevant cohort and provide transparent comparisons and guidance using student preferences, interests, academic strengths, and verified eligibility criteria. It is not limited to Natural Science students or to Engineering-related fields.
-
-**Stage Two – Pre-Engineering programme selection:** Only students who have selected Pre-Engineering and are required to choose a specific Engineering programme will receive this second-stage guidance. The system will present the Engineering programmes officially available to that cohort and explain relevant programme characteristics and verified selection criteria. The exact timing and academic results used at this stage will be configured only after the current university placement policy is obtained and confirmed.
-
-Both stages will use transparent, configurable rules and verified information rather than an unvalidated machine-learning placement model. Recommendations are advisory: the system will not rank students for official placement, guarantee admission, or replace the university's authorized placement decision. Each recommendation should identify the policy version and criteria used so that its basis can be reviewed.
+Both stages use transparent rules and current policy information. Recommendations are advisory, must identify the policy version used, and cannot guarantee admission or replace official placement decisions.
 
 ### 2.7.2.7 Users and Their Responsibilities
 
-The proposed system will support the following users:
-
--   **Students:** View their academic information, review performance
-    predictions, receive academic guidance, examine workload summaries,
-    and create or update study plans.
--   **Instructors/Lecturers:** Enter or update authorized course-related
-    information, such as assessment results and attendance, and review
-    relevant course-level summaries.
--   **Academic Advisors:** Review the progress of assigned students,
-    examine risk indicators, understand recommendations, and provide
-    human guidance.
--   **Department Heads or Authorized Academic Managers:** Review
-    aggregated academic trends and reports relevant to programme-level
-    academic planning, subject to institutional permissions.
--   **System Administrators:** Manage user accounts, roles, system
-    configuration, and technical operations without receiving
-    unrestricted access to academic information unless specifically
-    authorized.
-
-Access to student records will be controlled according to user roles and
-institutional requirements. The system will use only data that the
-project is authorized to process.
+Students view permitted academic information and use available guidance; lecturers manage authorized course and assessment information; advisors review assigned students and provide human guidance; department heads review permitted aggregate reports; system administrators manage accounts, roles, and technical configuration; and authorized placement personnel maintain placement cycles, policies, evaluations, and official decisions. Access to student records will follow institutional permissions.
 
 ### 2.7.2.8 Proposed System Approach and Boundaries
 
-The proposed system will combine several complementary techniques rather
-than placing every function inside one machine-learning model:
+The system combines complementary methods: machine learning for validated performance prediction; deterministic rules for academic eligibility and prerequisites; transparent calculations and constraint checks for workload; editable schedules for study planning; and an explanation interface for presenting validated information. These functions remain separate so that predictions do not replace official rules. The platform supports CS, IT, and IS with different feature depth, while the two-stage selection guidance serves the wider eligible student population. Direct integration with every university system, automated lecturer ranking, and guaranteed prediction of a student's entire academic future are outside the defined scope.
 
--   Machine-learning models will be used for performance prediction
-    where suitable historical data are available.
--   A rule-based component will check academic regulations,
-    prerequisites, registration eligibility, credit limits, and degree
-    requirements.
--   Scheduling and constraint-checking logic will identify timetable,
-    examination, and assessment conflicts.
--   Workload calculations will summarize course demands and assessment
-    concentration.
--   A study-planning component will propose schedules subject to the
-    student's available time and known academic commitments.
--   An AI-assisted explanation interface may explain validated system
-    information and guide users to relevant academic resources. Formal
-    eligibility and prerequisite checks will use deterministic rules
-    based on approved policy data. The interface will not invent official
-    academic rules or make final institutional decisions.
-
-The academic-support scope covers Computer Science, Information Technology, and Information Systems with phased feature depth. The university-wide field-selection guidance is available to all eligible participants, while the second-stage Engineering programme guidance is restricted to students who selected Pre-Engineering. Direct integration with every institutional information system, automated lecturer ranking, and guaranteed prediction of a student's entire academic future are not objectives of the initial implementation.
-
-Overall, the proposed system aims to complement existing academic
-advising and performance-monitoring practices by integrating prediction,
-academic-rule checking, workload analysis, personalized study planning,
-and progress monitoring in one explainable web-based platform. It is
-intended to support students and academic staff while preserving human
-oversight and the authority of the university's official academic
-procedures.
+The proposed platform is intended to complement existing academic processes, support informed decisions, and preserve human oversight.
 
 ## References
 
