@@ -113,21 +113,9 @@ The feasibility study considers whether the proposed system can be designed, imp
 
 ### 1.6.1 Technical Feasibility
 
-The system can be developed using established web, database, and data-analysis technologies. The relational data model will represent students, programmes, courses, curricula, registrations, assessments, results, and advising records. React will provide the user interface; Python, Django, and Django REST Framework will implement application logic and APIs; Supabase will provide managed PostgreSQL storage. pandas and NumPy will support data preparation, while scikit-learn will support candidate prediction models where suitable data are available.
+The proposed system is technically feasible using established web and data technologies. React will provide the frontend; Python, Django, and Django REST Framework will provide the backend and APIs; and Supabase will provide managed PostgreSQL storage. pandas, NumPy, and scikit-learn will support data preparation and candidate prediction models where suitable academic records are available. The development environment is summarized in Section 1.7.5.
 
-| Component | Proposed technology | Purpose |
-|---|---|---|
-| Frontend | React and JavaScript | Responsive interface and dashboards |
-| Backend and API | Python, Django, Django REST Framework | Application logic, authentication, permissions, and APIs |
-| Database | Supabase (managed PostgreSQL) | Persistent relational storage |
-| Data processing | pandas and NumPy | Data cleaning and analysis |
-| Machine learning | scikit-learn | Candidate prediction models |
-| Visualization | Chart.js | Dashboard charts |
-| Version control | Git and GitHub | Source management |
-| Testing and modeling | Django/JavaScript testing tools; UML and diagrams.net | Software testing and system models |
-| Hosting | Vercel, Render, Supabase | Frontend, backend, and database hosting |
-
-The main technical risks are access to historical data, data quality, integration permissions, and verification of academic and placement rules. Data profiling, controlled imports, and staged development will help manage these risks. Prediction models will use appropriate data separation and class-wise evaluation rather than relying only on overall accuracy.
+The principal technical risks are access to historical data, data quality, institutional integration permissions, and verification of academic and placement rules. Controlled imports, data profiling, and staged development will help manage these risks. Prediction models will use suitable data separation and class-wise evaluation rather than relying only on overall accuracy.
 
 ### 1.6.2 Economic Feasibility
 
@@ -265,21 +253,12 @@ The project requires a development computer capable of running the selected deve
 
 ### 1.7.7 System Requirements
 
-The proposed system will require:
-
-**Software requirements**
-- A supported operating system for development and deployment.
-- Python and the Django framework for backend development.
-- React and a modern web browser for the frontend.
-- Supabase for managed persistent data storage (PostgreSQL).
-- Machine-learning and data-processing libraries for the predictive component.
-- Version-control and testing tools.
-- Vercel for frontend hosting, Render for backend hosting, and Supabase for the managed database.
+The software requirements are the development tools and services listed in Section 1.7.5. The project also requires a supported web browser, network connectivity for authorized users, and secure storage for approved backups.
 
 **Hardware requirements**
-- A development computer with sufficient memory and storage to run the development environment.
-- A server or hosting environment appropriate to the expected demonstration or deployment load.
-- Network connectivity for authorized users.
+- A development computer with sufficient memory and storage for the selected tools and approved datasets.
+- Hosting resources appropriate to the expected demonstration or deployment load.
+- Reliable network connectivity for authorized users.
 - Backup storage for approved system and database backups.
 
-The final minimum specifications will be established after the implementation environment and expected user load are confirmed.
+Final minimum specifications will depend on the deployment environment and expected user load.
