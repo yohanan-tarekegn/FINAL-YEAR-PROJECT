@@ -26,72 +26,45 @@ The functional requirements are organized into modules to make them easier to un
 This module manages user accounts and controls access to the system. Different users have different responsibilities and permissions.
 
 The system shall:
-
-**FR-01:** Allow registered users to log in using valid authentication credentials.
-
-**FR-02:** Validate user credentials before granting access to protected system functions.
-
-**FR-03:** Allow authorized administrators to create, update, activate, suspend, and deactivate user accounts.
-
-**FR-04:** Support role-based access for students, lecturers/instructors, academic advisors, department heads, and system administrators.
-
-**FR-05:** Associate student accounts with their respective departments and academic programmes.
-
-**FR-06:** Restrict users to information and operations permitted by their assigned roles and departmental access rights.
-
-**FR-07:** Allow users to log out securely.
-
-**FR-08:** Provide an approved password-reset mechanism.
-
-**FR-09:** Record important authentication and account-management activities for auditing purposes.
+- **FR-01:** Allow registered users to log in using valid authentication credentials.
+- **FR-02:** Validate user credentials before granting access to protected system functions.
+- **FR-03:** Allow authorized administrators to create, update, activate, suspend, and deactivate user accounts.
+- **FR-04:** Support role-based access for students, lecturers/instructors, academic advisors, department heads, and system administrators.
+- **FR-05:** Associate student accounts with their respective departments and academic programmes.
+- **FR-06:** Restrict users to information and operations permitted by their assigned roles and departmental access rights.
+- **FR-07:** Allow users to log out securely.
+- **FR-08:** Provide an approved password-reset mechanism.
+- **FR-09:** Record important authentication and account-management activities for auditing purposes.
 
 ### 3.3.2 Student Academic Information Management
 
 This module maintains student profiles and academic information required by the system.
 
 The system shall:
-
-**FR-10:** Allow authorized administrators to register student academic profiles.
-
-**FR-11:** Store relevant student information, including institutional student number, name, department, programme, admission year, and academic status, subject to institutional approval.
-
-**FR-12:** Allow authorized users to view and update student information according to their permissions.
-
-**FR-13:** Maintain students' academic histories, including registered courses, completed courses, grades, and semester results.
-
-**FR-14:** Associate students with the correct department, programme, and applicable curriculum version.
-
-**FR-15:** Allow students to view their own academic information.
-
-**FR-16:** Prevent students from accessing another student's private academic records unless explicitly authorized.
-
-**FR-17:** Maintain historical academic records when a student repeats a course or changes academic status.
+- **FR-10:** Allow authorized administrators to register student academic profiles.
+- **FR-11:** Store relevant student information, including institutional student number, name, department, programme, admission year, and academic status, subject to institutional approval.
+- **FR-12:** Allow authorized users to view and update student information according to their permissions.
+- **FR-13:** Maintain students' academic histories, including registered courses, completed courses, grades, and semester results.
+- **FR-14:** Associate students with the correct department, programme, and applicable curriculum version.
+- **FR-15:** Allow students to view their own academic information.
+- **FR-16:** Prevent students from accessing another student's private academic records unless explicitly authorized.
+- **FR-17:** Maintain historical academic records when a student repeats a course or changes academic status.
 
 ### 3.3.3 Department, Programme, and Course Management
 
 This module manages the academic structure of the Faculty of Informatics.
 
 The system shall:
-
-**FR-18:** Maintain information about the three departments: Computer Science, Information Technology, and Information Systems.
-
-**FR-19:** Allow authorized administrators to maintain academic programme information.
-
-**FR-20:** Maintain a centralized course catalogue containing course codes, titles, credit hours, and other approved course information.
-
-**FR-21:** Associate courses with the departments and programmes in which they are offered or required.
-
-**FR-22:** Support courses shared by more than one department without unnecessarily creating duplicate course records.
-
-**FR-23:** Maintain curriculum versions to accommodate changes in programme requirements across admission years.
-
-**FR-24:** Store prerequisite relationships between courses based on verified academic rules.
-
-**FR-25:** Allow authorized academic staff to update course and curriculum information.
-
-**FR-26:** Maintain course offerings for specific academic periods and sections.
-
-**FR-27:** Preserve historical course and curriculum information required to interpret previous student academic records.
+- **FR-18:** Maintain information about the three departments: Computer Science, Information Technology, and Information Systems.
+- **FR-19:** Allow authorized administrators to maintain academic programme information.
+- **FR-20:** Maintain a centralized course catalogue containing course codes, titles, credit hours, and other approved course information.
+- **FR-21:** Associate courses with the departments and programmes in which they are offered or required.
+- **FR-22:** Support courses shared by more than one department without unnecessarily creating duplicate course records.
+- **FR-23:** Maintain curriculum versions to accommodate changes in programme requirements across admission years.
+- **FR-24:** Store prerequisite relationships between courses based on verified academic rules.
+- **FR-25:** Allow authorized academic staff to update course and curriculum information.
+- **FR-26:** Maintain course offerings for specific academic periods and sections.
+- **FR-27:** Preserve historical course and curriculum information required to interpret previous student academic records.
 
 A course shall only be treated as common across departments after its equivalence has been verified. Similar course names alone shall not be sufficient evidence of equivalence.
 
@@ -100,54 +73,33 @@ A course shall only be treated as common across departments after its equivalenc
 This module manages student course registrations and recorded academic performance.
 
 The system shall:
-
-**FR-28:** Allow authorized users to record or import student course registrations.
-
-**FR-29:** Associate each registration with the relevant student, course offering, and academic period.
-
-**FR-30:** Record assessment components and their corresponding marks where authorized data are available.
-
-**FR-31:** Maintain final course results according to the grading rules approved by the university.
-
-**FR-32:** Allow authorized lecturers or academic staff to enter or update assessment information within their assigned permissions.
-
-**FR-33:** Allow students to view their recorded academic results.
-
-**FR-34:** Maintain separate records for repeated course attempts rather than overwriting previous attempts.
-
-**FR-35:** Calculate relevant academic performance indicators, such as semester GPA and cumulative GPA, when the required official grading information is available.
-
-**FR-36:** Identify failed, repeated, completed, and outstanding courses using the applicable academic rules.
+- **FR-28:** Allow authorized users to record or import student course registrations.
+- **FR-29:** Associate each registration with the relevant student, course offering, and academic period.
+- **FR-30:** Record assessment components and their corresponding marks where authorized data are available.
+- **FR-31:** Maintain final course results according to the grading rules approved by the university.
+- **FR-32:** Allow authorized lecturers or academic staff to enter or update assessment information within their assigned permissions.
+- **FR-33:** Allow students to view their recorded academic results.
+- **FR-34:** Maintain separate records for repeated course attempts rather than overwriting previous attempts.
+- **FR-35:** Calculate relevant academic performance indicators, such as semester GPA and cumulative GPA, when the required official grading information is available.
+- **FR-36:** Identify failed, repeated, completed, and outstanding courses using the applicable academic rules.
 
 ### 3.3.5 Academic Performance Prediction
 
 This module is one of the major advanced components of the proposed system. Its primary implementation will focus on Computer Science students.
 
 The system shall:
-
-**FR-37:** Allow authorized users to request an academic performance prediction for an eligible CS student.
-
-**FR-38:** Retrieve the required academic information for prediction from authorized student records.
-
-**FR-39:** Validate prediction input data before submitting them to the prediction model.
-
-**FR-40:** Apply an approved machine-learning model to estimate the selected academic performance outcome.
-
-**FR-41:** Present the predicted result in an understandable format.
-
-**FR-42:** Provide an explanation of relevant input factors where the selected model and explanation method support it.
-
-**FR-43:** Record the prediction generation date and the model version used.
-
-**FR-44:** Allow authorized users to review available historical prediction records.
-
-**FR-45:** Inform users when a prediction cannot be generated because of missing data, unavailable models, or scope restrictions.
-
-**FR-46:** Clearly distinguish predicted performance from official academic results.
-
-**FR-47:** Support evaluation of the prediction model using appropriate performance measures, including precision, recall, F1-score, and confusion matrix.
-
-**FR-48:** Prevent the prediction module from presenting unsupported predictions for IT and IS students in the initial implementation.
+- **FR-37:** Allow authorized users to request an academic performance prediction for an eligible CS student.
+- **FR-38:** Retrieve the required academic information for prediction from authorized student records.
+- **FR-39:** Validate prediction input data before submitting them to the prediction model.
+- **FR-40:** Apply an approved machine-learning model to estimate the selected academic performance outcome.
+- **FR-41:** Present the predicted result in an understandable format.
+- **FR-42:** Provide an explanation of relevant input factors where the selected model and explanation method support it.
+- **FR-43:** Record the prediction generation date and the model version used.
+- **FR-44:** Allow authorized users to review available historical prediction records.
+- **FR-45:** Inform users when a prediction cannot be generated because of missing data, unavailable models, or scope restrictions.
+- **FR-46:** Clearly distinguish predicted performance from official academic results.
+- **FR-47:** Support evaluation of the prediction model using appropriate performance measures, including precision, recall, F1-score, and confusion matrix.
+- **FR-48:** Prevent the prediction module from presenting unsupported predictions for IT and IS students in the initial implementation.
 
 The prediction target definitions, prediction time point, and separate validation requirements are specified in Section 3.3.12.
 
@@ -158,26 +110,16 @@ The prediction module will depend on the availability of suitable historical aca
 This module evaluates the workload associated with a student's registered courses and identifies possible academic scheduling pressures.
 
 The system shall:
-
-**FR-49:** Calculate the total registered credit hours for a student in an academic period.
-
-**FR-50:** Analyze the combination of courses registered by an eligible student.
-
-**FR-51:** Identify possible workload concerns based on approved course information and defined workload criteria.
-
-**FR-52:** Detect timetable overlaps among registered courses when timetable information is available.
-
-**FR-53:** Detect examination schedule conflicts.
-
-**FR-54:** Identify assignment and assessment deadline concentrations.
-
-**FR-55:** Consider repeated courses and prerequisite-related academic difficulties when relevant information is available.
-
-**FR-56:** Present workload warnings with explanations identifying the courses, dates, or conditions responsible.
-
-**FR-57:** Provide suggestions for reducing identified workload pressure where a feasible alternative exists.
-
-**FR-58:** Allow authorized academic staff to review relevant workload information.
+- **FR-49:** Calculate the total registered credit hours for a student in an academic period.
+- **FR-50:** Analyze the combination of courses registered by an eligible student.
+- **FR-51:** Identify possible workload concerns based on approved course information and defined workload criteria.
+- **FR-52:** Detect timetable overlaps among registered courses when timetable information is available.
+- **FR-53:** Detect examination schedule conflicts.
+- **FR-54:** Identify assignment and assessment deadline concentrations.
+- **FR-55:** Consider repeated courses and prerequisite-related academic difficulties when relevant information is available.
+- **FR-56:** Present workload warnings with explanations identifying the courses, dates, or conditions responsible.
+- **FR-57:** Provide suggestions for reducing identified workload pressure where a feasible alternative exists.
+- **FR-58:** Allow authorized academic staff to review relevant workload information.
 
 For IT and IS, workload functionality will initially be limited to basic academic indicators and verified course information. Advanced workload analysis will primarily be implemented for CS students.
 
@@ -186,26 +128,16 @@ For IT and IS, workload functionality will initially be limited to basic academi
 This module provides academic guidance using student records, curriculum information, prerequisite rules, and other verified academic requirements.
 
 The system shall:
-
-**FR-59:** Allow students to request academic guidance through the system.
-
-**FR-60:** Retrieve the student's authorized academic information when responding to a request.
-
-**FR-61:** Identify outstanding courses and unmet programme requirements.
-
-**FR-62:** Check course prerequisite requirements using verified curriculum information.
-
-**FR-63:** Provide course-selection guidance based on the student's academic progress and applicable programme requirements.
-
-**FR-64:** Provide guidance concerning repeated courses and outstanding academic requirements.
-
-**FR-65:** Identify possible academic progression or graduation-delay concerns when sufficient information is available.
-
-**FR-66:** Explain the academic rules or student information supporting a recommendation.
-
-**FR-67:** Refer exceptional or ambiguous academic cases to an authorized academic advisor.
-
-**FR-68:** Allow authorized academic advisors to review relevant student progress and advising information.
+- **FR-59:** Allow students to request academic guidance through the system.
+- **FR-60:** Retrieve the student's authorized academic information when responding to a request.
+- **FR-61:** Identify outstanding courses and unmet programme requirements.
+- **FR-62:** Check course prerequisite requirements using verified curriculum information.
+- **FR-63:** Provide course-selection guidance based on the student's academic progress and applicable programme requirements.
+- **FR-64:** Provide guidance concerning repeated courses and outstanding academic requirements.
+- **FR-65:** Identify possible academic progression or graduation-delay concerns when sufficient information is available.
+- **FR-66:** Explain the academic rules or student information supporting a recommendation.
+- **FR-67:** Refer exceptional or ambiguous academic cases to an authorized academic advisor.
+- **FR-68:** Allow authorized academic advisors to review relevant student progress and advising information.
 
 For CS students, the advising module will provide advanced guidance covering course selection, prerequisite eligibility, credit-load considerations, retake recommendations, degree progress, and possible graduation-delay risks.
 
@@ -216,22 +148,14 @@ For IT and IS students, academic guidance will be limited to verified shared-cou
 This module helps eligible students organize their academic tasks and allocate available study time.
 
 The system shall:
-
-**FR-69:** Allow eligible CS students to create a personalized study plan.
-
-**FR-70:** Allow students to enter study tasks, deadlines, estimated durations, and course associations.
-
-**FR-71:** Allow students to specify their available study periods.
-
-**FR-72:** Generate a suggested study schedule based on available time and task requirements.
-
-**FR-73:** Identify study plans that contain conflicting or unrealistic task schedules.
-
-**FR-74:** Allow students to modify, update, and monitor their study plans.
-
-**FR-75:** Display task completion status and identify outstanding tasks.
-
-**FR-76:** Provide study-planning suggestions based on upcoming assessments and identified academic priorities.
+- **FR-69:** Allow eligible CS students to create a personalized study plan.
+- **FR-70:** Allow students to enter study tasks, deadlines, estimated durations, and course associations.
+- **FR-71:** Allow students to specify their available study periods.
+- **FR-72:** Generate a suggested study schedule based on available time and task requirements.
+- **FR-73:** Identify study plans that contain conflicting or unrealistic task schedules.
+- **FR-74:** Allow students to modify, update, and monitor their study plans.
+- **FR-75:** Display task completion status and identify outstanding tasks.
+- **FR-76:** Provide study-planning suggestions based on upcoming assessments and identified academic priorities.
 
 The study planner will initially be a full feature for CS students. It will not be assumed to be available to IT and IS students in the initial implementation.
 
@@ -240,24 +164,15 @@ The study planner will initially be a full feature for CS students. It will not 
 This module provides academic summaries and reports to authorized users.
 
 The system shall:
-
-**FR-77:** Generate student academic progress reports.
-
-**FR-78:** Generate course registration and performance summaries.
-
-**FR-79:** Present relevant academic workload summaries.
-
-**FR-80:** Provide prediction evaluation reports to authorized users.
-
-**FR-81:** Generate department-level aggregated academic reports where authorized.
-
-**FR-82:** Allow authorized users to filter reports by academic period, department, programme, course, or other applicable criteria.
-
-**FR-83:** Restrict access to reports containing identifiable student information.
-
-**FR-84:** Support export of permitted reports in an appropriate format.
-
-**FR-85:** Present relevant academic information through tables, charts, and summary indicators.
+- **FR-77:** Generate student academic progress reports.
+- **FR-78:** Generate course registration and performance summaries.
+- **FR-79:** Present relevant academic workload summaries.
+- **FR-80:** Provide prediction evaluation reports to authorized users.
+- **FR-81:** Generate department-level aggregated academic reports where authorized.
+- **FR-82:** Allow authorized users to filter reports by academic period, department, programme, course, or other applicable criteria.
+- **FR-83:** Restrict access to reports containing identifiable student information.
+- **FR-84:** Support export of permitted reports in an appropriate format.
+- **FR-85:** Present relevant academic information through tables, charts, and summary indicators.
 
 Advanced analytics will primarily be implemented for CS. IT and IS will receive only the reports needed for their limited academic information and progress-monitoring functions.
 
@@ -266,16 +181,11 @@ Advanced analytics will primarily be implemented for CS. IT and IS will receive 
 The notification module informs users about relevant system events.
 
 The system shall:
-
-**FR-86:** Generate in-application notifications for relevant academic events.
-
-**FR-87:** Notify eligible students about newly available academic warnings or recommendations.
-
-**FR-88:** Provide study-plan reminders where the study planner is enabled.
-
-**FR-89:** Allow users to view and mark notifications as read.
-
-**FR-90:** Restrict notification access to the intended recipient.
+- **FR-86:** Generate in-application notifications for relevant academic events.
+- **FR-87:** Notify eligible students about newly available academic warnings or recommendations.
+- **FR-88:** Provide study-plan reminders where the study planner is enabled.
+- **FR-89:** Allow users to view and mark notifications as read.
+- **FR-90:** Restrict notification access to the intended recipient.
 
 Email or SMS notifications may be considered as future extensions if the required services and institutional approval are available. They are not assumed to be mandatory for the initial implementation.
 
@@ -284,26 +194,16 @@ Email or SMS notifications may be considered as future extensions if the require
 This module provides staged, rule-based guidance for students participating in the university placement process. It is separate from the Faculty of Informatics' department-specific academic-intelligence functions.
 
 The system shall:
-
-**FR-91:** Maintain a configurable catalogue of academic fields and programmes officially available in each placement cycle, including descriptions and approved requirements.
-
-**FR-92:** Support Stage One field-selection guidance for all eligible students participating in the university-wide field-selection process, without restricting guidance to a particular freshman stream or faculty.
-
-**FR-93:** Collect and maintain student preferences and interests for advisory comparisons.
-
-**FR-94:** Evaluate Stage One eligibility and guidance criteria using the official, versioned university policy applicable to the student's placement cycle.
-
-**FR-95:** Enable Stage Two programme-selection guidance only for students recorded as having selected Pre-Engineering and who are required to choose a specific Engineering programme.
-
-**FR-96:** Evaluate Stage Two guidance using only programme options, academic results, thresholds, and rules verified from the official placement policy for that cohort.
-
-**FR-97:** Present the basis of each recommendation, including the criteria and policy version used.
-
-**FR-98:** Keep system recommendations separate from official placement decisions and record an official decision only when entered or imported by an authorized institutional user.
-
-**FR-99:** Allow authorized placement personnel to maintain approved field/programme information, policy versions, placement cycles, and eligibility criteria.
-
-**FR-100:** Prevent definitive eligibility results or recommendations when required policy information is missing, outdated, or unverified.
+- **FR-91:** Maintain a configurable catalogue of academic fields and programmes officially available in each placement cycle, including descriptions and approved requirements.
+- **FR-92:** Support Stage One field-selection guidance for all eligible students participating in the university-wide field-selection process, without restricting guidance to a particular freshman stream or faculty.
+- **FR-93:** Collect and maintain student preferences and interests for advisory comparisons.
+- **FR-94:** Evaluate Stage One eligibility and guidance criteria using the official, versioned university policy applicable to the student's placement cycle.
+- **FR-95:** Enable Stage Two programme-selection guidance only for students recorded as having selected Pre-Engineering and who are required to choose a specific Engineering programme.
+- **FR-96:** Evaluate Stage Two guidance using only programme options, academic results, thresholds, and rules verified from the official placement policy for that cohort.
+- **FR-97:** Present the basis of each recommendation, including the criteria and policy version used.
+- **FR-98:** Keep system recommendations separate from official placement decisions and record an official decision only when entered or imported by an authorized institutional user.
+- **FR-99:** Allow authorized placement personnel to maintain approved field/programme information, policy versions, placement cycles, and eligibility criteria.
+- **FR-100:** Prevent definitive eligibility results or recommendations when required policy information is missing, outdated, or unverified.
 
 The exact timing of Stage Two and the academic results used for its evaluation must be established from the current university-approved placement policy before implementation. Selection guidance is deterministic and rule-based; it is not an ML prediction task.
 
@@ -311,14 +211,10 @@ The exact timing of Stage Two and the academic results used for its evaluation m
 ### 3.3.12 Prediction Target and Validation Specification
 
 The proposed prediction component supports two distinct tasks for eligible Computer Science students, subject to the availability of suitable authorized historical data. These are separate prediction problems and may require separate models.
-
-**FR-101:** Support a course-level prediction task that estimates the risk or likely outcome for an individual registered CS course, when suitable course-level historical examples and authorized input data are available.
-
-**FR-102:** Support a separate semester-level prediction task that estimates an overall semester performance measure, such as semester GPA or an institutionally approved performance category, when suitable data are available.
-
-**FR-103:** Maintain separate target definitions, model versions, input validation, and evaluation results for the course-level and semester-level prediction tasks where separate models are required.
-
-**FR-104:** Determine the prediction time point and input variables from the verified assessment schedule and dataset, and exclude information recorded after the prediction point or target outcome to prevent data leakage.
+- **FR-101:** Support a course-level prediction task that estimates the risk or likely outcome for an individual registered CS course, when suitable course-level historical examples and authorized input data are available.
+- **FR-102:** Support a separate semester-level prediction task that estimates an overall semester performance measure, such as semester GPA or an institutionally approved performance category, when suitable data are available.
+- **FR-103:** Maintain separate target definitions, model versions, input validation, and evaluation results for the course-level and semester-level prediction tasks where separate models are required.
+- **FR-104:** Determine the prediction time point and input variables from the verified assessment schedule and dataset, and exclude information recorded after the prediction point or target outcome to prevent data leakage.
 
 Cumulative GPA and previous course outcomes may be considered historical indicators or input features where appropriate, but they are not automatically defined as prediction targets. The final target definitions and prediction time points must be documented after the authorized dataset and assessment calendar have been examined. No model performance or accuracy is assumed before evaluation.
 
@@ -499,124 +395,74 @@ Assumptions must not be treated as confirmed institutional facts. The team shoul
 Non-functional requirements define the quality attributes and operational conditions of the proposed system. They specify how well the system should perform its functions.
 
 ### 3.9.1 Usability
-
-**NFR-01:** The system shall provide a clear and understandable user interface.
-
-**NFR-02:** The system shall provide role-appropriate navigation and dashboards.
-
-**NFR-03:** The system shall use consistent labels, controls, and navigation patterns.
-
-**NFR-04:** The system shall provide understandable messages when users make invalid requests or encounter errors.
-
-**NFR-05:** Academic warnings and recommendations shall include explanations of their underlying reasons where possible.
-
-**NFR-06:** The system shall distinguish official academic records from predictions and system-generated recommendations.
-
-**NFR-07:** The interface shall be responsive and usable on common desktop, tablet, and mobile screen sizes.
+- **NFR-01:** The system shall provide a clear and understandable user interface.
+- **NFR-02:** The system shall provide role-appropriate navigation and dashboards.
+- **NFR-03:** The system shall use consistent labels, controls, and navigation patterns.
+- **NFR-04:** The system shall provide understandable messages when users make invalid requests or encounter errors.
+- **NFR-05:** Academic warnings and recommendations shall include explanations of their underlying reasons where possible.
+- **NFR-06:** The system shall distinguish official academic records from predictions and system-generated recommendations.
+- **NFR-07:** The interface shall be responsive and usable on common desktop, tablet, and mobile screen sizes.
 
 ### 3.9.2 Performance
-
-**NFR-08:** The system shall process ordinary user requests within a reasonable response time under the expected project workload.
-
-**NFR-09:** The system shall retrieve student academic information without unnecessary database operations.
-
-**NFR-10:** The system shall perform workload calculations and academic rule checks efficiently for supported student records.
-
-**NFR-11:** Prediction requests shall return results within a reasonable period after required input validation and model execution.
-
-**NFR-12:** The system shall provide feedback when a requested operation requires additional processing time.
+- **NFR-08:** The system shall process ordinary user requests within a reasonable response time under the expected project workload.
+- **NFR-09:** The system shall retrieve student academic information without unnecessary database operations.
+- **NFR-10:** The system shall perform workload calculations and academic rule checks efficiently for supported student records.
+- **NFR-11:** Prediction requests shall return results within a reasonable period after required input validation and model execution.
+- **NFR-12:** The system shall provide feedback when a requested operation requires additional processing time.
 
 Specific response-time targets should be established and tested after the expected deployment environment and user load are known.
 
 ### 3.9.3 Security
-
-**NFR-13:** The system shall require authentication before granting access to protected functions.
-
-**NFR-14:** The system shall enforce role-based and department-aware authorization.
-
-**NFR-15:** Passwords shall be stored using a secure password-hashing mechanism.
-
-**NFR-16:** Communication between users and the deployed application shall use an encrypted connection.
-
-**NFR-17:** The system shall prevent unauthorized users from accessing or modifying student academic records.
-
-**NFR-18:** The system shall validate user input on the server side.
-
-**NFR-19:** The system shall protect sensitive information from unnecessary exposure in error messages and application logs.
-
-**NFR-20:** Important security and administrative actions shall be recorded in protected audit logs.
+- **NFR-13:** The system shall require authentication before granting access to protected functions.
+- **NFR-14:** The system shall enforce role-based and department-aware authorization.
+- **NFR-15:** Passwords shall be stored using a secure password-hashing mechanism.
+- **NFR-16:** Communication between users and the deployed application shall use an encrypted connection.
+- **NFR-17:** The system shall prevent unauthorized users from accessing or modifying student academic records.
+- **NFR-18:** The system shall validate user input on the server side.
+- **NFR-19:** The system shall protect sensitive information from unnecessary exposure in error messages and application logs.
+- **NFR-20:** Important security and administrative actions shall be recorded in protected audit logs.
 
 ### 3.9.4 Reliability
-
-**NFR-21:** The system shall maintain the consistency of stored academic records.
-
-**NFR-22:** The system shall handle invalid or incomplete input without corrupting existing records.
-
-**NFR-23:** The system shall provide clear error messages when an operation fails.
-
-**NFR-24:** Database transactions shall protect important operations against partial updates.
-
-**NFR-25:** The system shall support regular database backup and recovery procedures.
-
-**NFR-26:** The system shall preserve historical academic attempts and prediction records where required.
+- **NFR-21:** The system shall maintain the consistency of stored academic records.
+- **NFR-22:** The system shall handle invalid or incomplete input without corrupting existing records.
+- **NFR-23:** The system shall provide clear error messages when an operation fails.
+- **NFR-24:** Database transactions shall protect important operations against partial updates.
+- **NFR-25:** The system shall support regular database backup and recovery procedures.
+- **NFR-26:** The system shall preserve historical academic attempts and prediction records where required.
 
 ### 3.9.5 Maintainability
-
-**NFR-27:** The system shall be developed using a modular structure.
-
-**NFR-28:** The system shall separate user-interface logic, business rules, data access, and prediction logic.
-
-**NFR-29:** The source code shall follow consistent naming and documentation practices.
-
-**NFR-30:** Academic rules and curriculum information should be configurable where practical rather than permanently embedded in source code.
-
-**NFR-31:** The system shall support testing of individual modules without requiring the entire application to be executed for every test.
+- **NFR-27:** The system shall be developed using a modular structure.
+- **NFR-28:** The system shall separate user-interface logic, business rules, data access, and prediction logic.
+- **NFR-29:** The source code shall follow consistent naming and documentation practices.
+- **NFR-30:** Academic rules and curriculum information should be configurable where practical rather than permanently embedded in source code.
+- **NFR-31:** The system shall support testing of individual modules without requiring the entire application to be executed for every test.
 
 ### 3.9.6 Scalability
-
-**NFR-32:** The system design shall support the addition of further students, courses, and academic periods without requiring a complete redesign.
-
-**NFR-33:** The database design shall support the three departments through shared academic entities and department-specific relationships.
-
-**NFR-34:** The architecture shall allow additional analytical functions to be introduced in future versions.
-
-**NFR-35:** The system shall allow individual modules to be optimized or separated if future usage justifies it.
+- **NFR-32:** The system design shall support the addition of further students, courses, and academic periods without requiring a complete redesign.
+- **NFR-33:** The database design shall support the three departments through shared academic entities and department-specific relationships.
+- **NFR-34:** The architecture shall allow additional analytical functions to be introduced in future versions.
+- **NFR-35:** The system shall allow individual modules to be optimized or separated if future usage justifies it.
 
 ### 3.9.7 Accuracy and Explainability
-
-**NFR-36:** Academic progress calculations shall use verified curriculum and grading rules.
-
-**NFR-37:** Prediction results shall be evaluated using appropriate machine-learning evaluation measures.
-
-**NFR-38:** The system shall clearly identify prediction results as estimates rather than official academic outcomes.
-
-**NFR-39:** Academic recommendations shall be based on verified rules and available student information.
-
-**NFR-40:** The system shall identify when required data are missing or insufficient to produce a reliable result.
-
-**NFR-41:** The system shall record the model version used for each stored prediction.
+- **NFR-36:** Academic progress calculations shall use verified curriculum and grading rules.
+- **NFR-37:** Prediction results shall be evaluated using appropriate machine-learning evaluation measures.
+- **NFR-38:** The system shall clearly identify prediction results as estimates rather than official academic outcomes.
+- **NFR-39:** Academic recommendations shall be based on verified rules and available student information.
+- **NFR-40:** The system shall identify when required data are missing or insufficient to produce a reliable result.
+- **NFR-41:** The system shall record the model version used for each stored prediction.
 
 ### 3.9.8 Compatibility and Portability
-
-**NFR-42:** The web application shall support commonly used modern browsers.
-
-**NFR-43:** The system shall be designed so that it can be deployed in an approved university or hosting environment.
-
-**NFR-44:** The application shall use documented configuration settings to separate development, testing, and production environments.
+- **NFR-42:** The web application shall support commonly used modern browsers.
+- **NFR-43:** The system shall be designed so that it can be deployed in an approved university or hosting environment.
+- **NFR-44:** The application shall use documented configuration settings to separate development, testing, and production environments.
 
 ### 3.9.9 Privacy and Ethical Use
-
-**NFR-45:** The system shall collect and process only academic and personal information required for approved functions.
-
-**NFR-46:** Student information shall be accessible only to authorized users.
-
-**NFR-47:** Reports shall avoid exposing identifiable student information when aggregated information is sufficient.
-
-**NFR-48:** Model-generated recommendations shall not be used as the sole basis for high-impact academic decisions.
-
-**NFR-49:** The system shall provide a way for uncertain or exceptional cases to be reviewed by an authorized academic advisor.
-
-**NFR-50:** The project shall follow relevant institutional approval, privacy, and research-ethics requirements when using real academic records.
+- **NFR-45:** The system shall collect and process only academic and personal information required for approved functions.
+- **NFR-46:** Student information shall be accessible only to authorized users.
+- **NFR-47:** Reports shall avoid exposing identifiable student information when aggregated information is sufficient.
+- **NFR-48:** Model-generated recommendations shall not be used as the sole basis for high-impact academic decisions.
+- **NFR-49:** The system shall provide a way for uncertain or exceptional cases to be reviewed by an authorized academic advisor.
+- **NFR-50:** The project shall follow relevant institutional approval, privacy, and research-ethics requirements when using real academic records.
 
 ## 3.10 System Models
 
