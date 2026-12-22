@@ -4,6 +4,10 @@ import AppShell from './layouts/AppShell.jsx'
 import LandingPage from './pages/landing/LandingPage.jsx'
 import LoginPage from './pages/auth/LoginPage.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
+import ProfilePage from './pages/student/ProfilePage.jsx'
+import RecordsPage from './pages/student/RecordsPage.jsx'
+import CoursesPage from './pages/student/CoursesPage.jsx'
+import ProgressPage from './pages/student/ProgressPage.jsx'
 import UserAccountsPage from './pages/admin/UserAccountsPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -13,6 +17,10 @@ import { WORKSPACES } from './config/navigation.js'
 // To add a page: build it in src/pages, then add its path here.
 const PAGES = {
   '/student/dashboard': <StudentDashboard />,
+  '/student/profile': <ProfilePage />,
+  '/student/records': <RecordsPage />,
+  '/student/courses': <CoursesPage />,
+  '/student/progress': <ProgressPage />,
   '/admin/accounts': <UserAccountsPage />,
 }
 

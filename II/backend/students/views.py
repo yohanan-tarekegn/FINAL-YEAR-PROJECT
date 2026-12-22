@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 from academic.models import Student
 from accounts.models import Role
 from accounts.permissions import role_required
-from . import dashboard
+from . import dashboard, records
 
 
 class DashboardView(APIView):
@@ -16,3 +16,32 @@ class DashboardView(APIView):
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         return Response(dashboard.build(student))
+
+
+class StudentOnlyView(APIView):
+    """Base for the records pages: each returns only the logged-in student's own data."""
+    permission_classes = [role_required(Role.STUDENT)]
+    build = None
+
+    def get(self, request):
+        student = (Student.objects.select_related('user', 'programme__department', 'curriculum_version')
+                   .filter(user=request.user).first())
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        return Response(type(self).build(student))
+
+
+class ProfileView(StudentOnlyView):
+    build = staticmethod(records.profile)
+
+
+class RecordsView(StudentOnlyView):
+    build = staticmethod(records.records)
+
+
+class CoursesView(StudentOnlyView):
+    build = staticmethod(records.courses)
+
+
+class ProgressView(StudentOnlyView):
+    build = staticmethod(records.progress)

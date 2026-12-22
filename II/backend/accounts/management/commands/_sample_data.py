@@ -4,8 +4,9 @@ from decimal import Decimal as D
 
 from django.utils import timezone
 
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, Course, CourseOffering, CurriculumCourse,
-                             CurriculumVersion, Registration, SemesterSummary, Student)
+from academic.models import (AcademicPeriod, Assessment, AssessmentResult, Course, CourseOffering, CourseResult,
+                             CurriculumCourse, CurriculumVersion, Prerequisite, Registration, SemesterSummary, Student)
+from accounts.models import SystemConfiguration
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import ModelVersion, PredictionModel, PredictionResult, PredictionRun
 
@@ -64,11 +65,7 @@ def seed_cs_student(student):
                                           weight=weight, due_date=today + timedelta(days=days))
             if score is not None:
                 AssessmentResult.objects.create(assessment=a, registration=reg, score=score, recorded_at=now)
-    filler = [10] * 11 + [15]
-    for i, credits in enumerate(filler, 1):
-        course = Course.objects.create(course_code=f'SAMPLE-C{i:02d}', course_title=f'Sample core course {i}',
-                                       credit_hours=credits, status='active')
-        CurriculumCourse.objects.create(curriculum_version=version, course=course, requirement_type='core')
+    seed_history(student, version, periods, now)
     student.curriculum_version = version
     student.save(update_fields=['curriculum_version'])
 
@@ -100,6 +97,53 @@ def seed_cs_student(student):
     ]:
         StudyPlanItem.objects.create(study_plan=plan, title=title, offering=offerings[course][0],
                                      estimated_minutes=minutes, completion_status=status)
+
+
+# Credits of the three courses taken in each closed period. They add up to the semester credits above.
+HISTORY_CREDITS = [[6, 6, 6], [6, 6, 6], [6, 6, 6], [6, 6, 6], [6, 6, 5], [6, 6, 5]]
+OUTSTANDING_CREDITS = [10, 9]  # curriculum courses not taken yet: 106 + 17 + 19 = 142
+
+
+def seed_history(student, version, periods, now):
+    """Past courses with official final results, one failed attempt that is repeated, and sample prerequisites."""
+    def take(course, period, attempt, letter, points, score):
+        offering = CourseOffering.objects.create(course=course, academic_period=period, section='A')
+        reg = Registration.objects.create(student=student, offering=offering, registration_status='completed',
+                                          attempt_number=attempt, registered_at=now)
+        CourseResult.objects.create(registration=reg, total_score=score, letter_grade=letter, grade_points=D(points),
+                                    result_status=CourseResult.FINAL, finalized_at=now)
+
+    # A course failed in 2024/25 Semester I (an extra, not counted in that semester's credits), then taken again
+    # and passed in 2025/26 Semester I. Both attempts stay in the history.
+    repeated = Course.objects.create(course_code='SAMPLE-HR', course_title='Sample course (repeated)',
+                                     credit_hours=6, status='active')
+    CurriculumCourse.objects.create(curriculum_version=version, course=repeated, requirement_type='core',
+                                    recommended_year=2, recommended_semester=1)
+    take(repeated, periods[('2024/25', 'Semester I')], 1, 'F', '0.00', 38)
+    for p_index, ((y, sem, *_), credits) in enumerate(zip(PERIODS[:6], HISTORY_CREDITS)):
+        for k, credit in enumerate(credits):
+            if p_index == 4 and k == 0:
+                take(repeated, periods[(y, sem)], 2, 'B', '3.00', 71)
+                continue
+            course = Course.objects.create(course_code=f'SAMPLE-H{p_index + 1}{k + 1}', status='active',
+                                           course_title=f'Sample course {p_index + 1}.{k + 1}', credit_hours=credit)
+            CurriculumCourse.objects.create(curriculum_version=version, course=course, requirement_type='core',
+                                            recommended_year=p_index // 2 + 1, recommended_semester=p_index % 2 + 1)
+            take(course, periods[(y, sem)], 1, 'B', '3.00', 74)
+    for i, credit in enumerate(OUTSTANDING_CREDITS, 1):
+        course = Course.objects.create(course_code=f'SAMPLE-O{i}', course_title=f'Sample core course {i}',
+                                       credit_hours=credit, status='active')
+        CurriculumCourse.objects.create(curriculum_version=version, course=course, requirement_type='core',
+                                        recommended_year=4, recommended_semester=2)
+    compiler = Course.objects.get(course_code='SAMPLE-401')
+    ml = Course.objects.get(course_code='SAMPLE-404')
+    Prerequisite.objects.create(course=compiler, prerequisite_course=Course.objects.get(course_code='SAMPLE-H21'),
+                                prerequisite_type='required', is_verified=True)
+    Prerequisite.objects.create(course=ml, prerequisite_course=Course.objects.get(course_code='SAMPLE-H11'),
+                                prerequisite_type='required', is_verified=False)  # shown to nobody until verified
+    # Sample value for local development only. The real rule must come from the approved grading scale.
+    SystemConfiguration.objects.get_or_create(configuration_key=SystemConfiguration.PASS_GRADE_POINTS,
+                                              defaults={'configuration_value': '1.00'})
 
 
 def seed_basic_student(student):
