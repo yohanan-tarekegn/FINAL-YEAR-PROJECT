@@ -65,6 +65,11 @@ class Command(BaseCommand):
         for username, seed in [('selam.b', seed_cs_student), ('yonas.g', seed_basic_student)]:
             seed(Student.objects.get(user__username=username))
 
+        # The sample lecturer teaches this semester's sample courses (so the lecturer workspace has data).
+        from academic.models import CourseOffering, Staff
+        CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
+            instructor_staff=Staff.objects.get(user__username='mulu.t'))
+
         self.stdout.write(f'{created} new, {len(ACCOUNTS) - created} existing test accounts.')
         self.stdout.write('Usernames: ' + ', '.join(a[0] for a in ACCOUNTS))
         if generated and created:

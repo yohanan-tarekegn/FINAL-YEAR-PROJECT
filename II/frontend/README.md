@@ -78,3 +78,12 @@ All need the Django backend (`VITE_USE_MOCK=false`); there is no preview data fo
 
 - `GET /api/v1/admin/imports/` - supported file kinds and their columns (`registrations`, `results`, `summaries`)
 - `POST /api/v1/admin/imports/` `{kind, file_name, content, commit}` - CSV text. `commit: false` only checks the file. Returns `{total, accepted, rejected[{line, reason, student_number}], rejected_count, saved}`. Administrator only.
+
+## Lecturer workspace (phase 7)
+
+Lecturer role only; each lecturer sees only offerings assigned to them (others answer 404). Needs the Django backend.
+
+- `GET /api/v1/lecturer/dashboard/`, `GET /api/v1/lecturer/courses/`, `GET /api/v1/lecturer/courses/<offering_id>/` (class list + assessments)
+- `POST /api/v1/lecturer/courses/<offering_id>/assessments/`, `PATCH|DELETE /api/v1/lecturer/assessments/<id>/`
+- `GET|PUT /api/v1/lecturer/assessments/<id>/scores/` (`{scores: [{registration_id, score}]}`; all-or-nothing)
+- `GET /api/v1/lecturer/results/` - read-only final results of own courses

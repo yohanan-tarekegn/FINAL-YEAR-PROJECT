@@ -60,3 +60,4 @@ Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRE
 - Record important actions (login, role changes, record changes) in the audit log.
 - Follow the frontend README: the `/api/v1/...` paths there are proposals; if they change, update `II/frontend/src/services` and the README together.
 - Academic rules the documentation does not give (for example the pass mark) are never inferred. They live in `SystemConfiguration` (`minimum_pass_grade_points`) and the UI says "not configured" until set. Only the dev seed sets a labelled sample value.
+- **Scope for now: the core website only.** There is no training data yet, so no machine-learning model is built or trained. Prediction and AI advising stay as empty states ("no approved model yet"); only the rule-based parts (progress, workload, advising records, study planning, selection guidance rules) are built. The prediction tables exist, but nothing writes to them except the labelled dev sample.
