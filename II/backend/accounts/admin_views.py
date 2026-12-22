@@ -14,6 +14,16 @@ from .permissions import role_required
 ACTION_LABELS = {a: label_for(a) for a in ACCOUNT_ACTIONS}
 
 
+def last_import():
+    # There is no import table in the data dictionary, so the latest import comes from the audit log.
+    entry = AuditLog.objects.filter(action='data_import').order_by('-occurred_at').first()
+    if entry is None:
+        return None
+    c = entry.context_summary or {}
+    return {'file_name': c.get('file_name'), 'imported_at': entry.occurred_at,
+            'accepted': c.get('accepted', 0), 'rejected': c.get('rejected', 0)}
+
+
 def account_payload(user, last_login=None):
     """Tolerates an account whose student/staff profile is missing (shown without department)."""
     department = programme_code = None
@@ -61,7 +71,7 @@ class AccountListView(AdminOnly):
                  for r in recent]
         return Response({
             'accounts': accounts, 'audit': audit,
-            'last_import': None,  # data import is a later phase
+            'last_import': last_import(),
             'departments': [{'code': d.department_code, 'name': d.department_name}
                             for d in Department.objects.order_by('department_code')],
             'curriculum_versions': [{'id': str(v.pk), 'name': v.version_name, 'programme_code': v.programme.programme_code}

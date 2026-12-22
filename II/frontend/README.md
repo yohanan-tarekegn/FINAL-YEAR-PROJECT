@@ -73,3 +73,8 @@ All need the Django backend (`VITE_USE_MOCK=false`); there is no preview data fo
 - `GET /api/v1/admin/configuration/`, `PATCH /api/v1/admin/configuration/<key>/` (`{value}`, `null` clears)
 - `GET /api/v1/admin/audit/?action=&actor=&date_from=&date_to=&page=` - read-only
 - `/api/v1/admin/structure/{departments,programmes,courses,periods,curricula,curriculum-courses,prerequisites,offerings}/` - list, create, `PATCH <id>/`, `DELETE <id>/`; `GET structure/instructors/`
+
+## Data import (phase 6)
+
+- `GET /api/v1/admin/imports/` - supported file kinds and their columns (`registrations`, `results`, `summaries`)
+- `POST /api/v1/admin/imports/` `{kind, file_name, content, commit}` - CSV text. `commit: false` only checks the file. Returns `{total, accepted, rejected[{line, reason, student_number}], rejected_count, saved}`. Administrator only.

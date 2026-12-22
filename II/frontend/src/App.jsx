@@ -12,6 +12,7 @@ import UserAccountsPage from './pages/admin/UserAccountsPage.jsx'
 import RolesPage from './pages/admin/RolesPage.jsx'
 import StructurePage from './pages/admin/StructurePage.jsx'
 import ConfigurationPage from './pages/admin/ConfigurationPage.jsx'
+import ImportPage from './pages/admin/ImportPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -29,6 +30,7 @@ const PAGES = {
   '/admin/roles': <RolesPage />,
   '/admin/structure': <StructurePage />,
   '/admin/configuration': <ConfigurationPage />,
+  '/admin/import': <ImportPage />,
   '/admin/audit': <AuditPage />,
 }
 
