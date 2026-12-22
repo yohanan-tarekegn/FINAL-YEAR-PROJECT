@@ -32,3 +32,8 @@
 .tabs button[aria-selected="true"] { background: var(--indigo); border-color: var(--indigo); color: #fff; }
 .date-filter { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
 .panel-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line, #ddd); border-radius: 8px; }
+.stat__value { font-size: 1.5rem; font-weight: 700; }
+.stat__label { color: var(--ink-soft, #555); }

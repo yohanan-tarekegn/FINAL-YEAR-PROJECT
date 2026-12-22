@@ -13,6 +13,7 @@ from academic.models import SemesterSummary, Staff, Student
 from accounts.models import AuditLog, Role
 from accounts.notifications import notify
 from accounts.permissions import role_required
+from predictions import summary as prediction_summary
 from students import records, workload
 from .models import AdvisingRecommendation, AdvisingSession, AdvisorAssignment
 
@@ -102,6 +103,14 @@ class WorkloadView(AdvisorView):
             return Response(workload.build(s, request.query_params.get('period')))
         except (ValueError, DjangoValidationError):
             return Response({'detail': 'Choose a listed period.'}, status=400)
+
+
+class PredictionsView(AdvisorView):
+    """Stored, approved estimates for one advisee, kept apart from the official records."""
+
+    def get(self, request, student_id):
+        s = self.advisee(request, student_id)
+        return Response(prediction_summary.build(Student.objects.select_related('programme__department').get(pk=s.pk)))
 
 
 def session_payload(s):

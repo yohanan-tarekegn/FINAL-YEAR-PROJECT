@@ -107,3 +107,33 @@ CS students only (the departments set in System Configuration); others get `{eli
 - `GET /api/v1/students/me/study-plan/` - tasks, weekly availability, registered courses, suggested schedule, problems, overloaded periods, suggested tasks
 - `POST /api/v1/students/me/study-plan/items/`, `PUT /api/v1/students/me/study-plan/availability/` (`{slots: [{day_of_week 1-7, start_time, end_time}]}`)
 - `PATCH /api/v1/study-plan-items/:id/` - status (Figure 4.4 lifecycle) and/or `title, description, offering, due_date, estimated_minutes, planned_start, planned_end`; completed and cancelled tasks are final
+
+## Predictions (phase 11, display only)
+
+No model is built or trained. These endpoints only read stored results of completed runs of *approved* model versions; with none, `model_available` is false and the page says there is no approved model yet. No endpoint writes a prediction.
+
+- `GET /api/v1/students/me/predictions/`, advisor `GET /api/v1/advisor/advisees/<id>/predictions/` (assigned advisees only)
+
+## Selection guidance (phase 12)
+
+Rule-based only. The data dictionary stores eligibility criteria as policy text, so the system does not decide eligibility. It refuses to evaluate (blocked, with reasons) unless the policy version is verified, has a source reference and is in effect, the cycle stage is open, a catalogue exists and the student has saved preferences. When it can evaluate, it records an advisory comparison with the policy version and the student's official results, and the outcome is "needs review". Official decisions are entered only by placement personnel and are shown apart from the advice.
+
+Student (own data only; Stage Two needs a recorded Pre-Engineering selection, else 403):
+- `GET /api/v1/students/me/selection/`, `PUT .../selection/preferences/` (`{stage, preferences:[{id, interest_notes}]}`, list order is the rank), `POST .../selection/evaluate/` (`{stage}`)
+
+Placement personnel only (administrators have no route to these):
+- `/api/v1/placement/{cycles,fields,engineering-options,policies,policy-versions,selections,decisions}/` (list, create, PATCH, DELETE where allowed), read-only `evaluations/` and `evaluations/<id>/`, `student-choices/`
+
+## Reports and department head workspace (phase 13)
+
+Reports are computed live from official records (no new tables) and contain counts and averages only. No individual student is named, because the documentation allows identifiable data only where institutionally authorized and that rule is not defined. Pass counts and "above the credit limit" counts appear only when the pass mark / credit limit is configured. Estimates are never mixed in. The department comes from the head's own staff record, not the request; another department's programme answers 404. Add `?export=csv` for a CSV (audited as `report_exported`; cells that start like formulas are neutralised).
+
+- Head: `GET /api/v1/department/{dashboard,programmes,filters}/`, `GET /api/v1/department/reports/<registrations|programmes|workload|monitoring|prediction-evaluation>/?period=&programme=&course=`
+- Placement: `GET /api/v1/placement/reports/<cycles|fields>/?cycle=`
+- Not built: student, lecturer and advisor reports beyond the pages they already have, and administrator reports (no menu item in the documentation).
+
+## Password reset and deployment (phase 14)
+
+- `POST /api/v1/auth/password-reset/` `{email}` always answers 200 with the same text (429 after 5 requests an hour per address). `POST /api/v1/auth/password-reset/confirm/` `{uid, token, password}` (single use, 1 hour). Pages `/forgot-password` and `/reset-password`.
+- Administrator: `POST /api/v1/admin/accounts/<id>/send-reset/` mails the account holder a link; the administrator never sees a password.
+- Deployment steps, environment variables and the security checklist: `II/DEPLOYMENT.md`, `render.yaml`, `II/frontend/vercel.json`.

@@ -12,3 +12,6 @@ CSRF_COOKIE_SECURE = True
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # Render terminates HTTPS
 SECURE_HSTS_SECONDS = 31536000
+if not EMAIL_HOST:  # noqa: F405
+    raise ImproperlyConfigured('EMAIL_HOST must be set so password-reset emails can be sent.')
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True

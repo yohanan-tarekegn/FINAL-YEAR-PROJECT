@@ -72,6 +72,25 @@ class Command(BaseCommand):
         CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
             instructor_staff=Staff.objects.get(user__username='mulu.t'))
 
+        # A fictional placement cycle. The Stage One policy is marked verified so the flow can be tried; Stage Two is left unverified.
+        from placement.models import (AcademicField, EligibilityPolicy, EngineeringProgrammeOption, PlacementCycle, PolicyVersion,
+                                      StudentFieldSelection)
+        if not PlacementCycle.objects.exists():
+            cycle = PlacementCycle.objects.create(cycle_name='Sample selection cycle', academic_year='2026/27', status='open')
+            fields = [AcademicField.objects.create(placement_cycle=cycle, field_code=c, field_name=n, description=d, is_pre_engineering=pe)
+                      for c, n, d, pe in [('SAMPLE-F1', 'Sample Field: Computing', 'Sample requirement text for a computing field.', False),
+                                          ('SAMPLE-F2', 'Sample Field: Natural Sciences', 'Sample requirement text.', False),
+                                          ('SAMPLE-PE', 'Sample Field: Pre-Engineering', 'Sample requirement text for Pre-Engineering.', True)]]
+            for c, n in [('SAMPLE-E1', 'Sample Engineering Programme A'), ('SAMPLE-E2', 'Sample Engineering Programme B')]:
+                EngineeringProgrammeOption.objects.create(placement_cycle=cycle, programme_code=c, programme_name=n, description='Sample requirement text.')
+            for stage, verified in [(EligibilityPolicy.ONE, True), (EligibilityPolicy.TWO, False)]:
+                policy = EligibilityPolicy.objects.create(policy_name=f'Sample {stage.replace("_", " ")} policy (fictional)', stage=stage,
+                                                          description='Fictional sample policy text. Replace with the approved policy.')
+                PolicyVersion.objects.create(eligibility_policy=policy, placement_cycle=cycle, version_number=1, effective_from=date(2026, 1, 1),
+                                             verification_status='verified' if verified else 'unverified', policy_document_reference='SAMPLE-DOC-1')
+            StudentFieldSelection.objects.create(student=Student.objects.get(user__username='yonas.g'), placement_cycle=cycle, field=fields[2],
+                                                 source_reference='SAMPLE', recorded_at=timezone.now())
+
         # A fictional weekly timetable for the sample CS student's courses, with one deliberate overlap and one exam clash.
         from datetime import datetime, time, timedelta as td
         from academic.models import TimetableEvent

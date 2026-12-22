@@ -13,6 +13,7 @@ urlpatterns = [
     path('me/study-plan/', StudyPlanView.as_view()),
     path('me/study-plan/items/', ItemCreateView.as_view()),
     path('me/study-plan/availability/', AvailabilityView.as_view()),
+    path('me/predictions/', views.PredictionsView.as_view()),
     path('me/workload/', views.WorkloadView.as_view()),
     path('me/advising/', AdvisingView.as_view()),
     path('me/advising/guidance/', GuidanceView.as_view()),

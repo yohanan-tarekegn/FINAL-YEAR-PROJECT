@@ -23,7 +23,7 @@ II/frontend/               React + Vite app (see II/frontend/README.md)
   src/mocks/               sample data shaped like the data dictionary
 II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth, admin accounts, audit),
                            academic/ (structure and records), planning/ (study plans), predictions/ (stored estimates),
-                           students/ (student dashboard)
+                           students/ (student dashboard), lecturer/, advising/, placement/ (selection guidance, rule-based), reports/ (aggregated reports, no tables)
 CLAUDE.md
 ```
 
@@ -44,7 +44,8 @@ Backend (run in `II/backend/`; Python 3.13, `python -m venv .venv && .venv/bin/p
 ```
 python manage.py migrate
 python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
-python manage.py runserver                                  # http://localhost:8000
+python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
+python manage.py create_first_admin --username U --email E --full-name N   # production bootstrap; see II/DEPLOYMENT.md
 python manage.py test                                       # uses config.settings.test automatically
 ```
 

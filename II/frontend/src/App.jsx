@@ -3,6 +3,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AppShell from './layouts/AppShell.jsx'
 import LandingPage from './pages/landing/LandingPage.jsx'
 import LoginPage from './pages/auth/LoginPage.jsx'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
 import ProfilePage from './pages/student/ProfilePage.jsx'
 import RecordsPage from './pages/student/RecordsPage.jsx'
@@ -28,6 +30,12 @@ import WorkloadPage from './pages/student/WorkloadPage.jsx'
 import AdvisorWorkloadPage from './pages/advisor/AdvisorWorkloadPage.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
 import StudyPlanPage from './pages/student/StudyPlanPage.jsx'
+import PredictionsPage from './pages/student/PredictionsPage.jsx'
+import AdvisorPredictionsPage from './pages/advisor/AdvisorPredictionsPage.jsx'
+import { CyclesPage, DecisionsPage, EngineeringPage, EvaluationsPage, FieldsPage, PoliciesPage } from './pages/placement/PlacementPages.jsx'
+import { DepartmentDashboard, DepartmentMonitoring, DepartmentProgrammes, DepartmentReports } from './pages/department/DepartmentPages.jsx'
+import PlacementReportsPage from './pages/placement/PlacementReports.jsx'
+import SelectionPage from './pages/student/SelectionPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -63,6 +71,20 @@ const PAGES = {
   '/lecturer/notifications': <NotificationsPage />,
   '/advisor/notifications': <NotificationsPage />,
   '/student/study-plan': <StudyPlanPage />,
+  '/student/predictions': <PredictionsPage />,
+  '/advisor/predictions': <AdvisorPredictionsPage />,
+  '/student/selection': <SelectionPage />,
+  '/placement/cycles': <CyclesPage />,
+  '/placement/fields': <FieldsPage />,
+  '/placement/engineering': <EngineeringPage />,
+  '/placement/policies': <PoliciesPage />,
+  '/placement/evaluations': <EvaluationsPage />,
+  '/placement/decisions': <DecisionsPage />,
+  '/department/dashboard': <DepartmentDashboard />,
+  '/department/reports': <DepartmentReports />,
+  '/department/programmes': <DepartmentProgrammes />,
+  '/department/monitoring': <DepartmentMonitoring />,
+  '/placement/reports': <PlacementReportsPage />,
   '/admin/audit': <AuditPage />,
 }
 
@@ -71,6 +93,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {WORKSPACES.map((ws) => (
         <Route key={ws.role} element={<ProtectedRoute role={ws.role} />}>

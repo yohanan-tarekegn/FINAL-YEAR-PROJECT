@@ -1,0 +1,35 @@
+# Deployment: Supabase, Render, Vercel
+
+Nothing here is secret. Values in `<angle brackets>` are entered in each host's dashboard, never committed.
+
+## 1. Database (Supabase PostgreSQL)
+1. Create a project and copy the connection string (Settings, Database). Use the pooled or direct string and keep `?sslmode=require` so the connection uses TLS.
+2. Keep it only as the `DATABASE_URL` environment variable on Render.
+
+## 2. API (Render)
+1. New, Blueprint, pick this repository. `render.yaml` at the repository root creates the service (root `II/backend`).
+2. Fill the variables marked `sync: false`: `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS` (the Render host name), `DJANGO_CSRF_TRUSTED_ORIGINS` and `FRONTEND_URL` (your Vercel origin, `https://...`), and the email settings below. `DJANGO_SECRET_KEY` is generated for you.
+3. Every deploy runs `migrate` and `createcachetable`. The cache table keeps login and password-reset rate limits shared by all workers and across restarts.
+4. Create the first administrator once, in the Render shell. It asks for the password at a hidden prompt and refuses to run if an administrator already exists:
+   `python manage.py create_first_admin --username <name> --email <address> --full-name "<full name>"`
+   Do not run `seed_test_accounts` there: it refuses unless `DEBUG` is on, and it only makes fictional accounts.
+5. Email: password-reset links are sent with SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`). Production refuses to start without `EMAIL_HOST`. Use an address your university controls.
+
+## 3. Website (Vercel)
+1. Import the repository, root directory `II/frontend`, framework Vite. Set `VITE_USE_MOCK=false`.
+2. Edit `II/frontend/vercel.json`: replace `YOUR-API-HOST.onrender.com` with the Render host. The `/api` rewrite makes the browser talk to one origin, so the Lax session cookie and the CSRF cookie work without cross-site cookie settings.
+
+## 4. After deploying
+- Open `/login`, sign in as the administrator, create the real accounts, and set the system settings (pass mark, workload limits, advanced departments) from the Configuration page. Academic rules are never guessed: they show "not configured" until set.
+- Placement personnel add the cycle, catalogue and policy versions, and mark a version verified only with a controlled source reference.
+- Test a password reset end to end with a real mailbox.
+
+## Security checklist (reviewed in phase 14)
+- `python manage.py check --deploy` with production settings reports only the optional HSTS-preload notice.
+- Session and CSRF cookies are Secure and HttpOnly (CSRF cookie readable by the page by design); sessions end after 12 hours (`SESSION_COOKIE_AGE_SECONDS`).
+- HTTPS redirect and HSTS are on; the app sends `X-Frame-Options: DENY`, `nosniff` and a same-origin referrer policy.
+- Every API route rejects anonymous callers (an automated test walks all routes). Role and department checks are enforced in the backend per request.
+- Logins are rate-limited per username (5 failures in 15 minutes); password-reset requests per email (5 an hour). Both are stored in the database cache.
+- Password reset uses Django's time-limited, single-use tokens (1 hour). Requests always answer the same, so addresses cannot be discovered. An administrator can also send a reset link; they never see or set a password.
+- Passwords are salted hashes. Audit entries hold no passwords or tokens. No secrets are in the repository.
+- Known limits: the free Render plan sleeps when idle; there is no antivirus scan on CSV imports (they are parsed as text only); backups are Supabase's.

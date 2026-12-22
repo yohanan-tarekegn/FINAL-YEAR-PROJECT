@@ -110,3 +110,19 @@ class AccountDetailView(AdminOnly):
         user = services.update_account(request.user, user, data)
         return Response(account_payload(User.objects.select_related(
             'student_profile__programme__department', 'staff_profile__department').get(pk=user.pk)))
+
+
+class SendResetView(AdminOnly):
+    """Administrator-initiated reset (FR-08): sends the account holder a time-limited link. The administrator never sees or sets a password."""
+
+    def post(self, request, user_id):
+        from .password_reset import send_reset_email
+        user = get_object_or_404(User, pk=user_id)
+        if not user.is_active or user.role_name is None:
+            return Response({'detail': 'Only an active account with a role can be sent a reset link.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            send_reset_email(user)
+        except Exception:
+            return Response({'detail': 'The email could not be sent. Check the email settings.'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        AuditLog.record('password_reset_sent_by_admin', actor=request.user, resource_type='User', resource_id=user.user_id)
+        return Response({'detail': 'A reset link was sent to the account holder.'})
