@@ -18,8 +18,8 @@ class SeedTests(TestCase):
     def test_creates_one_account_per_role_and_can_log_in(self):
         self.run_seed('--password', 'seed-test-Passw0rd')
         roles = {u.username: u.role_name for u in User.objects.all()}
-        self.assertEqual(sorted(roles.values()), sorted(['student', 'lecturer', 'advisor', 'head', 'admin', 'placement']))
-        self.assertEqual(Student.objects.count(), 1)
+        self.assertEqual(sorted(roles.values()), sorted(['student', 'student', 'lecturer', 'advisor', 'head', 'admin', 'placement']))
+        self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Staff.objects.count(), 5)
         client = Client()
         for username, role in roles.items():
@@ -30,8 +30,8 @@ class SeedTests(TestCase):
     def test_idempotent(self):
         self.run_seed('--password', 'seed-test-Passw0rd')
         self.run_seed('--password', 'seed-test-Passw0rd')
-        self.assertEqual(User.objects.count(), 6)
-        self.assertEqual(Student.objects.count(), 1)
+        self.assertEqual(User.objects.count(), 7)
+        self.assertEqual(Student.objects.count(), 2)
 
     def test_generated_password_printed_once(self):
         self.assertIn('Generated password', self.run_seed())

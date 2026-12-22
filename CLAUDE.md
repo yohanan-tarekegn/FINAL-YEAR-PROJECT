@@ -21,7 +21,9 @@ I/                         documentation (Final_Project_Documentation_v5.md is t
 II/frontend/               React + Vite app (see II/frontend/README.md)
   src/services/            the only files that call the API
   src/mocks/               sample data shaped like the data dictionary
-II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth API, audit), academic/ (department, programme, student, staff)
+II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth, admin accounts, audit),
+                           academic/ (structure and records), planning/ (study plans), predictions/ (stored estimates),
+                           students/ (student dashboard)
 CLAUDE.md
 ```
 

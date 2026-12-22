@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, MessagesSquare, TriangleAlert } from 'lucide-react'
 import GpaChart from '../../components/GpaChart.jsx'
-import { LoadError, Loading, Meter, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Button, LoadError, Loading, Meter, PageHead, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate, formatDay } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getStudentDashboard, setStudyTaskStatus } from '../../services/student.js'
@@ -18,12 +18,12 @@ export default function StudentDashboard() {
 
   return (
     <>
-      <PageHead title="Dashboard" note={`${period.semester}, ${period.academic_year}`} />
+      <PageHead title="Dashboard" note={period ? `${period.semester}, ${period.academic_year}` : 'No academic period is open right now.'} />
 
       <dl className="facts">
         <div><dt>Programme</dt><dd>{student.programme_name}</dd></div>
         <div><dt>Department</dt><dd>{student.department_name}</dd></div>
-        <div><dt>Year</dt><dd>{student.year}</dd></div>
+        <div><dt>Year</dt><dd>{student.year ?? 'Not available'}</dd></div>
         <div><dt>Student number</dt><dd>{student.student_number}</dd></div>
         <div><dt>Standing</dt><dd>{student.academic_status}</dd></div>
       </dl>
@@ -31,13 +31,13 @@ export default function StudentDashboard() {
       <div className="dash">
         <div className="dash__col">
           <Performance data={data} />
-          <Courses registrations={data.registrations} />
+          <Courses registrations={data.registrations} showWarnings={data.features.prediction} />
           <Deadlines deadlines={data.deadlines} credits={data.progress.registered_credits} />
         </div>
         <div className="dash__col">
           <Attention alerts={data.alerts} />
           <Progress progress={data.progress} />
-          <StudyPlan initial={data.study_plan} />
+          {data.features.study_plan && <StudyPlan initial={data.study_plan} />}
         </div>
       </div>
     </>
@@ -50,7 +50,7 @@ function Performance({ data }) {
     <Panel title="Performance" action={<Link to="/student/records">All records</Link>}>
       <div className="perf">
         <div className="perf__numbers">
-          <div className="figure"><span>Cumulative GPA</span><strong>{data.cumulative_gpa.toFixed(2)}</strong><small>Official, after {data.semester_summaries.length} semesters</small></div>
+          <div className="figure"><span>Cumulative GPA</span><strong>{data.cumulative_gpa === null ? 'None yet' : data.cumulative_gpa.toFixed(2)}</strong><small>{data.cumulative_gpa === null ? 'No official results recorded.' : `Official, after ${data.semester_summaries.length} semesters`}</small></div>
           {estimate && (
             <div className="figure figure--estimate"><span>This semester, estimated</span><strong>about {estimate.predicted_value.toFixed(1)}</strong><small>{estimate.explanation_summary} Made {formatDate(estimate.prediction_time)}, model {estimate.version_label}.</small></div>
           )}
@@ -76,28 +76,36 @@ function Attention({ alerts }) {
   )
 }
 
-function Courses({ registrations }) {
+function Courses({ registrations, showWarnings }) {
   return (
     <Panel title="Registered courses" action={<Link to="/student/courses">Course details</Link>}>
-      <table className="table table--stack">
-          <thead><tr><th>Course</th><th className="num">Credits</th><th className="num">Marks so far</th><th>Early warning</th></tr></thead>
+      {registrations.length === 0 ? <p className="muted">No registered courses this semester.</p> : <table className="table table--stack">
+          <thead><tr><th>Course</th><th className="num">Credits</th><th className="num">Marks so far</th>{showWarnings && <th>Early warning</th>}</tr></thead>
           <tbody>
             {registrations.map((r) => (
               <tr key={r.registration_id}>
                 <td data-label="Course"><div><strong>{r.course_title}</strong><span className="sub">{r.course_code}</span></div></td>
                 <td className="num" data-label="Credits">{r.credit_hours}</td>
                 <td className="num" data-label="Marks so far">{r.score === null ? <span className="muted">None yet</span> : `${r.score} of ${r.assessed}`}</td>
-                <td data-label="Early warning">{r.is_early_warning ? <Tag tone="estimate">Review suggested</Tag> : <span className="muted">{r.score === null ? 'Not enough data' : 'No flag'}</span>}</td>
+                {showWarnings && <td data-label="Early warning">{r.is_early_warning ? <Tag tone="estimate">Review suggested</Tag> : <span className="muted">{r.score === null ? 'Not enough data' : 'No flag'}</span>}</td>}
               </tr>
             ))}
           </tbody>
-      </table>
+      </table>}
     </Panel>
   )
 }
 
 function Progress({ progress: p }) {
-  const left = p.required_credits - p.completed_credits - p.registered_credits
+  if (p.required_credits === null) {
+    return (
+      <Panel title="Degree progress" action={<Link to="/student/progress">Requirements</Link>}>
+        <p className="big"><strong>{p.completed_credits}</strong> credits completed</p>
+        <p className="muted">Programme requirements are not verified yet, so the remaining credits cannot be shown.</p>
+      </Panel>
+    )
+  }
+  const left = Math.max(0, p.required_credits - p.completed_credits - p.registered_credits)
   return (
     <Panel title="Degree progress" action={<Link to="/student/progress">Requirements</Link>}>
       <p className="big"><strong>{p.completed_credits}</strong> of {p.required_credits} credits completed</p>
@@ -110,35 +118,46 @@ function Progress({ progress: p }) {
 function Deadlines({ deadlines, credits }) {
   return (
     <Panel title="Coming up" note={`${credits} credits this semester`} action={<Link to="/student/workload">Workload</Link>}>
-      <ul className="deadlines">
+      {deadlines.length === 0 ? <p className="muted">No deadlines coming up.</p> : <ul className="deadlines">
         {deadlines.map((d) => {
           const { day, month } = formatDay(d.date)
           return <li key={d.id}><time dateTime={d.date}><strong>{day}</strong>{month}</time><div><h3>{d.title}</h3><p>{d.course}</p></div>{d.clash && <Tag tone="warning">Same day</Tag>}</li>
         })}
-      </ul>
+      </ul>}
     </Panel>
   )
 }
+
+// Figure 4.4: a task is started, then marked done. A completed task is final.
+const NEXT = { not_started: { to: 'in_progress', label: 'Start' }, in_progress: { to: 'completed', label: 'Mark done' } }
 
 function StudyPlan({ initial }) {
   const [tasks, setTasks] = useState(initial)
   const [error, setError] = useState(null)
   const done = tasks.filter((t) => t.completion_status === 'completed').length
-  const toggle = async (task) => {
-    const next = task.completion_status === 'completed' ? 'not_started' : 'completed'
+  const advance = async (task) => {
+    const next = NEXT[task.completion_status].to
     const put = (status) => setTasks((all) => all.map((t) => (t.study_plan_item_id === task.study_plan_item_id ? { ...t, completion_status: status } : t)))
     put(next)
     setError(null)
     try { await setStudyTaskStatus(task.study_plan_item_id, next) } catch (e) { put(task.completion_status); setError(e.message) }
   }
   return (
-    <Panel title="Study plan" note={`${done} of ${tasks.length} tasks done this week`} action={<Link to="/student/study-plan">Edit plan</Link>}>
+    <Panel title="Study plan" note={`${done} of ${tasks.length} tasks done`} action={<Link to="/student/study-plan">Edit plan</Link>}>
       {error && <p className="field__error" role="alert">{error}</p>}
-      <ul className="tasks">
-        {tasks.map((t) => (
-          <li key={t.study_plan_item_id}><label><input type="checkbox" checked={t.completion_status === 'completed'} onChange={() => toggle(t)} /><span><b>{t.title}</b><small>{t.course}, {t.estimated_minutes} min</small></span></label></li>
-        ))}
-      </ul>
+      {tasks.length === 0 ? <p className="muted">No study tasks yet.</p> : (
+        <ul className="tasks">
+          {tasks.map((t) => {
+            const step = NEXT[t.completion_status]
+            return (
+              <li key={t.study_plan_item_id}>
+                <label><input type="checkbox" checked={t.completion_status === 'completed'} readOnly disabled /><span><b>{t.title}</b><small>{[t.course, t.estimated_minutes ? `${t.estimated_minutes} min` : null, t.completion_status === 'in_progress' ? 'In progress' : null].filter(Boolean).join(', ')}</small></span></label>
+                {step && <Button variant="quiet" size="sm" aria-label={`${step.label}: ${t.title}`} onClick={() => advance(t)}>{step.label}</Button>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </Panel>
   )
 }

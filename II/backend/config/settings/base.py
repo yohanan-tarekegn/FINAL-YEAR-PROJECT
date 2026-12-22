@@ -17,6 +17,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'accounts',
     'academic',
+    'planning',
+    'predictions',
+    'students',
 ]
 
 MIDDLEWARE = [
@@ -57,6 +60,9 @@ REST_FRAMEWORK = {
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
     'EXCEPTION_HANDLER': 'accounts.exceptions.api_exception_handler',
 }
+
+# Departments that get the advanced services (prediction, study planning). Section 3.3, Table 3.2.
+ADVANCED_FEATURE_DEPARTMENTS = ['CS']
 
 # Login rate limit: failed attempts per username within the window.
 LOGIN_MAX_FAILURES = 5
