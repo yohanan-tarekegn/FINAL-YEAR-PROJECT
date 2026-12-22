@@ -28,3 +28,6 @@ export const getStudyPlan = live(() => request('/students/me/study-plan/'))
 export const addStudyItem = live((body) => request('/students/me/study-plan/items/', { method: 'POST', body }))
 export const editStudyItem = live((id, body) => request(`/study-plan-items/${id}/`, { method: 'PATCH', body }))
 export const saveAvailability = live((slots) => request('/students/me/study-plan/availability/', { method: 'PUT', body: { slots } }))
+
+export const getPredictions = live(() => request('/students/me/predictions/'))
+export const getAdviseePredictions = live((id) => request(`/advisor/advisees/${id}/predictions/`))

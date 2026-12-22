@@ -107,3 +107,9 @@ CS students only (the departments set in System Configuration); others get `{eli
 - `GET /api/v1/students/me/study-plan/` - tasks, weekly availability, registered courses, suggested schedule, problems, overloaded periods, suggested tasks
 - `POST /api/v1/students/me/study-plan/items/`, `PUT /api/v1/students/me/study-plan/availability/` (`{slots: [{day_of_week 1-7, start_time, end_time}]}`)
 - `PATCH /api/v1/study-plan-items/:id/` - status (Figure 4.4 lifecycle) and/or `title, description, offering, due_date, estimated_minutes, planned_start, planned_end`; completed and cancelled tasks are final
+
+## Predictions (phase 11, display only)
+
+No model is built or trained. These endpoints only read stored results of completed runs of *approved* model versions; with none, `model_available` is false and the page says there is no approved model yet. No endpoint writes a prediction.
+
+- `GET /api/v1/students/me/predictions/`, advisor `GET /api/v1/advisor/advisees/<id>/predictions/` (assigned advisees only)

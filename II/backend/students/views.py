@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 from academic.models import Student
 from accounts.models import Role
 from accounts.permissions import role_required
+from predictions import summary as prediction_summary
 from . import dashboard, records, workload
 
 
@@ -59,3 +60,8 @@ class WorkloadView(StudentOnlyView):
             return Response(workload.build(student, request.query_params.get('period')))
         except (ValueError, DjangoValidationError):
             return Response({'detail': 'Choose a listed period.'}, status=400)
+
+
+class PredictionsView(StudentOnlyView):
+    """Stored, approved estimates only. A student cannot start a model run: none exists yet."""
+    build = staticmethod(prediction_summary.build)
