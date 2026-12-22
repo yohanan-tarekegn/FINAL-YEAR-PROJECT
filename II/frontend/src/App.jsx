@@ -9,6 +9,10 @@ import RecordsPage from './pages/student/RecordsPage.jsx'
 import CoursesPage from './pages/student/CoursesPage.jsx'
 import ProgressPage from './pages/student/ProgressPage.jsx'
 import UserAccountsPage from './pages/admin/UserAccountsPage.jsx'
+import RolesPage from './pages/admin/RolesPage.jsx'
+import StructurePage from './pages/admin/StructurePage.jsx'
+import ConfigurationPage from './pages/admin/ConfigurationPage.jsx'
+import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import { WORKSPACES } from './config/navigation.js'
@@ -22,6 +26,10 @@ const PAGES = {
   '/student/courses': <CoursesPage />,
   '/student/progress': <ProgressPage />,
   '/admin/accounts': <UserAccountsPage />,
+  '/admin/roles': <RolesPage />,
+  '/admin/structure': <StructurePage />,
+  '/admin/configuration': <ConfigurationPage />,
+  '/admin/audit': <AuditPage />,
 }
 
 export default function App() {

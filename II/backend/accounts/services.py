@@ -31,7 +31,8 @@ def create_account(actor, data):
     if role == Role.STUDENT:
         Student.objects.create(
             user=user, student_number=data['student_number'], admission_year=data['admission_year'],
-            academic_status='Active', programme=Programme.objects.get(programme_code=data['programme_code']))
+            academic_status='Active', programme=Programme.objects.get(programme_code=data['programme_code']),
+            curriculum_version_id=data.get('curriculum_version_id'))
     else:
         code = data.get('department_code')
         Staff.objects.create(
@@ -64,6 +65,9 @@ def update_account(actor, user, data):
         if 'programme_code' in data and data['programme_code'] != student.programme.programme_code:
             student.programme = Programme.objects.get(programme_code=data['programme_code'])
             changed.append('programme')
+        if 'curriculum_version_id' in data and data['curriculum_version_id'] != student.curriculum_version_id:
+            student.curriculum_version_id = data['curriculum_version_id']
+            changed.append('curriculum_version')
         student.save()
     else:
         staff = user.staff_profile

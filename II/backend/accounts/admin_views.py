@@ -4,18 +4,14 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from academic.models import Department, Programme
+from academic.models import CurriculumVersion, Department, Programme
 from . import services
+from .audit_labels import ACCOUNT_ACTIONS, label_for
 from .admin_serializers import AccountSerializer
 from .models import AccountStatus, AuditLog, Role, User
 from .permissions import role_required
 
-ACTION_LABELS = {
-    'account_created': 'Created account',
-    'account_updated': 'Updated account',
-    'account_status_changed': 'Changed account status',
-    'account_role_changed': 'Changed role',
-}
+ACTION_LABELS = {a: label_for(a) for a in ACCOUNT_ACTIONS}
 
 
 def account_payload(user, last_login=None):
@@ -26,7 +22,8 @@ def account_payload(user, last_login=None):
         profile = getattr(user, 'student_profile', None)
         if profile:
             department, programme_code = profile.programme.department, profile.programme.programme_code
-            numbers = {'student_number': profile.student_number, 'admission_year': profile.admission_year}
+            numbers = {'student_number': profile.student_number, 'admission_year': profile.admission_year,
+                       'curriculum_version_id': str(profile.curriculum_version_id) if profile.curriculum_version_id else None}
     else:
         profile = getattr(user, 'staff_profile', None)
         if profile:
@@ -67,6 +64,8 @@ class AccountListView(AdminOnly):
             'last_import': None,  # data import is a later phase
             'departments': [{'code': d.department_code, 'name': d.department_name}
                             for d in Department.objects.order_by('department_code')],
+            'curriculum_versions': [{'id': str(v.pk), 'name': v.version_name, 'programme_code': v.programme.programme_code}
+                                    for v in CurriculumVersion.objects.select_related('programme').order_by('programme__programme_code', '-effective_from')],
             'programmes': [{'code': p.programme_code, 'name': p.programme_name, 'department_code': p.department.department_code}
                            for p in Programme.objects.select_related('department').order_by('programme_code')],
         })

@@ -64,3 +64,12 @@ Official results are solid. Estimates are always dashed: `<Panel estimate>`, `<T
 Django must check permissions on every request. The route guards here only choose what to show.
 
 For Vercel, put your Render address in `vercel.json`.
+
+## Administrator system pages (phase 5)
+
+All need the Django backend (`VITE_USE_MOCK=false`); there is no preview data for them. Administrator role only.
+
+- `GET /api/v1/admin/roles/` - read-only role overview with account counts
+- `GET /api/v1/admin/configuration/`, `PATCH /api/v1/admin/configuration/<key>/` (`{value}`, `null` clears)
+- `GET /api/v1/admin/audit/?action=&actor=&date_from=&date_to=&page=` - read-only
+- `/api/v1/admin/structure/{departments,programmes,courses,periods,curricula,curriculum-courses,prerequisites,offerings}/` - list, create, `PATCH <id>/`, `DELETE <id>/`; `GET structure/instructors/`
