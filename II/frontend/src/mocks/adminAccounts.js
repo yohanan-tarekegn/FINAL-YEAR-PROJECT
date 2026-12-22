@@ -1,6 +1,14 @@
 // Fictional people. Field names follow the User table in the data dictionary.
-const a = (n, full_name, username, role, department, account_status, last_login) =>
-  ({ user_id: `acc-${n}`, full_name, username, email: `${username}@example.edu`, role, department, account_status, last_login })
+const CODES = { 'Computer Science': 'CS', 'Information Technology': 'IT', 'Information Systems': 'IS' }
+const a = (n, full_name, username, role, department, account_status, last_login) => {
+  const department_code = CODES[department] ?? null
+  return {
+    user_id: `acc-${n}`, full_name, username, email: `${username}@example.edu`, role, department, department_code, account_status, last_login,
+    ...(role === 'student'
+      ? { programme_code: `SAMPLE-${department_code}`, student_number: `SAMPLE-${1000 + n}`, admission_year: 2023 }
+      : { staff_number: `SAMPLE-S-${n}` }),
+  }
+}
 
 export const mockAccounts = [
   a(1, 'Selam Bekele', 'selam.b', 'student', 'Computer Science', 'active', '2026-12-22T08:14:00+03:00'),
@@ -24,6 +32,15 @@ export const mockAudit = [
   { audit_log_id: 'l2', occurred_at: '2026-12-21T15:12:00+03:00', actor: 'dawit.a', action: 'Created account', record: 'robel.l' },
   { audit_log_id: 'l3', occurred_at: '2026-12-21T09:40:00+03:00', actor: 'hiwot.a', action: 'Added policy version', record: 'Stage One policy, version 2' },
   { audit_log_id: 'l4', occurred_at: '2026-12-18T11:05:00+03:00', actor: 'dawit.a', action: 'Changed role', record: 'tamirat.d' },
+]
+
+export const mockDepartments = [
+  { code: 'CS', name: 'Computer Science' }, { code: 'IT', name: 'Information Technology' }, { code: 'IS', name: 'Information Systems' },
+]
+export const mockProgrammes = [
+  { code: 'SAMPLE-CS', name: 'Sample programme (CS)', department_code: 'CS' },
+  { code: 'SAMPLE-IT', name: 'Sample programme (IT)', department_code: 'IT' },
+  { code: 'SAMPLE-IS', name: 'Sample programme (IS)', department_code: 'IS' },
 ]
 
 export const mockImport = { file_name: 'registrations_2026_s1.csv', imported_at: '2026-12-22T08:31:00+03:00', accepted: 412, rejected: 6 }
