@@ -31,6 +31,8 @@ import StudyPlanPage from './pages/student/StudyPlanPage.jsx'
 import PredictionsPage from './pages/student/PredictionsPage.jsx'
 import AdvisorPredictionsPage from './pages/advisor/AdvisorPredictionsPage.jsx'
 import { CyclesPage, DecisionsPage, EngineeringPage, EvaluationsPage, FieldsPage, PoliciesPage } from './pages/placement/PlacementPages.jsx'
+import { DepartmentDashboard, DepartmentMonitoring, DepartmentProgrammes, DepartmentReports } from './pages/department/DepartmentPages.jsx'
+import PlacementReportsPage from './pages/placement/PlacementReports.jsx'
 import SelectionPage from './pages/student/SelectionPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
@@ -76,6 +78,11 @@ const PAGES = {
   '/placement/policies': <PoliciesPage />,
   '/placement/evaluations': <EvaluationsPage />,
   '/placement/decisions': <DecisionsPage />,
+  '/department/dashboard': <DepartmentDashboard />,
+  '/department/reports': <DepartmentReports />,
+  '/department/programmes': <DepartmentProgrammes />,
+  '/department/monitoring': <DepartmentMonitoring />,
+  '/placement/reports': <PlacementReportsPage />,
   '/admin/audit': <AuditPage />,
 }
 

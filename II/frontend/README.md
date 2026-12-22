@@ -123,3 +123,11 @@ Student (own data only; Stage Two needs a recorded Pre-Engineering selection, el
 
 Placement personnel only (administrators have no route to these):
 - `/api/v1/placement/{cycles,fields,engineering-options,policies,policy-versions,selections,decisions}/` (list, create, PATCH, DELETE where allowed), read-only `evaluations/` and `evaluations/<id>/`, `student-choices/`
+
+## Reports and department head workspace (phase 13)
+
+Reports are computed live from official records (no new tables) and contain counts and averages only. No individual student is named, because the documentation allows identifiable data only where institutionally authorized and that rule is not defined. Pass counts and "above the credit limit" counts appear only when the pass mark / credit limit is configured. Estimates are never mixed in. The department comes from the head's own staff record, not the request; another department's programme answers 404. Add `?export=csv` for a CSV (audited as `report_exported`; cells that start like formulas are neutralised).
+
+- Head: `GET /api/v1/department/{dashboard,programmes,filters}/`, `GET /api/v1/department/reports/<registrations|programmes|workload|monitoring|prediction-evaluation>/?period=&programme=&course=`
+- Placement: `GET /api/v1/placement/reports/<cycles|fields>/?cycle=`
+- Not built: student, lecturer and advisor reports beyond the pages they already have, and administrator reports (no menu item in the documentation).

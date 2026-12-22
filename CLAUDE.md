@@ -23,7 +23,7 @@ II/frontend/               React + Vite app (see II/frontend/README.md)
   src/mocks/               sample data shaped like the data dictionary
 II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth, admin accounts, audit),
                            academic/ (structure and records), planning/ (study plans), predictions/ (stored estimates),
-                           students/ (student dashboard), lecturer/, advising/, placement/ (selection guidance, rule-based)
+                           students/ (student dashboard), lecturer/, advising/, placement/ (selection guidance, rule-based), reports/ (aggregated reports, no tables)
 CLAUDE.md
 ```
 
