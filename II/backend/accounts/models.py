@@ -46,8 +46,8 @@ class User(AbstractBaseUser):
     def role_name(self):
         """Phase 1: one role per account. Returns the earliest assigned role, or None."""
         if not hasattr(self, '_role_name'):
-            assignment = self.role_assignments.select_related('role').order_by('assigned_at').first()
-            self._role_name = assignment.role.role_name if assignment else None
+            assignments = sorted(self.role_assignments.all(), key=lambda a: a.assigned_at)
+            self._role_name = assignments[0].role.role_name if assignments else None
         return self._role_name
 
     def __str__(self):

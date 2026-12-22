@@ -10,7 +10,6 @@ import { getAccountsOverview, saveAccount, setAccountStatus } from '../../servic
 import './admin.css'
 
 const PAGE_SIZE = 8
-const DEPARTMENTS = ['Computer Science', 'Information Technology', 'Information Systems']
 const STATUS = {
   active: { label: 'Active', tone: 'good' },
   suspended: { label: 'Suspended', tone: 'warning' },
@@ -100,32 +99,51 @@ export default function UserAccountsPage() {
           </table>
         </Panel>
         <Panel title="Last data import" action={<Link to="/admin/import">Import data</Link>}>
-          <p className="import-file">{data.last_import.file_name}<span className="sub">{formatDateTime(data.last_import.imported_at)}</span></p>
-          <dl className="import-counts"><div><dt>Accepted rows</dt><dd>{data.last_import.accepted}</dd></div><div><dt>Rejected rows</dt><dd>{data.last_import.rejected}</dd></div></dl>
+          {data.last_import ? (
+            <>
+              <p className="import-file">{data.last_import.file_name}<span className="sub">{formatDateTime(data.last_import.imported_at)}</span></p>
+              <dl className="import-counts"><div><dt>Accepted rows</dt><dd>{data.last_import.accepted}</dd></div><div><dt>Rejected rows</dt><dd>{data.last_import.rejected}</dd></div></dl>
+            </>
+          ) : <p className="muted">No data has been imported yet.</p>}
         </Panel>
       </div>
 
-      {editing && <AccountForm account={editing} onClose={() => setEditing(null)} onSaved={finish} />}
+      {editing && <AccountForm account={editing} departments={data.departments} programmes={data.programmes} onClose={() => setEditing(null)} onSaved={finish} />}
       {confirming && <StatusConfirm account={confirming} onClose={() => setConfirming(null)} onDone={finish} />}
     </>
   )
 }
 
-const NEEDS_DEPARTMENT = ['student', 'lecturer', 'advisor', 'head']
+const NEEDS_DEPARTMENT = ['lecturer', 'advisor', 'head']
+const kindOf = (role) => (role === 'student' ? 'student' : 'staff')
 
-function AccountForm({ account, onClose, onSaved }) {
+function AccountForm({ account, departments, programmes, onClose, onSaved }) {
   const isNew = !account.user_id
-  const [form, setForm] = useState({ full_name: '', username: '', email: '', role: 'student', department: DEPARTMENTS[0], ...account })
+  const [form, setForm] = useState({
+    full_name: account.full_name ?? '', username: account.username ?? '', email: account.email ?? '',
+    role: account.role ?? 'student', department_code: account.department_code ?? departments[0]?.code ?? '',
+    programme_code: account.programme_code ?? '', student_number: account.student_number ?? '',
+    admission_year: account.admission_year ?? '', staff_number: account.staff_number ?? '', password: '',
+  })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+  const isStudent = form.role === 'student'
   const needsDept = NEEDS_DEPARTMENT.includes(form.role)
+  const deptProgrammes = programmes.filter((p) => p.department_code === form.department_code)
+  const roles = isNew ? WORKSPACES : WORKSPACES.filter((w) => kindOf(w.role) === kindOf(account.role)) // student and staff roles cannot be switched
+  const programme = deptProgrammes.some((p) => p.code === form.programme_code) ? form.programme_code : deptProgrammes[0]?.code ?? ''
+
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    const payload = { user_id: account.user_id, full_name: form.full_name.trim(), username: form.username.trim(), email: form.email.trim(), role: form.role }
+    if (isStudent) Object.assign(payload, { programme_code: programme, student_number: form.student_number.trim(), admission_year: Number(form.admission_year) })
+    else Object.assign(payload, { staff_number: form.staff_number.trim(), department_code: needsDept ? form.department_code : null })
+    if (isNew) payload.password = form.password
     try {
-      await saveAccount({ ...form, full_name: form.full_name.trim(), username: form.username.trim(), department: needsDept ? form.department ?? DEPARTMENTS[0] : null })
+      await saveAccount(payload)
       await onSaved(isNew ? `Account added for ${form.full_name}.` : `Changes saved for ${form.full_name}.`)
     } catch (err) { setError(err.message); setBusy(false) }
   }
@@ -134,10 +152,18 @@ function AccountForm({ account, onClose, onSaved }) {
       <form onSubmit={submit} className="dialog__form">
         {error && <Message>{error}</Message>}
         <Field label="Full name" name="full_name" required value={form.full_name} onChange={change} />
-        <Field label="Username" name="username" required value={form.username} onChange={change} />
+        <Field label="Username" name="username" required readOnly={!isNew} hint={isNew ? undefined : 'A username cannot be changed.'} value={form.username} onChange={change} />
         <Field label="Email" name="email" type="email" required value={form.email} onChange={change} />
-        <Field as="select" label="Role" name="role" value={form.role} onChange={change}>{WORKSPACES.map((w) => <option key={w.role} value={w.role}>{w.label}</option>)}</Field>
-        {needsDept && <Field as="select" label="Department" name="department" value={form.department ?? DEPARTMENTS[0]} onChange={change}>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</Field>}
+        <Field as="select" label="Role" name="role" value={form.role} onChange={change}>{roles.map((w) => <option key={w.role} value={w.role}>{w.label}</option>)}</Field>
+        {(isStudent || needsDept) && <Field as="select" label="Department" name="department_code" value={form.department_code} onChange={change}>{departments.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</Field>}
+        {isStudent ? (
+          <>
+            <Field as="select" label="Programme" name="programme_code" required value={programme} onChange={change}>{deptProgrammes.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</Field>
+            <Field label="Student number" name="student_number" required value={form.student_number} onChange={change} />
+            <Field label="Admission year" name="admission_year" type="number" required min="1990" value={form.admission_year} onChange={change} />
+          </>
+        ) : <Field label="Staff number" name="staff_number" required value={form.staff_number} onChange={change} />}
+        {isNew && <Field label="Temporary password" name="password" type="password" autoComplete="new-password" required minLength={8} hint="Share it with the user privately. It is not shown again." value={form.password} onChange={change} />}
         <div className="dialog__actions"><Button variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{isNew ? 'Add account' : 'Save changes'}</Button></div>
       </form>
     </Dialog>
