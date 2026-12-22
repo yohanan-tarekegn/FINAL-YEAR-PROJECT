@@ -13,6 +13,11 @@ import RolesPage from './pages/admin/RolesPage.jsx'
 import StructurePage from './pages/admin/StructurePage.jsx'
 import ConfigurationPage from './pages/admin/ConfigurationPage.jsx'
 import ImportPage from './pages/admin/ImportPage.jsx'
+import LecturerDashboard from './pages/lecturer/LecturerDashboard.jsx'
+import LecturerCoursesPage from './pages/lecturer/CoursesPage.jsx'
+import ClassListsPage from './pages/lecturer/ClassListsPage.jsx'
+import AssessmentsPage from './pages/lecturer/AssessmentsPage.jsx'
+import LecturerResultsPage from './pages/lecturer/ResultsPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -31,6 +36,11 @@ const PAGES = {
   '/admin/structure': <StructurePage />,
   '/admin/configuration': <ConfigurationPage />,
   '/admin/import': <ImportPage />,
+  '/lecturer/dashboard': <LecturerDashboard />,
+  '/lecturer/courses': <LecturerCoursesPage />,
+  '/lecturer/classes': <ClassListsPage />,
+  '/lecturer/assessments': <AssessmentsPage />,
+  '/lecturer/results': <LecturerResultsPage />,
   '/admin/audit': <AuditPage />,
 }
 

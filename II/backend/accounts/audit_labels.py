@@ -3,6 +3,8 @@ LABELS = {
     'logout': 'Logged out',
     'account_created': 'Created account', 'account_updated': 'Updated account',
     'account_status_changed': 'Changed account status', 'account_role_changed': 'Changed role',
+    'assessment_created': 'Added assessment', 'assessment_updated': 'Updated assessment',
+    'assessment_deleted': 'Deleted assessment', 'scores_recorded': 'Recorded scores',
     'data_import': 'Imported data', 'configuration_changed': 'Changed system setting',
 }
 ACCOUNT_ACTIONS = ['account_created', 'account_updated', 'account_status_changed', 'account_role_changed']
