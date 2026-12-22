@@ -15,3 +15,7 @@ export const getRoles = live(() => request('/admin/roles/'))
 export const getConfiguration = live(() => request('/admin/configuration/'))
 export const saveSetting = live((key, value) => request(`/admin/configuration/${key}/`, { method: 'PATCH', body: { value } }))
 export const getAudit = live((query = '') => request(`/admin/audit/${query}`))
+
+export const getImportFormats = live(() => request('/admin/imports/'))
+export const runImport = live((kind, fileName, content, commit) =>
+  request('/admin/imports/', { method: 'POST', body: { kind, file_name: fileName, content, commit } }))

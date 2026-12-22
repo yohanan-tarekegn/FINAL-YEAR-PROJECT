@@ -3,7 +3,7 @@ LABELS = {
     'logout': 'Logged out',
     'account_created': 'Created account', 'account_updated': 'Updated account',
     'account_status_changed': 'Changed account status', 'account_role_changed': 'Changed role',
-    'configuration_changed': 'Changed system setting',
+    'data_import': 'Imported data', 'configuration_changed': 'Changed system setting',
 }
 ACCOUNT_ACTIONS = ['account_created', 'account_updated', 'account_status_changed', 'account_role_changed']
 
