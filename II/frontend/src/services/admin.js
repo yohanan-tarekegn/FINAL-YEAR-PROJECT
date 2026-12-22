@@ -42,3 +42,8 @@ export async function setAccountStatus(account, account_status) {
   accounts = accounts.map((a) => (a.user_id === account.user_id ? { ...a, account_status } : a))
   log(account_status === 'suspended' ? 'Suspended account' : 'Activated account', account.username)
 }
+
+export async function sendResetLink(account) {
+  if (USE_MOCK) throw new ApiError('Sending email needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  return request(`/admin/accounts/${account.user_id}/send-reset/`, { method: 'POST', body: {} })
+}

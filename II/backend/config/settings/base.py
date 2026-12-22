@@ -32,6 +32,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -67,6 +68,28 @@ REST_FRAMEWORK = {
 
 # Departments that get the advanced services (prediction, study planning). Section 3.3, Table 3.2.
 ADVANCED_FEATURE_DEPARTMENTS = ['CS']
+
+# Shared by every worker in production; dev and tests override it with a per-process cache. Run `createcachetable` once.
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'}}
+
+# Password reset (FR-08): Django's time-limited tokens, mailed to the account's address.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+RESET_MAX_REQUESTS = 5
+RESET_WINDOW_SECONDS = 60 * 60
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@localhost')
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = True
+
+# Sessions end after this long (12 hours unless SESSION_COOKIE_AGE_SECONDS says otherwise).
+SESSION_COOKIE_AGE = int(os.environ.get('SESSION_COOKIE_AGE_SECONDS', str(12 * 60 * 60)))
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
 
 # Login rate limit: failed attempts per username within the window.
 LOGIN_MAX_FAILURES = 5

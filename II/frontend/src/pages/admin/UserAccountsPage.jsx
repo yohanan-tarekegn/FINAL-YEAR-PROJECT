@@ -6,7 +6,7 @@ import { formatDateTime } from '../../config/format.js'
 import { WORKSPACES, workspaceFor } from '../../config/navigation.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
-import { getAccountsOverview, saveAccount, setAccountStatus } from '../../services/admin.js'
+import { getAccountsOverview, saveAccount, sendResetLink, setAccountStatus } from '../../services/admin.js'
 import './admin.css'
 
 const PAGE_SIZE = 8
@@ -77,6 +77,7 @@ export default function UserAccountsPage() {
                   <td data-label="Last login">{a.last_login ? formatDateTime(a.last_login) : <span className="muted">Never</span>}</td>
                   <td className="actions">
                     <Button variant="quiet" size="sm" aria-label={`Edit ${a.full_name}`} onClick={() => setEditing(a)}>Edit</Button>
+                    <Button variant="quiet" size="sm" aria-label={`Send password reset link to ${a.full_name}`} disabled={a.account_status !== 'active'} onClick={async () => { try { setNotice((await sendResetLink(a)).detail) } catch (e) { setNotice(e.message) } }}>Reset link</Button>
                     <Button variant="quiet" size="sm" aria-label={`${a.account_status === 'active' ? 'Suspend' : 'Activate'} ${a.full_name}`} disabled={a.username === user.username} onClick={() => setConfirming(a)}>{a.account_status === 'active' ? 'Suspend' : 'Activate'}</Button>
                   </td>
                 </tr>

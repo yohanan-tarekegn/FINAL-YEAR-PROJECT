@@ -37,3 +37,15 @@ export async function logout() {
   if (USE_MOCK) return store.clear()
   return request('/auth/logout/', { method: 'POST' })
 }
+
+export async function requestPasswordReset(email) {
+  if (USE_MOCK) throw new ApiError('Password reset needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  await request('/auth/csrf/')
+  return request('/auth/password-reset/', { method: 'POST', body: { email } })
+}
+
+export async function confirmPasswordReset(uid, token, password) {
+  if (USE_MOCK) throw new ApiError('Password reset needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  await request('/auth/csrf/')
+  return request('/auth/password-reset/confirm/', { method: 'POST', body: { uid, token, password } })
+}

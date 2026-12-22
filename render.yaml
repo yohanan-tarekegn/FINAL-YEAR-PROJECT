@@ -1,0 +1,24 @@
+# Render blueprint for the Django API. Secret values are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: academic-intelligence-api
+    runtime: python
+    rootDir: II/backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: python manage.py migrate --noinput && python manage.py createcachetable
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /api/v1/auth/csrf/
+    envVars:
+      - { key: DJANGO_SETTINGS_MODULE, value: config.settings.prod }
+      - { key: PYTHON_VERSION, value: 3.13.0 }
+      - { key: DJANGO_SECRET_KEY, generateValue: true }
+      - { key: DATABASE_URL, sync: false }              # Supabase connection string, with ?sslmode=require
+      - { key: DJANGO_ALLOWED_HOSTS, sync: false }      # the Render host name, for example your-api.onrender.com
+      - { key: DJANGO_CSRF_TRUSTED_ORIGINS, sync: false } # the Vercel origin, for example https://your-app.vercel.app
+      - { key: FRONTEND_URL, sync: false }              # same Vercel origin; used in password-reset emails
+      - { key: DEFAULT_FROM_EMAIL, sync: false }
+      - { key: EMAIL_HOST, sync: false }
+      - { key: EMAIL_PORT, value: "587" }
+      - { key: EMAIL_HOST_USER, sync: false }
+      - { key: EMAIL_HOST_PASSWORD, sync: false }

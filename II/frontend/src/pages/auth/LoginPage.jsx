@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Brand, Button, Field, Loading, Message } from '../../components/ui.jsx'
 import { USE_MOCK } from '../../config/env.js'
 import { homePathFor } from '../../config/navigation.js'
@@ -38,6 +38,7 @@ export default function LoginPage() {
         <Field label="Username" name="username" autoComplete="username" required value={form.username} onChange={change} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required value={form.password} onChange={change} />
         <Button type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>
+        <p><Link to="/forgot-password">Forgot your password?</Link></p>
       </form>
       {USE_MOCK && (
         <div className="login__preview">

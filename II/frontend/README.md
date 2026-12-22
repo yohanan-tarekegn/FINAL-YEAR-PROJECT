@@ -131,3 +131,9 @@ Reports are computed live from official records (no new tables) and contain coun
 - Head: `GET /api/v1/department/{dashboard,programmes,filters}/`, `GET /api/v1/department/reports/<registrations|programmes|workload|monitoring|prediction-evaluation>/?period=&programme=&course=`
 - Placement: `GET /api/v1/placement/reports/<cycles|fields>/?cycle=`
 - Not built: student, lecturer and advisor reports beyond the pages they already have, and administrator reports (no menu item in the documentation).
+
+## Password reset and deployment (phase 14)
+
+- `POST /api/v1/auth/password-reset/` `{email}` always answers 200 with the same text (429 after 5 requests an hour per address). `POST /api/v1/auth/password-reset/confirm/` `{uid, token, password}` (single use, 1 hour). Pages `/forgot-password` and `/reset-password`.
+- Administrator: `POST /api/v1/admin/accounts/<id>/send-reset/` mails the account holder a link; the administrator never sees a password.
+- Deployment steps, environment variables and the security checklist: `II/DEPLOYMENT.md`, `render.yaml`, `II/frontend/vercel.json`.

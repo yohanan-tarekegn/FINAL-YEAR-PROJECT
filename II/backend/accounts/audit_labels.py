@@ -1,6 +1,7 @@
 LABELS = {
     'login_success': 'Logged in', 'login_failed': 'Failed login', 'login_blocked': 'Login blocked (too many attempts)',
-    'logout': 'Logged out',
+    'logout': 'Logged out', 'password_reset_requested': 'Requested password reset', 'password_reset_failed': 'Password reset email failed',
+    'password_changed': 'Changed password', 'password_reset_sent_by_admin': 'Sent password reset link', 'report_exported': 'Exported report',
     'account_created': 'Created account', 'account_updated': 'Updated account',
     'account_status_changed': 'Changed account status', 'account_role_changed': 'Changed role',
     'assessment_created': 'Added assessment', 'assessment_updated': 'Updated assessment',

@@ -3,6 +3,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AppShell from './layouts/AppShell.jsx'
 import LandingPage from './pages/landing/LandingPage.jsx'
 import LoginPage from './pages/auth/LoginPage.jsx'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
 import ProfilePage from './pages/student/ProfilePage.jsx'
 import RecordsPage from './pages/student/RecordsPage.jsx'
@@ -91,6 +93,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {WORKSPACES.map((ws) => (
         <Route key={ws.role} element={<ProtectedRoute role={ws.role} />}>
