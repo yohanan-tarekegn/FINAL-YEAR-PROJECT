@@ -1,10 +1,11 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from academic.models import Student
 from accounts.models import Role
 from accounts.permissions import role_required
-from . import dashboard, records
+from . import dashboard, records, workload
 
 
 class DashboardView(APIView):
@@ -45,3 +46,16 @@ class CoursesView(StudentOnlyView):
 
 class ProgressView(StudentOnlyView):
     build = staticmethod(records.progress)
+
+
+class WorkloadView(StudentOnlyView):
+    """Own workload for one period (`?period=<id>`; the open period by default)."""
+
+    def get(self, request):
+        student = (Student.objects.select_related('programme__department').filter(user=request.user).first())
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        try:
+            return Response(workload.build(student, request.query_params.get('period')))
+        except (ValueError, DjangoValidationError):
+            return Response({'detail': 'Choose a listed period.'}, status=400)

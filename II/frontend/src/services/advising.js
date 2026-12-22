@@ -17,3 +17,9 @@ export const updateSession = live((id, body) => request(`/advisor/sessions/${id}
 export const getAdvisorRecommendations = live(() => request('/advisor/recommendations/'))
 export const addRecommendation = live((body) => request('/advisor/recommendations/', { method: 'POST', body }))
 export const getAssignmentChoices = live(() => request('/admin/structure/advisor-assignments/choices/'))
+
+export const getWorkload = live((period) => request(`/students/me/workload/${period ? `?period=${period}` : ''}`))
+export const getAdviseeWorkload = live((id, period) => request(`/advisor/advisees/${id}/workload/${period ? `?period=${period}` : ''}`))
+export const getNotifications = live(() => request('/notifications/'))
+export const markRead = live((id) => request(`/notifications/${id}/read/`, { method: 'POST' }))
+export const markAllRead = live(() => request('/notifications/read-all/', { method: 'POST' }))

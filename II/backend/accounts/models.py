@@ -117,3 +117,15 @@ class SystemConfiguration(models.Model):
     configuration_value = models.TextField()
     updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Notification(models.Model):
+    """Table 4.9: an in-application message for one recipient (FR-86 to FR-90)."""
+
+    notification_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=140)
+    message = models.TextField()
+    notification_type = models.CharField(max_length=40)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

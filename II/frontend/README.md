@@ -93,3 +93,9 @@ Lecturer role only; each lecturer sees only offerings assigned to them (others a
 - Student: `GET /api/v1/students/me/advising/` (advisor, recommendations, session dates; session notes are not shown), `POST /api/v1/students/me/advising/guidance/` `{topic}` (`outstanding|prerequisites|repeats|progress|other`). Rule-based, nothing stored; falls back to a referral to the advisor.
 - Advisor (only students with a current assignment, others 404): `GET /api/v1/advisor/{dashboard,advisees,sessions,recommendations}/`, `GET advisees/<id>/progress/`, `POST sessions/`, `PATCH sessions/<id>/`, `POST recommendations/`
 - Admin: `/api/v1/admin/structure/advisor-assignments/` (+ `choices/`); assignments are ended with a date, never deleted.
+
+## Workload and notifications (phase 9)
+
+- `GET /api/v1/students/me/workload/?period=<id>` and advisor `GET /api/v1/advisor/advisees/<id>/workload/` - credits, timetable overlaps, exam conflicts, deadlines, repeated courses, prerequisite issues, suggestions. A *concern* appears only when the matching setting is entered in System Configuration (`workload_max_credits`, `deadline_window_days`, `deadline_window_max`); otherwise the facts are shown with a note.
+- `GET /api/v1/notifications/` (own only; also creates study-task reminders for eligible students), `POST /api/v1/notifications/<id>/read/`, `POST /api/v1/notifications/read-all/`
+- Admin: `/api/v1/admin/structure/timetable-events/` (list, create, PATCH, DELETE)

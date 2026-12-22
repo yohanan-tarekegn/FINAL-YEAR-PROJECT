@@ -118,6 +118,21 @@ class Registration(models.Model):
         ]
 
 
+class TimetableEvent(models.Model):
+    """A scheduled meeting or examination of a course offering (Table 4.6)."""
+
+    LECTURE, LAB, TUTORIAL, EXAMINATION = 'lecture', 'lab', 'tutorial', 'examination'
+    timetable_event_id = _id()
+    offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name='timetable_events')
+    event_type = models.CharField(max_length=30)
+    start_datetime = models.DateTimeField()
+    end_datetime = models.DateTimeField()
+    location = models.CharField(max_length=120, null=True, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(end_datetime__gt=models.F('start_datetime')), name='timetable_end_after_start')]
+
+
 class Assessment(models.Model):
     assessment_id = _id()
     offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name='assessments')

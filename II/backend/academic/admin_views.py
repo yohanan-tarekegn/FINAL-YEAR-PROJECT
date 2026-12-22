@@ -6,10 +6,11 @@ from rest_framework.routers import SimpleRouter
 from rest_framework.views import APIView
 
 from accounts.models import AuditLog, Role
+from accounts.notifications import notify
 from accounts.permissions import role_required
 from . import admin_serializers as s
 from .models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, CurriculumVersion, Department,
-                     Prerequisite, Programme, Staff)
+                     Prerequisite, Programme, Staff, TimetableEvent)
 
 
 class StructureViewSet(viewsets.ModelViewSet):
@@ -104,6 +105,20 @@ class PrerequisiteViewSet(StructureViewSet):
 class OfferingViewSet(StructureViewSet):
     resource, serializer_class = 'offering', s.OfferingSerializer
 
+    def _tell_instructor(self, offering, before=None):
+        staff = offering.instructor_staff
+        if staff and (before is None or before != staff.pk):
+            notify(staff.user, 'Course assigned', f'You are now the instructor of {offering.course.course_code} section {offering.section} ({offering.academic_period.label}).', 'assignment')
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        self._tell_instructor(serializer.instance)
+
+    def perform_update(self, serializer):
+        before = serializer.instance.instructor_staff_id
+        super().perform_update(serializer)
+        self._tell_instructor(serializer.instance, before)
+
     def get_queryset(self):
         qs = (CourseOffering.objects.select_related('course', 'academic_period', 'instructor_staff__user')
               .order_by('-academic_period__start_date', 'course__course_code', 'section'))
@@ -120,9 +135,18 @@ class InstructorsView(APIView):
         return Response([{'staff_id': str(x.pk), 'full_name': x.user.full_name, 'staff_number': x.staff_number} for x in staff])
 
 
+class TimetableViewSet(StructureViewSet):
+    resource, serializer_class = 'timetable-event', s.TimetableEventSerializer
+
+    def get_queryset(self):
+        qs = TimetableEvent.objects.select_related('offering__course', 'offering__academic_period').order_by('start_datetime')
+        p = self.request.query_params
+        return qs.filter(offering_id=p['offering']) if 'offering' in p else qs
+
+
 router = SimpleRouter()
 for prefix, view in [('departments', DepartmentViewSet), ('programmes', ProgrammeViewSet), ('courses', CourseViewSet),
                      ('periods', PeriodViewSet), ('curricula', CurriculumViewSet),
                      ('curriculum-courses', CurriculumCourseViewSet), ('prerequisites', PrerequisiteViewSet),
-                     ('offerings', OfferingViewSet)]:
+                     ('offerings', OfferingViewSet), ('timetable-events', TimetableViewSet)]:
     router.register(prefix, view, basename=prefix)
