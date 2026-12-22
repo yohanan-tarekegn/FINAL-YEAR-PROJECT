@@ -1,80 +1,66 @@
-# Academic Intelligence Web Prototype
+# Academic Intelligence front end
 
-This folder contains the React/Vite interface prototype for Chapter 4 of the **AI-Powered Academic Intelligence & Student Performance Prediction System**.
+React + Vite front end for the AI-Powered Academic Intelligence & Student Performance Prediction System.
 
-The prototype establishes the visual system and reusable page structure intended to carry forward into implementation. It includes the Hawassa University logo, a public landing page, student workspace, administrator workspace, and module-level interface views.
+## Run it
 
-## Included interface areas
+Needs Node.js 20.19 or newer.
 
-### Public
-- University-branded landing page
-- Platform overview and entry into the prototype
-
-### Student
-- Overview dashboard
-- Academic records
-- Separate course-level and semester-level performance insight panels
-- Workload overview
-- Editable in-session study-plan draft
-- Advising information
-- Two-stage selection guidance explanation
-
-### Administrator
-- Overview dashboard
-- User and role management design area
-- Academic structure design area
-- Placement policy management design area
-- Reports, audit logs, and settings design areas
-
-The role selector is a **preview control**, not authentication. The navigation and study-plan interactions are local demonstrations only. Other module screens intentionally show unavailable states until approved data, policies, and backend services are connected.
-
-## Technology
-
-- React
-- Vite
-- JavaScript
-- CSS
-- Hawassa University logo asset: `src/logo.jpeg`
-
-No backend, database connection, live authentication, Docker, or container runtime is included at this stage. All displayed states are illustrative interface content and must not be interpreted as real Hawassa University data.
-
-## Run locally
-
-Requires Node.js and npm.
-
-```bash
-cd II
+```
 npm install
 npm run dev
 ```
 
-To create a production frontend build:
+Open http://localhost:5173. The app starts in preview mode with fictional sample data, so no backend is needed.
 
-```bash
-npm run build
-npm run preview
+| Figure | Page | How to reach it |
+|---|---|---|
+| 4.9 | Landing page | `/` |
+| 4.10 | Student dashboard | Log in > Open student workspace |
+| 4.11 | Administrator control panel | Log in > Open administrator workspace |
+
+## Where things are
+
+```
+src/
+  styles/tokens.css    colours, fonts, spacing: change the look here
+  components/ui.jsx    Button, Panel, Tag, Field, Dialog, Message, Meter, ...
+  layouts/AppShell.jsx sidebar and top bar shared by all six roles
+  config/navigation.js menu of each role
+  pages/               one folder per area
+  services/            the only files that call the API
+  mocks/               sample data, shaped like the data dictionary
 ```
 
-## Planned application architecture
+## Add a page
 
-The prototype is intended to evolve into the agreed project stack:
+1. Build it in `src/pages/...` from the parts in `components/ui.jsx`.
+2. Add its path to `PAGES` in `src/App.jsx`. Its menu item already exists.
+3. Add its requests to a file in `src/services`.
 
-- React frontend
-- Django and Django REST Framework backend
-- Supabase managed PostgreSQL database
-- Planned frontend hosting: Vercel
-- Planned backend hosting: Render
+Until step 2 is done, the menu item opens a "not built yet" page.
 
-These services are not connected in this prototype. The React page structure and reusable interface elements are intended to remain the presentation foundation; implementation will add API integration, authentication, validation, data loading, and protected workflows.
+## One design rule
 
-## Image placeholder
+Official results are solid. Estimates are always dashed: `<Panel estimate>`, `<Tag tone="estimate">`, and the dashed chart line. This keeps a prediction from looking like a grade.
 
-The landing page uses the official university logo and retains a clearly labelled campus-image placeholder. An approved campus or student-learning image can be supplied later without changing the overall page structure.
+## Connect Django
 
-## Important scope notes
+1. Set `VITE_USE_MOCK=false` in `.env`. Vite forwards `/api` to `http://localhost:8000`.
+2. Create these endpoints, or change the paths in `src/services`. They are proposals; the mock files show the expected JSON.
 
-- The student and administrator views are interface demonstrations only.
-- The prototype does not store, process, or retrieve personal student records.
-- GPA, user counts, prediction outputs, placement decisions, and policy data are not fabricated; unavailable information is explicitly identified.
-- Stage One selection guidance is university-wide for eligible students. Stage Two applies only to eligible students recorded as having selected Pre-Engineering, where a specific Engineering programme selection is required.
-- The prototype is a design foundation, not a claim that all planned modules are implemented.
+| Method | Path | Used for |
+|---|---|---|
+| GET | `/api/v1/auth/csrf/` | sets the `csrftoken` cookie |
+| POST | `/api/v1/auth/login/` | returns the user |
+| POST | `/api/v1/auth/logout/` | ends the session |
+| GET | `/api/v1/auth/me/` | current user, or 401/403 |
+| GET | `/api/v1/students/me/dashboard/` | student dashboard |
+| PATCH | `/api/v1/study-plan-items/:id/` | task status |
+| GET | `/api/v1/admin/accounts/overview/` | accounts, recent actions, last import |
+| POST | `/api/v1/admin/accounts/` | add an account |
+| PATCH | `/api/v1/admin/accounts/:id/` | edit, suspend, or activate |
+
+Django must check permissions on every request. The route guards here only choose what to show.
+
+For Vercel, put your Render address in `vercel.json`.

@@ -1,0 +1,24 @@
+.role-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 20px; background: var(--indigo-tint); border-radius: var(--radius-m); overflow: hidden; }
+.role-strip button { width: 100%; height: 100%; padding: 14px 18px; border: 0; border-bottom: 3px solid transparent; background: transparent; text-align: left; line-height: 1.3; }
+.role-strip button:hover { background: #e2dcf5; }
+.role-strip button[aria-pressed='true'] { border-bottom-color: var(--indigo); background: #e2dcf5; font-weight: 600; }
+.role-strip button:focus-visible { outline-offset: -3px; }
+.role-strip strong { display: block; font: 700 1.625rem/1.2 var(--font-head); }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.filters select { width: auto; }
+.search { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; }
+.search svg { color: var(--ink-soft); flex: none; }
+.search input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: transparent; }
+.search:focus-within { outline: 3px solid var(--lake); outline-offset: 2px; }
+.accounts .actions { text-align: right; white-space: nowrap; padding-right: 0; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--line-soft); color: var(--ink-soft); }
+.pager div { display: flex; align-items: center; gap: 8px; }
+.admin-low { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 7fr); gap: 20px; margin-top: 20px; }
+.import-file { font-weight: 600; overflow-wrap: anywhere; }
+.import-file .sub { font-weight: 400; }
+.import-counts { display: flex; gap: 36px; margin-top: 16px; }
+.import-counts dt { color: var(--ink-soft); }
+.import-counts dd { font: 700 1.625rem/1.2 var(--font-head); }
+@media (max-width: 1100px) { .admin-low { grid-template-columns: minmax(0, 1fr); } .role-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .accounts .actions { justify-content: flex-end; } }
+@media (max-width: 480px) { .role-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters select { flex: 1; } }

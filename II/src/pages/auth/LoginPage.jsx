@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { Brand, Button, Field, Loading, Message } from '../../components/ui.jsx'
+import { USE_MOCK } from '../../config/env.js'
+import { homePathFor } from '../../config/navigation.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+
+export default function LoginPage() {
+  const { user, ready, login, openPreview } = useAuth()
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ username: '', password: '' })
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  if (!ready) return <Loading />
+  if (user) return <Navigate to={homePathFor(user.role)} replace />
+
+  const change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
+  const submit = async (e) => {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    try {
+      navigate(homePathFor((await login(form.username.trim(), form.password)).role))
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+  const preview = async (role) => navigate(homePathFor((await openPreview(role)).role))
+
+  return (
+    <main className="lone">
+      <Brand size={56} />
+      <form className="login" onSubmit={submit}>
+        <h1>Log in</h1>
+        {error && <Message>{error}</Message>}
+        <Field label="Username" name="username" autoComplete="username" required value={form.username} onChange={change} />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" required value={form.password} onChange={change} />
+        <Button type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>
+      </form>
+      {USE_MOCK && (
+        <div className="login__preview">
+          <p>Preview mode, with sample data:</p>
+          <div><Button variant="outline" onClick={() => preview('student')}>Open student workspace</Button><Button variant="outline" onClick={() => preview('admin')}>Open administrator workspace</Button></div>
+        </div>
+      )}
+    </main>
+  )
+}

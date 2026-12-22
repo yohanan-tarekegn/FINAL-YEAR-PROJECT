@@ -1,0 +1,32 @@
+/* Change the look of the whole application here. Colours come from the university logo. */
+:root {
+  --indigo: #33138e;        /* logo ring: brand, primary actions */
+  --indigo-deep: #260d6e;
+  --indigo-tint: #eeebf9;
+  --lake: #58b4cf;          /* logo water */
+  --lake-deep: #16708f;     /* estimates, links on tinted areas */
+  --lake-tint: #e8f5f9;
+  --gold: #f2c230;          /* logo arc: count badges only */
+
+  --ink: #1d1838;
+  --ink-soft: #5a5674;
+  --line: #cfcddd;
+  --line-soft: #e6e5ef;
+  --surface: #ffffff;
+  --ground: #f5f6fb;
+
+  --good: #17693a;     --good-tint: #e5f4ea;
+  --warning: #8a5200;  --warning-tint: #fdf1da;
+  --danger: #a8232b;   --danger-tint: #fcebec;
+
+  --chart-official: #4b2fb5;
+  --chart-estimate: #1c86ad;
+
+  --font-head: 'Schibsted Grotesk Variable', 'Noto Sans Ethiopic', sans-serif;
+  --font-body: 'Source Sans 3 Variable', 'Noto Sans Ethiopic', sans-serif;
+
+  --radius-s: 4px;     /* tags, inputs */
+  --radius-m: 8px;     /* panels, dialogs */
+  --sidebar: 264px;
+  --wrap: 1160px;
+}

@@ -1,0 +1,39 @@
+import { USE_MOCK } from '../config/env.js'
+import { mockAccounts, mockAudit, mockImport } from '../mocks/adminAccounts.js'
+import { ApiError, request } from './http.js'
+
+// In-memory copy, so changes made in preview mode last until the page is reloaded.
+let accounts = structuredClone(mockAccounts)
+let audit = structuredClone(mockAudit)
+const log = (action, record) => {
+  audit = [{ audit_log_id: crypto.randomUUID(), occurred_at: new Date().toISOString(), actor: 'dawit.a', action, record }, ...audit]
+}
+
+export async function getAccountsOverview() {
+  if (USE_MOCK) return { accounts: structuredClone(accounts), audit: audit.slice(0, 5), last_import: mockImport }
+  return request('/admin/accounts/overview/')
+}
+
+export async function saveAccount(form) {
+  if (!USE_MOCK) {
+    return form.user_id
+      ? request(`/admin/accounts/${form.user_id}/`, { method: 'PATCH', body: form })
+      : request('/admin/accounts/', { method: 'POST', body: form })
+  }
+  if (accounts.some((a) => a.username === form.username && a.user_id !== form.user_id)) {
+    throw new ApiError('That username is already in use. Choose another.', 400)
+  }
+  if (form.user_id) {
+    accounts = accounts.map((a) => (a.user_id === form.user_id ? { ...a, ...form } : a))
+    log('Updated account', form.username)
+  } else {
+    accounts = [{ ...form, user_id: crypto.randomUUID(), account_status: 'active', last_login: null }, ...accounts]
+    log('Created account', form.username)
+  }
+}
+
+export async function setAccountStatus(account, account_status) {
+  if (!USE_MOCK) return request(`/admin/accounts/${account.user_id}/`, { method: 'PATCH', body: { account_status } })
+  accounts = accounts.map((a) => (a.user_id === account.user_id ? { ...a, account_status } : a))
+  log(account_status === 'suspended' ? 'Suspended account' : 'Activated account', account.username)
+}
