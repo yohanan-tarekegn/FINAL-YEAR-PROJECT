@@ -21,7 +21,7 @@ I/                         documentation (Final_Project_Documentation_v5.md is t
 II/frontend/               React + Vite app (see II/frontend/README.md)
   src/services/            the only files that call the API
   src/mocks/               sample data shaped like the data dictionary
-II/backend/                Django + DRF project (to be created, phase 1)
+II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth API, audit), academic/ (department, programme, student, staff)
 CLAUDE.md
 ```
 
@@ -37,13 +37,16 @@ npm run build
 
 `VITE_USE_MOCK=true` (default) uses sample data; set `VITE_USE_MOCK=false` in `.env` to call Django.
 
-Backend (run in `II/backend/`; planned, not created yet — update this section when phase 1 lands):
+Backend (run in `II/backend/`; Python 3.13, `python -m venv .venv && .venv/bin/pip install -r requirements.txt`):
 
 ```
 python manage.py migrate
-python manage.py runserver
-python manage.py test
+python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
+python manage.py runserver                                  # http://localhost:8000
+python manage.py test                                       # uses config.settings.test automatically
 ```
+
+Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`; see `.env.example`). Roles are `student, lecturer, advisor, head, admin, placement`; protect views with `accounts.permissions.role_required(...)`.
 
 ## Rules
 
