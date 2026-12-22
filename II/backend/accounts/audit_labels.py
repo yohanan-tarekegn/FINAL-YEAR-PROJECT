@@ -5,6 +5,8 @@ LABELS = {
     'account_status_changed': 'Changed account status', 'account_role_changed': 'Changed role',
     'assessment_created': 'Added assessment', 'assessment_updated': 'Updated assessment',
     'assessment_deleted': 'Deleted assessment', 'scores_recorded': 'Recorded scores',
+    'advising_session_created': 'Recorded advising session', 'advising_session_updated': 'Updated advising session',
+    'advising_recommendation_created': 'Recorded recommendation',
     'data_import': 'Imported data', 'configuration_changed': 'Changed system setting',
 }
 ACCOUNT_ACTIONS = ['account_created', 'account_updated', 'account_status_changed', 'account_role_changed']

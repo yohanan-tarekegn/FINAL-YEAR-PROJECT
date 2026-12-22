@@ -56,3 +56,8 @@
 .summary-line { margin-bottom: 12px; }
 .summary-line small { color: var(--ink-soft); }
 .keys b { text-align: right; }
+
+.topic-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.guidance { margin-top: 12px; }
+.guidance ul, .advice { padding-left: 20px; display: grid; gap: 6px; }
+.advice { list-style: none; padding: 0; }

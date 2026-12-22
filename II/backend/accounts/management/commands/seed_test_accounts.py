@@ -70,6 +70,19 @@ class Command(BaseCommand):
         CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
             instructor_staff=Staff.objects.get(user__username='mulu.t'))
 
+        # The sample advisor advises the sample CS student, with one sample session and recommendation.
+        from datetime import date, timedelta
+        from django.utils import timezone
+        from academic.models import Staff
+        from advising.models import AdvisingRecommendation, AdvisingSession, AdvisorAssignment
+        student, advisor = Student.objects.get(user__username='selam.b'), Staff.objects.get(user__username='hana.g')
+        if not AdvisorAssignment.objects.filter(student=student).exists():
+            AdvisorAssignment.objects.create(student=student, advisor_staff=advisor, assigned_from=date(2023, 9, 1))
+            session = AdvisingSession.objects.create(student=student, advisor_staff=advisor, summary='Sample session: reviewed the course load.',
+                                                     session_datetime=timezone.now() - timedelta(days=14))
+            AdvisingRecommendation.objects.create(student=student, advising_session=session, recommendation_type='workload',
+                                                  recommendation_text='Sample advice: keep the weekly lab time free.', created_at=timezone.now())
+
         self.stdout.write(f'{created} new, {len(ACCOUNTS) - created} existing test accounts.')
         self.stdout.write('Usernames: ' + ', '.join(a[0] for a in ACCOUNTS))
         if generated and created:
