@@ -27,6 +27,7 @@ import RecommendationsPage from './pages/advisor/RecommendationsPage.jsx'
 import WorkloadPage from './pages/student/WorkloadPage.jsx'
 import AdvisorWorkloadPage from './pages/advisor/AdvisorWorkloadPage.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
+import StudyPlanPage from './pages/student/StudyPlanPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -61,6 +62,7 @@ const PAGES = {
   '/student/notifications': <NotificationsPage />,
   '/lecturer/notifications': <NotificationsPage />,
   '/advisor/notifications': <NotificationsPage />,
+  '/student/study-plan': <StudyPlanPage />,
   '/admin/audit': <AuditPage />,
 }
 

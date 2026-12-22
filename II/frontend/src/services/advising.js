@@ -23,3 +23,8 @@ export const getAdviseeWorkload = live((id, period) => request(`/advisor/advisee
 export const getNotifications = live(() => request('/notifications/'))
 export const markRead = live((id) => request(`/notifications/${id}/read/`, { method: 'POST' }))
 export const markAllRead = live(() => request('/notifications/read-all/', { method: 'POST' }))
+
+export const getStudyPlan = live(() => request('/students/me/study-plan/'))
+export const addStudyItem = live((body) => request('/students/me/study-plan/items/', { method: 'POST', body }))
+export const editStudyItem = live((id, body) => request(`/study-plan-items/${id}/`, { method: 'PATCH', body }))
+export const saveAvailability = live((slots) => request('/students/me/study-plan/availability/', { method: 'PUT', body: { slots } }))

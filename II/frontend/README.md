@@ -99,3 +99,11 @@ Lecturer role only; each lecturer sees only offerings assigned to them (others a
 - `GET /api/v1/students/me/workload/?period=<id>` and advisor `GET /api/v1/advisor/advisees/<id>/workload/` - credits, timetable overlaps, exam conflicts, deadlines, repeated courses, prerequisite issues, suggestions. A *concern* appears only when the matching setting is entered in System Configuration (`workload_max_credits`, `deadline_window_days`, `deadline_window_max`); otherwise the facts are shown with a note.
 - `GET /api/v1/notifications/` (own only; also creates study-task reminders for eligible students), `POST /api/v1/notifications/<id>/read/`, `POST /api/v1/notifications/read-all/`
 - Admin: `/api/v1/admin/structure/timetable-events/` (list, create, PATCH, DELETE)
+
+## Study planner (phase 10)
+
+CS students only (the departments set in System Configuration); others get `{eligible: false}` / 403.
+
+- `GET /api/v1/students/me/study-plan/` - tasks, weekly availability, registered courses, suggested schedule, problems, overloaded periods, suggested tasks
+- `POST /api/v1/students/me/study-plan/items/`, `PUT /api/v1/students/me/study-plan/availability/` (`{slots: [{day_of_week 1-7, start_time, end_time}]}`)
+- `PATCH /api/v1/study-plan-items/:id/` - status (Figure 4.4 lifecycle) and/or `title, description, offering, due_date, estimated_minutes, planned_start, planned_end`; completed and cancelled tasks are final
