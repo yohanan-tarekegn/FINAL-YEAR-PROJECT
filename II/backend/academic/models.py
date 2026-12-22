@@ -159,3 +159,29 @@ class SemesterSummary(models.Model):
             models.UniqueConstraint(fields=['student', 'academic_period'], name='unique_summary_per_period'),
             models.CheckConstraint(condition=models.Q(semester_credits__gte=0), name='summary_credits_not_negative'),
         ]
+
+
+class CourseResult(models.Model):
+    """Official final result of one registration attempt (Table 4.4). Never holds a prediction."""
+
+    FINAL = 'final'
+    course_result_id = _id()
+    registration = models.OneToOneField(Registration, on_delete=models.PROTECT, related_name='course_result')
+    total_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    letter_grade = models.CharField(max_length=5, null=True, blank=True)
+    grade_points = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
+    result_status = models.CharField(max_length=25)
+    finalized_by = models.ForeignKey(Staff, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    finalized_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=models.Q(grade_points__isnull=True) | models.Q(grade_points__gte=0), name='result_points_not_negative')]
+
+
+class Prerequisite(models.Model):
+    prerequisite_id = _id()
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='prerequisites')
+    prerequisite_course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='required_by')
+    prerequisite_type = models.CharField(max_length=30)
+    is_verified = models.BooleanField(default=False)  # set only when confirmed from approved curriculum documents

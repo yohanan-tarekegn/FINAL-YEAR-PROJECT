@@ -49,3 +49,10 @@
 
 .tasks li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .tasks label { cursor: default; flex: 1; }
+
+.profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 32px; }
+.profile dt { color: var(--ink-soft); font-size: 0.9375rem; }
+.profile dd { font-weight: 600; overflow-wrap: anywhere; }
+.summary-line { margin-bottom: 12px; }
+.summary-line small { color: var(--ink-soft); }
+.keys b { text-align: right; }

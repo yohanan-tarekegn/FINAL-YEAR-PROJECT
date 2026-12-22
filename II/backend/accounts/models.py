@@ -105,3 +105,15 @@ class AuditLog(models.Model):
             actor_user=actor, action=action, resource_type=resource_type,
             resource_id=resource_id, context_summary=context or None,
         )
+
+
+class SystemConfiguration(models.Model):
+    """Table 4.9: non-secret, configurable academic settings (NFR-30)."""
+
+    PASS_GRADE_POINTS = 'minimum_pass_grade_points'  # unset until the approved grading rule is supplied
+
+    configuration_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    configuration_key = models.CharField(max_length=100, unique=True)
+    configuration_value = models.TextField()
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
