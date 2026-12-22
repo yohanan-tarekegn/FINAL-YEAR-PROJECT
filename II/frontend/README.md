@@ -113,3 +113,13 @@ CS students only (the departments set in System Configuration); others get `{eli
 No model is built or trained. These endpoints only read stored results of completed runs of *approved* model versions; with none, `model_available` is false and the page says there is no approved model yet. No endpoint writes a prediction.
 
 - `GET /api/v1/students/me/predictions/`, advisor `GET /api/v1/advisor/advisees/<id>/predictions/` (assigned advisees only)
+
+## Selection guidance (phase 12)
+
+Rule-based only. The data dictionary stores eligibility criteria as policy text, so the system does not decide eligibility. It refuses to evaluate (blocked, with reasons) unless the policy version is verified, has a source reference and is in effect, the cycle stage is open, a catalogue exists and the student has saved preferences. When it can evaluate, it records an advisory comparison with the policy version and the student's official results, and the outcome is "needs review". Official decisions are entered only by placement personnel and are shown apart from the advice.
+
+Student (own data only; Stage Two needs a recorded Pre-Engineering selection, else 403):
+- `GET /api/v1/students/me/selection/`, `PUT .../selection/preferences/` (`{stage, preferences:[{id, interest_notes}]}`, list order is the rank), `POST .../selection/evaluate/` (`{stage}`)
+
+Placement personnel only (administrators have no route to these):
+- `/api/v1/placement/{cycles,fields,engineering-options,policies,policy-versions,selections,decisions}/` (list, create, PATCH, DELETE where allowed), read-only `evaluations/` and `evaluations/<id>/`, `student-choices/`

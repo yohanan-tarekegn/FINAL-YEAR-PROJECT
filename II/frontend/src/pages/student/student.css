@@ -66,3 +66,8 @@
 .suggestions { list-style: none; padding: 0; display: grid; gap: 8px; }
 .suggestions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .schedule-day h3 { margin: 12px 0 4px; font-size: 1rem; }
+
+.rank-list { display: grid; gap: var(--space-3, 12px); padding-left: 1.25rem; }
+.option-list { list-style: none; padding: 0; display: grid; gap: var(--space-2, 8px); }
+.estimate-box { border: 2px dashed var(--color-border-strong, #8a8a8a); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.form-actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }

@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     'students',
     'lecturer',
     'advising',
+    'placement',
 ]
 
 MIDDLEWARE = [

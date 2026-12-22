@@ -30,6 +30,8 @@ import NotificationsPage from './pages/NotificationsPage.jsx'
 import StudyPlanPage from './pages/student/StudyPlanPage.jsx'
 import PredictionsPage from './pages/student/PredictionsPage.jsx'
 import AdvisorPredictionsPage from './pages/advisor/AdvisorPredictionsPage.jsx'
+import { CyclesPage, DecisionsPage, EngineeringPage, EvaluationsPage, FieldsPage, PoliciesPage } from './pages/placement/PlacementPages.jsx'
+import SelectionPage from './pages/student/SelectionPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -67,6 +69,13 @@ const PAGES = {
   '/student/study-plan': <StudyPlanPage />,
   '/student/predictions': <PredictionsPage />,
   '/advisor/predictions': <AdvisorPredictionsPage />,
+  '/student/selection': <SelectionPage />,
+  '/placement/cycles': <CyclesPage />,
+  '/placement/fields': <FieldsPage />,
+  '/placement/engineering': <EngineeringPage />,
+  '/placement/policies': <PoliciesPage />,
+  '/placement/evaluations': <EvaluationsPage />,
+  '/placement/decisions': <DecisionsPage />,
   '/admin/audit': <AuditPage />,
 }
 
