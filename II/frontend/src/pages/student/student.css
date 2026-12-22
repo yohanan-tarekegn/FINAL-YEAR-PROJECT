@@ -46,3 +46,6 @@
   .dash__col { display: contents; }
   .dash__first { order: -1; } }
 @media (max-width: 680px) { .perf { grid-template-columns: minmax(0, 1fr); } }
+
+.tasks li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tasks label { cursor: default; flex: 1; }
