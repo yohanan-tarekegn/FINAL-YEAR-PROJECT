@@ -1,21 +1,11 @@
 """Read-only views of a student's official records. Nothing here reads the prediction tables."""
 from collections import defaultdict
-from decimal import Decimal, InvalidOperation
 
 from academic.models import (AcademicPeriod, Assessment, AssessmentResult, CourseResult, CurriculumCourse,
                              Prerequisite, Registration, SemesterSummary)
-from accounts.models import SystemConfiguration
+from accounts.config_settings import pass_threshold
 
 HISTORY_STATUSES = ['registered', 'completed', 'withdrawn']  # recorded and rejected entries are not history
-
-
-def pass_threshold():
-    """Minimum grade points to pass, or None while the approved rule has not been configured."""
-    row = SystemConfiguration.objects.filter(configuration_key=SystemConfiguration.PASS_GRADE_POINTS).first()
-    try:
-        return Decimal(row.configuration_value) if row else None
-    except InvalidOperation:
-        return None
 
 
 def _f(value):

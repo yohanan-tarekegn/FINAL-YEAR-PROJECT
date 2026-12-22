@@ -108,7 +108,7 @@ export default function UserAccountsPage() {
         </Panel>
       </div>
 
-      {editing && <AccountForm account={editing} departments={data.departments} programmes={data.programmes} onClose={() => setEditing(null)} onSaved={finish} />}
+      {editing && <AccountForm account={editing} departments={data.departments} programmes={data.programmes} curriculumVersions={data.curriculum_versions ?? []} onClose={() => setEditing(null)} onSaved={finish} />}
       {confirming && <StatusConfirm account={confirming} onClose={() => setConfirming(null)} onDone={finish} />}
     </>
   )
@@ -117,13 +117,13 @@ export default function UserAccountsPage() {
 const NEEDS_DEPARTMENT = ['lecturer', 'advisor', 'head']
 const kindOf = (role) => (role === 'student' ? 'student' : 'staff')
 
-function AccountForm({ account, departments, programmes, onClose, onSaved }) {
+function AccountForm({ account, departments, programmes, curriculumVersions, onClose, onSaved }) {
   const isNew = !account.user_id
   const [form, setForm] = useState({
     full_name: account.full_name ?? '', username: account.username ?? '', email: account.email ?? '',
     role: account.role ?? 'student', department_code: account.department_code ?? departments[0]?.code ?? '',
     programme_code: account.programme_code ?? '', student_number: account.student_number ?? '',
-    admission_year: account.admission_year ?? '', staff_number: account.staff_number ?? '', password: '',
+    admission_year: account.admission_year ?? '', curriculum_version_id: account.curriculum_version_id ?? '', staff_number: account.staff_number ?? '', password: '',
   })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -139,7 +139,7 @@ function AccountForm({ account, departments, programmes, onClose, onSaved }) {
     setBusy(true)
     setError(null)
     const payload = { user_id: account.user_id, full_name: form.full_name.trim(), username: form.username.trim(), email: form.email.trim(), role: form.role }
-    if (isStudent) Object.assign(payload, { programme_code: programme, student_number: form.student_number.trim(), admission_year: Number(form.admission_year) })
+    if (isStudent) Object.assign(payload, { programme_code: programme, student_number: form.student_number.trim(), admission_year: Number(form.admission_year), curriculum_version_id: form.curriculum_version_id || null })
     else Object.assign(payload, { staff_number: form.staff_number.trim(), department_code: needsDept ? form.department_code : null })
     if (isNew) payload.password = form.password
     try {
@@ -160,6 +160,7 @@ function AccountForm({ account, departments, programmes, onClose, onSaved }) {
           <>
             <Field as="select" label="Programme" name="programme_code" required value={programme} onChange={change}>{deptProgrammes.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</Field>
             <Field label="Student number" name="student_number" required value={form.student_number} onChange={change} />
+            <Field as="select" label="Curriculum version" name="curriculum_version_id" hint="Leave empty until the curriculum is verified." value={form.curriculum_version_id} onChange={change}><option value="">Not assigned</option>{curriculumVersions.filter((v) => v.programme_code === programme).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</Field>
             <Field label="Admission year" name="admission_year" type="number" required min="1990" value={form.admission_year} onChange={change} />
           </>
         ) : <Field label="Staff number" name="staff_number" required value={form.staff_number} onChange={change} />}

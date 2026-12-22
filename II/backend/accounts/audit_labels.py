@@ -1,0 +1,17 @@
+LABELS = {
+    'login_success': 'Logged in', 'login_failed': 'Failed login', 'login_blocked': 'Login blocked (too many attempts)',
+    'logout': 'Logged out',
+    'account_created': 'Created account', 'account_updated': 'Updated account',
+    'account_status_changed': 'Changed account status', 'account_role_changed': 'Changed role',
+    'configuration_changed': 'Changed system setting',
+}
+ACCOUNT_ACTIONS = ['account_created', 'account_updated', 'account_status_changed', 'account_role_changed']
+
+
+def label_for(action):
+    if action in LABELS:
+        return LABELS[action]
+    if action.startswith('structure_'):
+        _, resource, verb = action.split('_', 2)
+        return f'{verb.capitalize()} {resource.replace("-", " ")}'
+    return action.replace('_', ' ').capitalize()

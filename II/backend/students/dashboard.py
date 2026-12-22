@@ -2,9 +2,9 @@
 returned in separate fields: an estimate is never mixed into GPA, marks or credits."""
 from collections import Counter, defaultdict
 
-from django.conf import settings
 from django.utils import timezone
 
+from accounts.config_settings import advanced_departments
 from academic.models import (AcademicPeriod, Assessment, AssessmentResult, CurriculumCourse, Registration,
                              SemesterSummary)
 from planning.models import StudyPlan, StudyPlanItem
@@ -15,7 +15,7 @@ MAX_DEADLINES = 6
 
 
 def advanced_features(student):
-    enabled = student.programme.department.department_code in settings.ADVANCED_FEATURE_DEPARTMENTS
+    enabled = student.programme.department.department_code in advanced_departments()
     return {'prediction': enabled, 'study_plan': enabled}
 
 

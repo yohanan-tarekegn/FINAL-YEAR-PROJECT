@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from academic.models import Department, Programme, Staff, Student
+from academic.models import CurriculumVersion, Department, Programme, Staff, Student
 from .models import Role, User
 from .services import DEPARTMENT_ROLES, kind_of
 
@@ -26,6 +26,7 @@ class AccountSerializer(serializers.Serializer):
     student_number = serializers.CharField(max_length=40, required=False)
     admission_year = serializers.IntegerField(min_value=1990, required=False)
     staff_number = serializers.CharField(max_length=40, required=False)
+    curriculum_version_id = serializers.UUIDField(allow_null=True, required=False)
     account_status = serializers.ChoiceField(SETTABLE_STATUSES, required=False)
 
     def __init__(self, *args, target=None, **kwargs):
@@ -55,6 +56,20 @@ class AccountSerializer(serializers.Serializer):
             raise serializers.ValidationError('Enter a valid admission year.')
         return value
 
+    def _check_curriculum(self, attrs, errors):
+        """A student's curriculum version must belong to the student's programme (FR-14)."""
+        stored = self.target.student_profile if self.target else None
+        programme = attrs.get('programme_code') or (stored.programme.programme_code if stored else None)
+        if 'curriculum_version_id' not in attrs:
+            if stored and stored.curriculum_version_id and 'programme_code' in attrs \
+                    and attrs['programme_code'] != stored.programme.programme_code:
+                attrs['curriculum_version_id'] = None  # the old version belonged to the old programme
+            return
+        if attrs['curriculum_version_id'] is not None:
+            version = CurriculumVersion.objects.filter(pk=attrs['curriculum_version_id']).select_related('programme').first()
+            if version is None or version.programme.programme_code != programme:
+                errors['curriculum_version_id'] = "Choose a curriculum version of the student's programme."
+
     def validate(self, attrs):
         creating = self.target is None
         if creating:
@@ -82,6 +97,7 @@ class AccountSerializer(serializers.Serializer):
                 errors['programme_code'] = 'Choose an existing programme.'
             if 'student_number' in attrs and self._taken(Student, 'student_number', attrs['student_number']):
                 errors['student_number'] = 'That student number is already in use.'
+            self._check_curriculum(attrs, errors)
             for f in ('department_code', 'staff_number'):
                 attrs.pop(f, None)
         else:
@@ -101,7 +117,7 @@ class AccountSerializer(serializers.Serializer):
             code = attrs.get('department_code')
             if code and not Department.objects.filter(department_code=code).exists():
                 errors['department_code'] = 'Choose an existing department.'
-            for f in ('programme_code', 'student_number', 'admission_year'):
+            for f in ('programme_code', 'student_number', 'admission_year', 'curriculum_version_id'):
                 attrs.pop(f, None)
         if errors:
             raise serializers.ValidationError(errors)
