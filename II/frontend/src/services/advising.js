@@ -1,0 +1,19 @@
+import { USE_MOCK } from '../config/env.js'
+import { ApiError, request } from './http.js'
+
+// Advising works on real records, so it needs the Django backend (no preview data).
+const live = (fn) => (...args) =>
+  USE_MOCK ? Promise.reject(new ApiError('This page needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)) : fn(...args)
+
+export const getStudentAdvising = live(() => request('/students/me/advising/'))
+export const askGuidance = live((topic) => request('/students/me/advising/guidance/', { method: 'POST', body: { topic } }))
+
+export const getAdvisorDashboard = live(() => request('/advisor/dashboard/'))
+export const getAdvisees = live(() => request('/advisor/advisees/'))
+export const getAdviseeProgress = live((id) => request(`/advisor/advisees/${id}/progress/`))
+export const getAdvisorSessions = live(() => request('/advisor/sessions/'))
+export const addSession = live((body) => request('/advisor/sessions/', { method: 'POST', body }))
+export const updateSession = live((id, body) => request(`/advisor/sessions/${id}/`, { method: 'PATCH', body }))
+export const getAdvisorRecommendations = live(() => request('/advisor/recommendations/'))
+export const addRecommendation = live((body) => request('/advisor/recommendations/', { method: 'POST', body }))
+export const getAssignmentChoices = live(() => request('/admin/structure/advisor-assignments/choices/'))

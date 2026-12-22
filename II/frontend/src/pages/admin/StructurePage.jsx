@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Dialog, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
+import { getAssignmentChoices } from '../../services/advising.js'
 import { deleteStructure, getInstructors, listStructure, saveStructure } from '../../services/adminSystem.js'
 import './admin.css'
 
@@ -51,13 +52,18 @@ const RESOURCES = [
       { name: 'academic_period', label: 'Academic period', type: 'select', required: true, options: (l) => opt(l.periods.filter((p) => p.status !== 'closed'), 'academic_period_id', (p) => `${p.academic_year} ${p.semester}`) },
       { name: 'section', label: 'Section', required: true, initial: 'A' },
       { name: 'instructor_staff', label: 'Instructor (optional)', type: 'select', options: (l) => opt(l.instructors, 'staff_id', (i) => `${i.full_name} (${i.staff_number})`) }] },
+  { key: 'advisor-assignments', label: 'Advisor assignments', idKey: 'advisor_assignment_id', noun: 'advisor assignment', base: 'advisor-assignments',
+    columns: [['student_number', 'Student'], ['student_name', 'Name'], ['advisor_name', 'Advisor'], ['assigned_from', 'From'], ['assigned_to', 'To']],
+    fields: [{ name: 'student', label: 'Student', type: 'select', required: true, options: (l) => opt(l.choices.students, 'student_id', (s) => s.label) },
+      { name: 'advisor_staff', label: 'Advisor (same department)', type: 'select', required: true, options: (l) => opt(l.choices.advisors, 'staff_id', (a) => a.label) },
+      { name: 'assigned_from', label: 'From', type: 'date', required: true }, { name: 'assigned_to', label: 'To (set a date to end the assignment)', type: 'date' }] },
 ]
 
 async function loadLookups() {
-  const [departments, programmes, courses, periods, curricula, instructors] = await Promise.all([
+  const [departments, programmes, courses, periods, curricula, instructors, choices] = await Promise.all([
     listStructure('departments'), listStructure('programmes'), listStructure('courses'),
-    listStructure('periods'), listStructure('curricula'), getInstructors()])
-  return { departments, programmes, courses, periods, curricula, instructors }
+    listStructure('periods'), listStructure('curricula'), getInstructors(), getAssignmentChoices()])
+  return { departments, programmes, courses, periods, curricula, instructors, choices }
 }
 
 export default function StructurePage() {

@@ -18,6 +18,12 @@ import LecturerCoursesPage from './pages/lecturer/CoursesPage.jsx'
 import ClassListsPage from './pages/lecturer/ClassListsPage.jsx'
 import AssessmentsPage from './pages/lecturer/AssessmentsPage.jsx'
 import LecturerResultsPage from './pages/lecturer/ResultsPage.jsx'
+import AdvisingPage from './pages/student/AdvisingPage.jsx'
+import AdvisorDashboard from './pages/advisor/AdvisorDashboard.jsx'
+import AdviseesPage from './pages/advisor/AdviseesPage.jsx'
+import StudentProgressPage from './pages/advisor/StudentProgressPage.jsx'
+import SessionsPage from './pages/advisor/SessionsPage.jsx'
+import RecommendationsPage from './pages/advisor/RecommendationsPage.jsx'
 import AuditPage from './pages/admin/AuditPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -41,6 +47,12 @@ const PAGES = {
   '/lecturer/classes': <ClassListsPage />,
   '/lecturer/assessments': <AssessmentsPage />,
   '/lecturer/results': <LecturerResultsPage />,
+  '/student/advising': <AdvisingPage />,
+  '/advisor/dashboard': <AdvisorDashboard />,
+  '/advisor/advisees': <AdviseesPage />,
+  '/advisor/progress': <StudentProgressPage />,
+  '/advisor/sessions': <SessionsPage />,
+  '/advisor/recommendations': <RecommendationsPage />,
   '/admin/audit': <AuditPage />,
 }
 

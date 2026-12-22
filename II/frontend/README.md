@@ -87,3 +87,9 @@ Lecturer role only; each lecturer sees only offerings assigned to them (others a
 - `POST /api/v1/lecturer/courses/<offering_id>/assessments/`, `PATCH|DELETE /api/v1/lecturer/assessments/<id>/`
 - `GET|PUT /api/v1/lecturer/assessments/<id>/scores/` (`{scores: [{registration_id, score}]}`; all-or-nothing)
 - `GET /api/v1/lecturer/results/` - read-only final results of own courses
+
+## Advising (phase 8, no AI)
+
+- Student: `GET /api/v1/students/me/advising/` (advisor, recommendations, session dates; session notes are not shown), `POST /api/v1/students/me/advising/guidance/` `{topic}` (`outstanding|prerequisites|repeats|progress|other`). Rule-based, nothing stored; falls back to a referral to the advisor.
+- Advisor (only students with a current assignment, others 404): `GET /api/v1/advisor/{dashboard,advisees,sessions,recommendations}/`, `GET advisees/<id>/progress/`, `POST sessions/`, `PATCH sessions/<id>/`, `POST recommendations/`
+- Admin: `/api/v1/admin/structure/advisor-assignments/` (+ `choices/`); assignments are ended with a date, never deleted.
