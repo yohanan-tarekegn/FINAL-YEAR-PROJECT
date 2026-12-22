@@ -10,6 +10,7 @@ from academic.admin_views import StructureViewSet
 from academic.admin_serializers import Checked
 from academic.models import Staff, Student
 from accounts.models import Role
+from accounts.notifications import notify
 from accounts.permissions import role_required
 from .models import AdvisorAssignment
 
@@ -48,6 +49,12 @@ class AssignmentSerializer(Checked):
 class AssignmentViewSet(StructureViewSet):
     resource, serializer_class = 'advisor-assignment', AssignmentSerializer
     queryset = AdvisorAssignment.objects.select_related('student__user', 'advisor_staff__user').order_by('-assigned_from', 'student__student_number')
+
+    def perform_create(self, serializer):
+        a = serializer.save()
+        notify(a.student.user, 'Advisor assigned', f'{a.advisor_staff.user.full_name} is now your academic advisor.', 'assignment')
+        notify(a.advisor_staff.user, 'New advisee', f'{a.student.user.full_name} ({a.student.student_number}) was assigned to you.', 'assignment')
+        self.audit('created', a)
 
     def check_deletable(self, instance):
         raise serializers.ValidationError('An assignment is kept as history. Set an end date to end it.')

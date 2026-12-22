@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from accounts.models import Role
 from .models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, CurriculumVersion, Department,
-                     Prerequisite, Programme, Registration, Staff)
+                     Prerequisite, Programme, Registration, Staff, TimetableEvent)
 
 
 class Checked(serializers.ModelSerializer):
@@ -218,4 +218,26 @@ class OfferingSerializer(Checked):
             raise serializers.ValidationError('The instructor must be a lecturer.')
         self.require_unique(CourseOffering, 'That section is already offered in this period.',
                             course=course, academic_period=period, section=self.current(attrs, 'section'))
+        return attrs
+
+
+class TimetableEventSerializer(Checked):
+    course_code = serializers.CharField(source='offering.course.course_code', read_only=True)
+    period_label = serializers.CharField(source='offering.academic_period.label', read_only=True)
+    section = serializers.CharField(source='offering.section', read_only=True)
+    event_type = serializers.ChoiceField(['lecture', 'lab', 'tutorial', 'examination'])
+
+    class Meta:
+        model = TimetableEvent
+        fields = ['timetable_event_id', 'offering', 'course_code', 'section', 'period_label', 'event_type',
+                  'start_datetime', 'end_datetime', 'location']
+        read_only_fields = ['timetable_event_id']
+
+    def validate(self, attrs):
+        start, end = self.current(attrs, 'start_datetime'), self.current(attrs, 'end_datetime')
+        if end <= start:
+            raise serializers.ValidationError('The event must end after it starts.')
+        offering = self.current(attrs, 'offering')
+        if offering.academic_period.status == 'closed':
+            raise serializers.ValidationError('A closed period cannot get timetable changes.')
         return attrs

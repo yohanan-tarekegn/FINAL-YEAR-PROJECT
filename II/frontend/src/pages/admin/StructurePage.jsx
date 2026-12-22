@@ -52,6 +52,12 @@ const RESOURCES = [
       { name: 'academic_period', label: 'Academic period', type: 'select', required: true, options: (l) => opt(l.periods.filter((p) => p.status !== 'closed'), 'academic_period_id', (p) => `${p.academic_year} ${p.semester}`) },
       { name: 'section', label: 'Section', required: true, initial: 'A' },
       { name: 'instructor_staff', label: 'Instructor (optional)', type: 'select', options: (l) => opt(l.instructors, 'staff_id', (i) => `${i.full_name} (${i.staff_number})`) }] },
+  { key: 'timetable-events', label: 'Timetable', idKey: 'timetable_event_id', noun: 'timetable event', filter: { param: 'offering', lookup: 'offerings', id: 'offering_id', label: (o) => `${o.course_code} ${o.section}, ${o.period_label}` },
+    columns: [['course_code', 'Course'], ['section', 'Section'], ['event_type', 'Type'], ['start_datetime', 'Starts', (v) => new Date(v).toLocaleString()], ['end_datetime', 'Ends', (v) => new Date(v).toLocaleString()], ['location', 'Location']],
+    fields: [{ name: 'offering', label: 'Course offering', type: 'select', required: true, options: (l) => opt(l.offerings, 'offering_id', (o) => `${o.course_code} ${o.section}, ${o.period_label}`) },
+      { name: 'event_type', label: 'Type', type: 'select', required: true, fixed: [['lecture', 'Lecture'], ['lab', 'Lab'], ['tutorial', 'Tutorial'], ['examination', 'Examination']], initial: 'lecture' },
+      { name: 'start_datetime', label: 'Starts', type: 'datetime-local', required: true }, { name: 'end_datetime', label: 'Ends', type: 'datetime-local', required: true },
+      { name: 'location', label: 'Location (optional)' }] },
   { key: 'advisor-assignments', label: 'Advisor assignments', idKey: 'advisor_assignment_id', noun: 'advisor assignment', base: 'advisor-assignments',
     columns: [['student_number', 'Student'], ['student_name', 'Name'], ['advisor_name', 'Advisor'], ['assigned_from', 'From'], ['assigned_to', 'To']],
     fields: [{ name: 'student', label: 'Student', type: 'select', required: true, options: (l) => opt(l.choices.students, 'student_id', (s) => s.label) },
@@ -60,10 +66,10 @@ const RESOURCES = [
 ]
 
 async function loadLookups() {
-  const [departments, programmes, courses, periods, curricula, instructors, choices] = await Promise.all([
+  const [departments, programmes, courses, periods, curricula, instructors, choices, offerings] = await Promise.all([
     listStructure('departments'), listStructure('programmes'), listStructure('courses'),
-    listStructure('periods'), listStructure('curricula'), getInstructors(), getAssignmentChoices()])
-  return { departments, programmes, courses, periods, curricula, instructors, choices }
+    listStructure('periods'), listStructure('curricula'), getInstructors(), getAssignmentChoices(), listStructure('offerings')])
+  return { departments, programmes, courses, periods, curricula, instructors, choices, offerings }
 }
 
 export default function StructurePage() {
@@ -136,7 +142,9 @@ function RecordForm({ resource, lookups, record, onClose, onSaved }) {
   const id = record[resource.idKey]
   const initial = () => Object.fromEntries(resource.fields.map((f) => {
     const preset = f.name === resource.filter?.param && record.initialFilter ? record.initialFilter : undefined
-    return [f.name, record[f.name] ?? preset ?? f.initial ?? (f.type === 'checkbox' ? false : '')]
+    const stored = f.type === 'datetime-local' && record[f.name]
+      ? new Date(new Date(record[f.name]).getTime() - new Date(record[f.name]).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : record[f.name]
+    return [f.name, stored ?? preset ?? f.initial ?? (f.type === 'checkbox' ? false : '')]
   }))
   const [form, setForm] = useState(initial)
   const [error, setError] = useState(null)
@@ -147,7 +155,7 @@ function RecordForm({ resource, lookups, record, onClose, onSaved }) {
     setBusy(true)
     setError(null)
     const body = Object.fromEntries(resource.fields.map((f) => {
-      const v = form[f.name]
+      const v = f.type === 'datetime-local' && form[f.name] ? new Date(form[f.name]).toISOString() : form[f.name]
       return [f.name, f.type === 'checkbox' ? v : v === '' ? (f.required ? '' : null) : f.type === 'number' && f.name.startsWith('recommended') ? Number(v) : v]
     }))
     try {

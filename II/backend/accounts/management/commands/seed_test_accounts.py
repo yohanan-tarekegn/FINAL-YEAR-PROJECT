@@ -65,14 +65,31 @@ class Command(BaseCommand):
         for username, seed in [('selam.b', seed_cs_student), ('yonas.g', seed_basic_student)]:
             seed(Student.objects.get(user__username=username))
 
+        from datetime import date, timedelta
+        from django.utils import timezone
         # The sample lecturer teaches this semester's sample courses (so the lecturer workspace has data).
         from academic.models import CourseOffering, Staff
         CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
             instructor_staff=Staff.objects.get(user__username='mulu.t'))
 
+        # A fictional weekly timetable for the sample CS student's courses, with one deliberate overlap and one exam clash.
+        from datetime import datetime, time, timedelta as td
+        from academic.models import TimetableEvent
+        if not TimetableEvent.objects.exists():
+            monday = date.today() + td(days=(7 - date.today().weekday()) % 7 or 7)
+            slots = {'SAMPLE-401': [('lecture', 0, 8, 10), ('examination', 30, 9, 12)], 'SAMPLE-402': [('lecture', 0, 9, 11)],
+                     'SAMPLE-403': [('lecture', 1, 8, 10), ('examination', 30, 11, 13)], 'SAMPLE-404': [('lab', 2, 14, 17)],
+                     'SAMPLE-405': [('lecture', 3, 10, 12)]}
+            for code, events in slots.items():
+                offering = CourseOffering.objects.filter(course__course_code=code, academic_period__status='open').first()
+                for kind, day, h1, h2 in events:
+                    day_date = monday + td(days=day)
+                    TimetableEvent.objects.create(
+                        offering=offering, event_type=kind, location='Sample room',
+                        start_datetime=timezone.make_aware(datetime.combine(day_date, time(h1))),
+                        end_datetime=timezone.make_aware(datetime.combine(day_date, time(h2))))
+
         # The sample advisor advises the sample CS student, with one sample session and recommendation.
-        from datetime import date, timedelta
-        from django.utils import timezone
         from academic.models import Staff
         from advising.models import AdvisingRecommendation, AdvisingSession, AdvisorAssignment
         student, advisor = Student.objects.get(user__username='selam.b'), Staff.objects.get(user__username='hana.g')

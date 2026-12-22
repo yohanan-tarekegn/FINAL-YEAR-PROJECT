@@ -11,8 +11,9 @@ from rest_framework.views import APIView
 
 from academic.models import SemesterSummary, Staff, Student
 from accounts.models import AuditLog, Role
+from accounts.notifications import notify
 from accounts.permissions import role_required
-from students import records
+from students import records, workload
 from .models import AdvisingRecommendation, AdvisingSession, AdvisorAssignment
 
 RECOMMENDATION_TYPES = ['course_selection', 'repeated_course', 'academic_support', 'workload', 'other']
@@ -89,6 +90,18 @@ class ProgressView(AdvisorView):
             'semesters': [{'period': x.academic_period.label, 'credits': float(x.semester_credits),
                            'semester_gpa': float(x.semester_gpa) if x.semester_gpa is not None else None,
                            'cumulative_gpa': float(x.cumulative_gpa) if x.cumulative_gpa is not None else None} for x in summaries]})
+
+
+class WorkloadView(AdvisorView):
+    """Workload of one advisee (FR-58)."""
+
+    def get(self, request, student_id):
+        s = self.advisee(request, student_id)
+        s = Student.objects.select_related('programme__department').get(pk=s.pk)
+        try:
+            return Response(workload.build(s, request.query_params.get('period')))
+        except (ValueError, DjangoValidationError):
+            return Response({'detail': 'Choose a listed period.'}, status=400)
 
 
 def session_payload(s):
@@ -179,6 +192,7 @@ class RecommendationsView(AdvisorView):
             return Response({'detail': str(e)}, status=400)
         except DjangoValidationError:
             return Response({'detail': 'Check the recommendation details and try again.'}, status=400)
+        notify(student.user, 'New advice from your advisor', 'Your advisor recorded a recommendation. Open Advising to read it.', 'recommendation')
         AuditLog.record('advising_recommendation_created', actor=request.user, resource_type='AdvisingRecommendation',
                         resource_id=r.pk, student=str(student.pk), type=kind)
         return Response({'advising_recommendation_id': str(r.pk)}, status=201)

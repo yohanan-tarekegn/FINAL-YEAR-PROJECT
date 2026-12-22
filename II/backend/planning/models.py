@@ -31,3 +31,19 @@ class StudyPlanItem(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(estimated_minutes__gt=0), name='study_item_minutes_positive')]
+
+
+class StudyAvailability(models.Model):
+    """A recurring weekly slot in which the student can study (Table 4.6). day_of_week: 1 = Monday ... 7 = Sunday."""
+
+    availability_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    study_plan = models.ForeignKey(StudyPlan, on_delete=models.CASCADE, related_name='availability')
+    day_of_week = models.SmallIntegerField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(day_of_week__gte=1, day_of_week__lte=7), name='availability_day_valid'),
+            models.CheckConstraint(condition=models.Q(end_time__gt=models.F('start_time')), name='availability_end_after_start'),
+        ]
