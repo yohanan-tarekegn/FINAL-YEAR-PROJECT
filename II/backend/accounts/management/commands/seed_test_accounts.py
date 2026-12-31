@@ -87,6 +87,9 @@ class Command(BaseCommand):
                         starts_at=timezone.make_aware(datetime.combine(day_date, time(h1))),
                         ends_at=timezone.make_aware(datetime.combine(day_date, time(h2))))
 
+        from selection.loader import load_sample
+        load_sample()  # fictional fields and departments, labelled Sample data
+
         self.stdout.write(f'{created} new, {len(ACCOUNTS) - created} existing test accounts.')
         self.stdout.write('Emails: ' + ', '.join(a[0] for a in ACCOUNTS))
         if generated and created:

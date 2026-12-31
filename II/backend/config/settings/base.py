@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     'planning',
     'predictions',
     'students',
+    'selection',
     'advising',
     'placement',
 ]
@@ -99,3 +100,6 @@ USE_TZ = True
 
 # Student registration: leave empty to accept any valid email address, or list the allowed domains (comma separated).
 ALLOWED_REGISTRATION_EMAIL_DOMAINS = [d.strip().lower() for d in os.environ.get('ALLOWED_REGISTRATION_EMAIL_DOMAINS', '').split(',') if d.strip()]
+
+# Selection advice: an option is ranked only when at least this share of its criteria weight could be checked (a proposal, editable).
+SELECTION_MIN_COVERAGE = os.environ.get('SELECTION_MIN_COVERAGE', '0.5')

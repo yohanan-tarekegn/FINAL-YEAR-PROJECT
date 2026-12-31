@@ -1,9 +1,10 @@
-from django.urls import path
+from django.urls import include, path
 
 from planning.student_views import AvailabilityView, ItemCreateView, StudyPlanView
 from . import entry, views
 
 urlpatterns = [
+    path('me/selection/', include('selection.urls')),
     path('me/dashboard/', views.DashboardView.as_view()),
     path('me/profile/', views.ProfileView.as_view()),
     path('me/academic-data/', entry.AcademicDataView.as_view()),
