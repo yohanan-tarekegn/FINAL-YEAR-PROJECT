@@ -13,7 +13,7 @@ npm run dev
 
 Open http://localhost:5173. The app starts in preview mode (`VITE_USE_MOCK=true`) with fictional sample data. Only the student pages that have sample data work in preview; the registrar, department head and lecturer pages need the Django backend.
 
-To use the backend: set `VITE_USE_MOCK=false` in `.env` (see `.env.example`). Vite forwards `/api` to `http://localhost:8000`.
+To use the backend: start it first (see `../backend/README.md`), then run `VITE_USE_MOCK=false npm run dev`, or set `VITE_USE_MOCK=false` in `.env` (see `.env.example`). Vite forwards `/api` to `http://localhost:8000`. Sign in with the fictional accounts the backend's `seed_test_accounts` command creates, for example `selam.b@example.test`.
 
 ## Where things are
 
