@@ -103,9 +103,8 @@ def submit(student, kind, student_course=None):
                                            for n, d, c, e in indicators])
         AuditLog.record('prediction_completed', actor=student.user, resource_type='PredictionRequest', resource_id=req.pk)
         if warning:  # no factor or number goes into the message
-            notify(student.user, f'Estimate for {student_course.course_offering.course.course_code} needs a look',
-                   'An estimate suggests this course may need your attention. It is an estimate, not a grade. Open Predictions or Advice for the reasons.',
-                   'early_warning')
+            notify(student, f'Estimate for {student_course.course_offering.course.course_code} needs a look. It is an estimate, not a grade. '
+                            'Open Predictions or Advice for the reasons.', 'warning')
     detail = None if threshold is not None or task == PredictionModel.SEMESTER else \
         'No risk threshold has been approved yet, so the course is not classified and no warning is raised.'
     return finish(PredictionRequest.COMPLETED, detail)

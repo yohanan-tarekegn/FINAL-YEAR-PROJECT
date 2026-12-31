@@ -7,6 +7,8 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
 import AcademicDataPage from './pages/student/AcademicDataPage.jsx'
+import HistoryPage from './pages/student/HistoryPage.jsx'
+import { LecturerHistoryPage, MyCoursesPage, MyStudentsPage } from './pages/lecturer/LecturerPages.jsx'
 import AdvicePage from './pages/student/AdvicePage.jsx'
 import SelectionAdvicePage from './pages/student/SelectionAdvicePage.jsx'
 import ProgressPage from './pages/student/ProgressPage.jsx'
@@ -32,6 +34,10 @@ const PAGES = {
   '/student/dashboard': <StudentDashboard />,
   '/student/academic-data': <AcademicDataPage />,
   '/student/advice': <AdvicePage />,
+  '/student/history': <HistoryPage />,
+  '/lecturer/courses': <MyCoursesPage />,
+  '/lecturer/students': <MyStudentsPage />,
+  '/lecturer/history': <LecturerHistoryPage />,
   '/student/selection-advice': <SelectionAdvicePage />,
   '/student/predictions': <PredictionsPage />,
   '/student/progress': <ProgressPage />,

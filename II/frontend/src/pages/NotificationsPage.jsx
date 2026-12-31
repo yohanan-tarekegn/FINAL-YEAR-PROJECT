@@ -4,6 +4,8 @@ import { formatDateTime } from '../config/format.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { getNotifications, markAllRead, markRead } from '../services/studentTools.js'
 
+const TYPE = { warning: 'Warning', advice: 'Advice', schedule: 'Schedule', reminder: 'Reminder' }
+
 export default function NotificationsPage() {
   const { data, error, loading, reload } = useAsync(getNotifications)
   const [problem, setProblem] = useState(null)
@@ -20,7 +22,7 @@ export default function NotificationsPage() {
           <ul className="notifications">
             {data.notifications.map((n) => (
               <li key={n.notification_id} className={n.read ? 'is-read' : 'is-unread'}>
-                <div><strong>{n.title}</strong> {!n.read && <Tag tone="warning">New</Tag>}<p>{n.message}</p><p className="muted">{formatDateTime(n.created_at)}</p></div>
+                <div><Tag tone="neutral">{TYPE[n.notification_type] ?? n.notification_type}</Tag> {!n.read && <Tag tone="warning">New</Tag>}<p>{n.message}</p><p className="muted">{formatDateTime(n.created_at)}</p></div>
                 {!n.read && <Button variant="quiet" size="sm" onClick={() => act(() => markRead(n.notification_id))}>Mark as read</Button>}
               </li>
             ))}

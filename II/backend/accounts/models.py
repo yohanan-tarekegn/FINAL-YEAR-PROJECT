@@ -124,12 +124,13 @@ class SystemConfiguration(models.Model):
 
 
 class Notification(models.Model):
-    """Table 4.9: an in-application message for one recipient (FR-86 to FR-90)."""
+    """Table 4.13: an in-application message for one student (FR-72, FR-73). Types: warning, advice, schedule, reminder.
+    A message never contains an external factor or a prediction value."""
 
+    WARNING, ADVICE, SCHEDULE, REMINDER = 'warning', 'advice', 'schedule', 'reminder'
     notification_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
-    title = models.CharField(max_length=140)
+    student = models.ForeignKey('academic.Student', on_delete=models.CASCADE, related_name='notifications')
+    notification_type = models.CharField(max_length=20)
     message = models.TextField()
-    notification_type = models.CharField(max_length=40)
-    read_at = models.DateTimeField(null=True, blank=True)
+    is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

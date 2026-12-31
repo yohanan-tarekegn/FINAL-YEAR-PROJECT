@@ -1,47 +1,46 @@
-from django.utils import timezone
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from academic.models import Student
+from .models import Role
+from .permissions import role_required
 from .models import Notification
 from .notifications import sync_study_reminders
 
 
 def payload(n):
-    return {'notification_id': str(n.pk), 'title': n.title, 'message': n.message, 'notification_type': n.notification_type,
-            'read': n.read_at is not None, 'created_at': n.created_at}
+    return {'notification_id': str(n.pk), 'message': n.message, 'notification_type': n.notification_type, 'read': n.is_read, 'created_at': n.created_at}
 
 
 class NotificationsView(APIView):
-    """Only the signed-in user's own notifications."""
-    permission_classes = [IsAuthenticated]
+    """Only the signed-in student's own notifications (FR-73)."""
+    permission_classes = [role_required(Role.STUDENT)]
 
     def get(self, request):
         student = Student.objects.filter(user=request.user).select_related('curriculum_version__programme__department').first()
-        if student:
-            sync_study_reminders(student)
-        mine = Notification.objects.filter(user=request.user)
-        return Response({'unread': mine.filter(read_at__isnull=True).count(),
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        sync_study_reminders(student)
+        mine = Notification.objects.filter(student=student)
+        return Response({'unread': mine.filter(is_read=False).count(),
                          'notifications': [payload(n) for n in mine.order_by('-created_at')[:100]]})
 
 
 class ReadView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [role_required(Role.STUDENT)]
 
     def post(self, request, notification_id):
-        n = Notification.objects.filter(pk=notification_id, user=request.user).first()
+        n = Notification.objects.filter(pk=notification_id, student__user=request.user).first()
         if n is None:
             return Response({'detail': 'Not found.'}, status=404)
-        if n.read_at is None:
-            n.read_at = timezone.now()
-            n.save(update_fields=['read_at'])
+        if not n.is_read:
+            n.is_read = True
+            n.save(update_fields=['is_read'])
         return Response(payload(n))
 
 
 class ReadAllView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [role_required(Role.STUDENT)]
 
     def post(self, request):
-        count = Notification.objects.filter(user=request.user, read_at__isnull=True).update(read_at=timezone.now())
-        return Response({'marked': count})
+        return Response({'marked': Notification.objects.filter(student__user=request.user, is_read=False).update(is_read=True)})

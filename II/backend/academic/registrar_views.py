@@ -13,6 +13,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.notifications import notify_schedule
 from accounts.models import AuditLog, Role
 from accounts.permissions import role_required
 from . import csvio
@@ -144,6 +145,7 @@ class PublishView(APIView):
         p.save(update_fields=['status', 'published_by'])
         _sync_semester_dates(p)
         AuditLog.record('schedule_published', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
+        notify_schedule(p.offerings.all(), f'The timetable for {p.label} was published.')
         return Response(period_data(p))
 
 
@@ -238,6 +240,8 @@ class EventsView(APIView):
         e = ScheduleEvent.objects.create(**clean)
         if p.status == AcademicPeriod.PUBLISHED:
             AuditLog.record('schedule_changed', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
+            if e.course_offering_id:
+                notify_schedule([e.course_offering], f'The timetable for {e.course_offering.course.course_code} was updated.')
         return Response(event_data(e), status=status.HTTP_201_CREATED)
 
 
@@ -251,6 +255,8 @@ class EventView(APIView):
             return Response({'detail': 'A closed semester cannot be changed.'}, status=status.HTTP_400_BAD_REQUEST)
         if e.academic_period.status == AcademicPeriod.PUBLISHED:
             AuditLog.record('schedule_changed', actor=request.user, resource_type='AcademicPeriod', resource_id=e.academic_period_id)
+            if e.course_offering_id:
+                notify_schedule([e.course_offering], f'The timetable for {e.course_offering.course.course_code} was updated.')
         e.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

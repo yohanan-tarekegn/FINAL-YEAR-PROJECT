@@ -6,8 +6,16 @@ from .models import Notification
 STUDY_REMINDER_DAYS = 2  # a study task is reminded about when it is planned to start within this many days
 
 
-def notify(user, title, message, kind):
-    return Notification.objects.create(user=user, title=title[:140], message=message, notification_type=kind)
+def notify(student, message, kind):
+    return Notification.objects.create(student=student, message=message, notification_type=kind)
+
+
+def notify_schedule(offerings, text):
+    """FR-72: tells every student registered in the given offerings that the published schedule changed."""
+    from academic.models import Student, StudentCourse
+    ids = StudentCourse.objects.filter(course_offering__in=offerings).exclude(course_status=StudentCourse.DROPPED).values_list('student_id', flat=True)
+    for student in Student.objects.filter(pk__in=set(ids)):
+        notify(student, text, Notification.SCHEDULE)
 
 
 def sync_study_reminders(student, today=None):
@@ -24,8 +32,8 @@ def sync_study_reminders(student, today=None):
     made = 0
     for item in items:
         day = timezone.localtime(item.planned_start).date()
-        title = f'Study task planned for {day:%d %b}: {item.task}'[:140]
-        if not Notification.objects.filter(user=student.user, notification_type='study_reminder', title=title).exists():
-            notify(student.user, title, 'This task in your study plan starts soon or its planned start has passed.', 'study_reminder')
+        text = f'Study task planned for {day:%d %b}: {item.task}'
+        if not Notification.objects.filter(student=student, notification_type=Notification.REMINDER, message=text).exists():
+            notify(student, text, Notification.REMINDER)
             made += 1
     return made
