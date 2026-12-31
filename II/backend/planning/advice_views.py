@@ -3,7 +3,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from academic.models import AcademicPeriod, Student, StudentCourse
-from accounts.models import AuditLog, Role
+from accounts.models import AuditLog, Notification, Role
+from accounts.notifications import notify
 from accounts.permissions import role_required
 from . import advice
 from .models import AdviceRecord
@@ -55,5 +56,6 @@ class AdviceView(APIView):
         except advice.AdviceError as e:
             return Response({'detail': str(e)}, status=422)
         record = AdviceRecord.objects.create(student=student, **fields)
+        notify(student, 'New advice is ready. Open Advice to read it with the reasons.', Notification.ADVICE)
         AuditLog.record('advice_created', actor=request.user, resource_type='AdviceRecord', resource_id=record.pk)
         return Response(record_payload(record), status=201)

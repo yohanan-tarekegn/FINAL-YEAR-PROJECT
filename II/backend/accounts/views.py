@@ -18,6 +18,11 @@ INACTIVE_MESSAGES = {
 }
 
 
+def _unread(user):
+    from .models import Notification
+    return Notification.objects.filter(student__user=user, is_read=False).count() if user.has_role('student') else 0
+
+
 def user_payload(user):
     """Shape expected by the front end (see II/frontend/src/mocks/users.js)."""
     return {
@@ -26,7 +31,7 @@ def user_payload(user):
         'email': user.email,
         'role': user.role_name,
         'roles': user.role_names,
-        'unread_notifications': 0,  # notifications are a later phase
+        'unread_notifications': _unread(user),
     }
 
 

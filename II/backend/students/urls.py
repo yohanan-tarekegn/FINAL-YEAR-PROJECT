@@ -4,6 +4,7 @@ from planning.advice_views import AdviceView
 from predictions.views import PredictionsView
 from planning.student_views import AvailabilityView, ItemCreateView, StudyPlanView
 from . import entry, views
+from .history import HistoryView
 
 urlpatterns = [
     path('me/selection/', include('selection.urls')),
@@ -24,6 +25,7 @@ urlpatterns = [
     path('me/study-plan/', StudyPlanView.as_view()),
     path('me/study-plan/items/', ItemCreateView.as_view()),
     path('me/study-plan/availability/', AvailabilityView.as_view()),
+    path('me/history/', HistoryView.as_view()),
     path('me/advice/', AdviceView.as_view()),
     path('me/predictions/', PredictionsView.as_view()),
     path('me/workload/', views.WorkloadView.as_view()),

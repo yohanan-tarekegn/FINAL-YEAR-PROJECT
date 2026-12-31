@@ -85,3 +85,4 @@
 .prediction-course header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .prediction-course h3 { margin: 0; }
 .indicators { margin: 4px 0 8px; padding-left: 18px; }
+.advice__item.estimate { border: 1px dashed var(--chart-estimate, #5a8fa8); border-radius: 8px; padding: 12px; }

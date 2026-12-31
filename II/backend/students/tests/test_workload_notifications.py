@@ -144,9 +144,9 @@ class NotificationTests(TestCase):
     call = WorkloadTests.call
 
     def test_own_notifications_only(self):
-        a, b = User.objects.get(email='selam.b@example.test'), User.objects.get(email='yonas.g@example.test')
-        mine = Notification.objects.create(user=a, title='Hi', message='m', notification_type='x')
-        theirs = Notification.objects.create(user=b, title='Secret', message='m', notification_type='x')
+        a, b = Student.objects.get(user__email='selam.b@example.test'), Student.objects.get(user__email='yonas.g@example.test')
+        mine = Notification.objects.create(student=a, message='Hi', notification_type='advice')
+        theirs = Notification.objects.create(student=b, message='Secret', notification_type='advice')
         c = self.login('selam.b')
         data = c.get(N).json()
         ids = [n['notification_id'] for n in data['notifications']]
@@ -154,21 +154,26 @@ class NotificationTests(TestCase):
         self.assertNotIn(str(theirs.pk), ids)
         self.assertEqual(self.call(c, 'post', f'{N}{theirs.pk}/read/').status_code, 404)
         theirs.refresh_from_db()
-        self.assertIsNone(theirs.read_at)
+        self.assertFalse(theirs.is_read)
         self.assertEqual(Client().get(N).status_code, 401)
 
+    def test_staff_have_no_notifications(self):
+        for u in ('mulu.t', 'abel.k', 'rahel.m'):
+            c = self.login(u)
+            self.assertEqual(c.get(N).status_code, 403, u)
+            self.assertEqual(self.call(c, 'post', N + 'read-all/').status_code, 403, u)
+
     def test_mark_read_and_read_all(self):
-        u = User.objects.get(email='mulu.t@example.test')
-        a = Notification.objects.create(user=u, title='A', message='m', notification_type='x')
-        Notification.objects.create(user=u, title='B', message='m', notification_type='x')
-        c = self.login('mulu.t')
+        s = Student.objects.get(user__email='yonas.g@example.test')
+        a = Notification.objects.create(student=s, message='A', notification_type='advice')
+        Notification.objects.create(student=s, message='B', notification_type='schedule')
+        c = self.login('yonas.g')
         before = c.get(N).json()['unread']
         self.assertTrue(self.call(c, 'post', f'{N}{a.pk}/read/').json()['read'])
         self.assertEqual(c.get(N).json()['unread'], before - 1)
+        self.assertEqual(c.get('/api/v1/auth/me/').json()['unread_notifications'], before - 1)
         self.assertEqual(self.call(c, 'post', N + 'read-all/').json()['marked'], before - 1)
         self.assertEqual(c.get(N).json()['unread'], 0)
-
-
 
     def test_study_reminders_are_created_once_and_only_for_open_tasks(self):
         selam = Student.objects.get(user__email='selam.b@example.test')
@@ -176,7 +181,7 @@ class NotificationTests(TestCase):
         StudyPlanItem.objects.filter(study_plan__student=selam).update(planned_start=timezone.now() + timedelta(days=60))
         StudyPlanItem.objects.filter(pk=item.pk).update(planned_start=timezone.now() + timedelta(days=1), item_status='not_started')
         c = self.login('selam.b')
-        reminders = lambda: [n for n in c.get(N).json()['notifications'] if n['notification_type'] == 'study_reminder']
+        reminders = lambda: [n for n in c.get(N).json()['notifications'] if n['notification_type'] == 'reminder']
         self.assertEqual(len(reminders()), 1)
         self.assertEqual(len(reminders()), 1)  # not duplicated
         StudyPlanItem.objects.filter(pk=item.pk).update(planned_start=timezone.now() + timedelta(days=30))
@@ -186,4 +191,4 @@ class NotificationTests(TestCase):
 
     def test_non_cs_student_gets_no_reminders(self):
         c = self.login('yonas.g')
-        self.assertEqual([n for n in c.get(N).json()['notifications'] if n['notification_type'] == 'study_reminder'], [])
+        self.assertEqual([n for n in c.get(N).json()['notifications'] if n['notification_type'] == 'reminder'], [])

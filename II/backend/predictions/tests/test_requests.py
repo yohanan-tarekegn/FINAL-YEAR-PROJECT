@@ -53,7 +53,7 @@ class RequestTests(TestCase):
         self.assertEqual(req.request_status, 'completed')
         self.assertEqual(req.model_version.version_label, 'sample-0.1')
         self.assertEqual(PredictionResult.objects.get().indicators.count(), 1)
-        self.assertTrue(Notification.objects.filter(user=self.selam.user, notification_type='early_warning').exists())
+        self.assertTrue(Notification.objects.filter(student=self.selam, notification_type='warning').exists())
         self.assertTrue(AuditLog.objects.filter(action='prediction_completed').exists())
 
     @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
@@ -79,7 +79,7 @@ class RequestTests(TestCase):
         self.assertEqual(res.status_code, 201, res.content)
         r = res.json()['result']
         self.assertEqual((r['predicted_gpa'], r['risk_class'], r['is_early_warning']), (3.1, None, False))
-        self.assertFalse(Notification.objects.filter(notification_type='early_warning').exists())
+        self.assertFalse(Notification.objects.filter(notification_type='warning').exists())
 
     @mock.patch('predictions.client.predict', side_effect=client.ServiceUnavailable('unreachable'))
     def test_stopped_service_fails_the_request_with_a_clear_message_and_no_number(self, predict):
