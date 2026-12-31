@@ -20,7 +20,7 @@ TRANSITIONS = {
 
 
 class StatusSerializer(serializers.Serializer):
-    completion_status = serializers.ChoiceField(list(TRANSITIONS))
+    item_status = serializers.ChoiceField(list(TRANSITIONS))
 
 
 class StudyPlanItemView(APIView):
@@ -28,29 +28,29 @@ class StudyPlanItemView(APIView):
 
     def patch(self, request, item_id):
         # Another student's item is a 404, so its existence is not revealed (FR-16).
-        item = get_object_or_404(StudyPlanItem.objects.select_related('study_plan__student__curriculum_version__programme__department'),
+        item = get_object_or_404(StudyPlanItem.objects.select_related('study_plan__student__curriculum_version__programme__department', 'student_course__course_offering__course'),
                                  pk=item_id, study_plan__student__user=request.user)
         if not advanced_features(item.study_plan.student)['study_plan']:
             return Response({'detail': 'Study planning is not enabled for your department.'}, status=403)
-        new = request.data.get('completion_status')
-        edits = {k: v for k, v in request.data.items() if k != 'completion_status'}
+        new = request.data.get('item_status')
+        edits = {k: v for k, v in request.data.items() if k != 'item_status'}
         if not edits and new is None:
             return Response({'detail': 'Nothing to change.'}, status=400)
         if new is not None:
-            form = StatusSerializer(data={'completion_status': new})
+            form = StatusSerializer(data={'item_status': new})
             form.is_valid(raise_exception=True)
-            new = form.validated_data['completion_status']
-            if new not in TRANSITIONS[item.completion_status]:
-                return Response({'detail': f'A task cannot move from {item.completion_status.replace("_", " ")} '
+            new = form.validated_data['item_status']
+            if new not in TRANSITIONS[item.item_status]:
+                return Response({'detail': f'A task cannot move from {item.item_status.replace("_", " ")} '
                                            f'to {new.replace("_", " ")}.'}, status=400)
         if edits:
-            if item.completion_status in ('completed', 'cancelled'):
+            if item.item_status in ('completed', 'cancelled'):
                 return Response({'detail': 'A completed or cancelled task can no longer be edited.'}, status=400)
-            form = ItemSerializer(data=edits, partial=True, context={'student': item.study_plan.student, 'period': item.study_plan.academic_period, 'item': item})
+            form = ItemSerializer(data=edits, partial=True, context={'student': item.study_plan.student, 'period': item.study_plan.academic_period})
             form.is_valid(raise_exception=True)
             for k, v in form.validated_data.items():
-                setattr(item, 'offering_id' if k == 'offering' else k, v)
+                setattr(item, 'student_course_id' if k == 'student_course' else k, v)
         if new is not None:
-            item.completion_status = new
+            item.item_status = new
         item.save()
         return Response(item_payload(item))

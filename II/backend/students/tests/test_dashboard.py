@@ -32,7 +32,7 @@ class DashboardTests(TestCase):
         return client
 
     def patch(self, client, item, status):
-        return client.patch(ITEM.format(item), {'completion_status': status}, content_type='application/json',
+        return client.patch(ITEM.format(item), {'item_status': status}, content_type='application/json',
                             HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
 
     def dashboard(self, username='selam.b'):
@@ -93,7 +93,7 @@ class DashboardTests(TestCase):
 
     def test_study_plan_items(self):
         d = self.dashboard()
-        self.assertEqual(sorted(i['completion_status'] for i in d['study_plan']),
+        self.assertEqual(sorted(i['item_status'] for i in d['study_plan']),
                          ['completed', 'in_progress', 'not_started', 'not_started'])
 
     def test_required_credits_null_without_verified_curriculum(self):
@@ -147,7 +147,7 @@ class DashboardTests(TestCase):
 
     # --- study plan item updates ---
     def item(self, status, username='selam.b'):
-        return StudyPlanItem.objects.filter(completion_status=status, study_plan__student__user__email=username + '@example.test').order_by('title').first()
+        return StudyPlanItem.objects.filter(item_status=status, study_plan__student__user__email=username + '@example.test').order_by('task').first()
 
     def test_transitions_follow_figure_4_4(self):
         client = self.login('selam.b')
@@ -157,9 +157,9 @@ class DashboardTests(TestCase):
         self.assertEqual(self.patch(client, done.pk, 'in_progress').status_code, 400)
         self.assertEqual(self.patch(client, todo.pk, 'in_progress').status_code, 200)
         res = self.patch(client, doing.pk, 'completed')
-        self.assertEqual((res.status_code, res.json()['completion_status']), (200, 'completed'))
+        self.assertEqual((res.status_code, res.json()['item_status']), (200, 'completed'))
         doing.refresh_from_db()
-        self.assertEqual(doing.completion_status, 'completed')
+        self.assertEqual(doing.item_status, 'completed')
         self.assertEqual(self.patch(client, doing.pk, 'bogus').status_code, 400)
 
     def test_cannot_change_another_students_item(self):
@@ -169,7 +169,7 @@ class DashboardTests(TestCase):
                                        academic_status='Active', visibility_accepted_at=timezone.now())
         self.assertEqual(self.patch(self.login('rival'), other.pk, 'in_progress').status_code, 404)
         other.refresh_from_db()
-        self.assertEqual(other.completion_status, 'not_started')
+        self.assertEqual(other.item_status, 'not_started')
         self.assertTrue(rival.pk)
 
     def test_item_update_requires_student_role_and_csrf(self):
@@ -177,7 +177,7 @@ class DashboardTests(TestCase):
         for username in ['mulu.t', 'abel.k', 'rahel.m']:
             self.assertEqual(self.patch(self.login(username), item.pk, 'in_progress').status_code, 403, username)
         client = self.login('selam.b')
-        res = client.patch(ITEM.format(item.pk), {'completion_status': 'in_progress'}, content_type='application/json')
+        res = client.patch(ITEM.format(item.pk), {'item_status': 'in_progress'}, content_type='application/json')
         self.assertEqual(res.status_code, 403)
         self.assertEqual(Client().patch(ITEM.format(item.pk), {}, content_type='application/json').status_code, 401)
 

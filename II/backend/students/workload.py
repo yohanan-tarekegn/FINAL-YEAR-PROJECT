@@ -1,4 +1,4 @@
-"""Workload analysis for one student and period (SUC-005, FR-49 to FR-57). Rule-based; nothing here is a prediction.
+"""Workload analysis for one student and period (FR-55 to FR-58, all departments). Rule-based; nothing here is a prediction.
 
 Facts (credit totals, overlaps, deadline dates) are always computed. A *concern* is only raised when the university's
 criterion for it has been entered in System Configuration; the criteria are not in the documentation and are never guessed.
@@ -11,7 +11,6 @@ from django.utils import timezone
 from academic.models import AcademicPeriod, AssessmentMark, Prerequisite, ScheduleEvent, StudentCourse
 from accounts import config_settings as cfg
 from . import records
-from .dashboard import advanced_features
 
 
 def _overlap(a, b):
@@ -40,8 +39,6 @@ def _suggestions(student, clashes, regs, events_by_offering):
 
 
 def build(student, period_id=None):
-    if not advanced_features(student)['study_plan']:  # workload analysis is limited to the same departments as study planning
-        return {'eligible': False}
     period = (AcademicPeriod.objects.filter(pk=period_id).first() if period_id
               else AcademicPeriod.objects.filter(status=AcademicPeriod.OPEN).order_by('-start_date').first())
     periods = [{'id': str(p.pk), 'label': p.label} for p in AcademicPeriod.objects.order_by('-start_date')]
@@ -54,16 +51,16 @@ def build(student, period_id=None):
     offering_ids = [r.course_offering_id for r in regs]
     out = {'eligible': True, 'period': {'id': str(period.pk), 'label': period.label}, 'periods': periods, 'notes': []}
 
-    # FR-49 / FR-51 credits
+    # FR-55 credits
     total = sum(float(r.course_offering.course.credit_hours) for r in regs)
     limit = cfg.number_setting(cfg.WORKLOAD_MAX_CREDITS)
     out['credits'] = {'total': total, 'courses': [{'course_code': r.course_offering.course.course_code, 'course_title': r.course_offering.course.title,
                                                   'credit_hours': float(r.course_offering.course.credit_hours)} for r in regs],
                       'limit': float(limit) if limit is not None else None, 'concern': limit is not None and total > float(limit)}
     if limit is None:
-        out['notes'].append('The credit load that counts as a concern has not been entered by the administrator, so the total is shown without a warning.')
+        out['notes'].append('The credit load that counts as a concern has not been configured by the team, so the total is shown without a warning.')
 
-    # FR-52 / FR-53 timetable and examination overlaps
+    # FR-56 timetable and examination overlaps
     events = list(ScheduleEvent.objects.filter(course_offering_id__in=offering_ids).select_related('course_offering__course').order_by('starts_at'))
     by_offering = defaultdict(list)
     for e in events:
@@ -82,7 +79,7 @@ def build(student, period_id=None):
     if not events:
         out['notes'].append('No timetable has been entered for your courses, so overlaps and examination conflicts cannot be checked.')
 
-    # FR-54 deadlines
+    # FR-57 deadlines
     marks = list(AssessmentMark.objects.filter(student_course__in=regs, due_at__isnull=False)
                  .select_related('student_course__course_offering__course').order_by('due_at'))
     for m in marks:
@@ -93,7 +90,7 @@ def build(student, period_id=None):
     days, most = cfg.number_setting(cfg.DEADLINE_WINDOW_DAYS), cfg.number_setting(cfg.DEADLINE_WINDOW_MAX)
     out['deadline_concentrations'] = []
     if days is None or most is None:
-        out['notes'].append('The rule for a deadline concentration has not been entered by the administrator, so deadlines are listed without a warning.')
+        out['notes'].append('The rule for a deadline concentration has not been configured by the team, so deadlines are listed without a warning.')
     else:
         window = timedelta(days=int(days))
         seen = set()
@@ -105,7 +102,7 @@ def build(student, period_id=None):
                 out['deadline_concentrations'].append({'from': group[0].due_date, 'to': group[-1].due_date, 'count': len(group),
                                                        'items': [f'{a.student_course.course_offering.course.course_code}: {a.assessment_type.capitalize()}' for a in group]})
 
-    # FR-55 repeated courses and prerequisite difficulties
+    # repeated courses and prerequisite difficulties
     out['repeated_courses'] = [f'{r.course_offering.course.course_code} (attempt {r.attempt_number})' for r in regs if r.attempt_number > 1]
     out['prerequisite_issues'] = []
     if cfg.pass_threshold() is None:

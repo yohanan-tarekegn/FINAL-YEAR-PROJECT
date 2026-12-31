@@ -108,8 +108,20 @@ class WorkloadTests(TestCase):
         self.assertEqual(past['period']['id'], old['id'])
         self.assertEqual(self.login('selam.b').get(W + '?period=zzz').status_code, 400)
 
-    def test_other_department_is_not_eligible(self):
-        self.assertEqual(self.workload('yonas.g'), {'eligible': False})
+    def test_workload_is_available_to_every_department(self):
+        d = self.workload('yonas.g')  # an IT student: workload applies to CS, IT and IS (prediction and study planning are CS only)
+        self.assertTrue(d['eligible'])
+        self.assertIn('credits', d)
+
+    def test_analysis_can_be_stored_and_is_the_students_own(self):
+        from planning.models import WorkloadRecord
+        c = self.login('yonas.g')
+        res = self.call(c, 'post', W, {})
+        self.assertEqual(res.status_code, 201)
+        record = WorkloadRecord.objects.get()
+        self.assertEqual(record.student.user.email, 'yonas.g@example.test')
+        self.assertIn('credits', record.findings)
+        self.assertEqual(self.call(self.login('mulu.t'), 'post', W, {}).status_code, 403)
 
     # --- access ---
     def test_access(self):
@@ -160,16 +172,16 @@ class NotificationTests(TestCase):
 
     def test_study_reminders_are_created_once_and_only_for_open_tasks(self):
         selam = Student.objects.get(user__email='selam.b@example.test')
-        item = StudyPlanItem.objects.filter(study_plan__student=selam).order_by('title').first()
-        StudyPlanItem.objects.filter(study_plan__student=selam).update(due_date=None)
-        StudyPlanItem.objects.filter(pk=item.pk).update(due_date=date.today() + timedelta(days=1), completion_status='not_started')
+        item = StudyPlanItem.objects.filter(study_plan__student=selam).order_by('task').first()
+        StudyPlanItem.objects.filter(study_plan__student=selam).update(planned_start=timezone.now() + timedelta(days=60))
+        StudyPlanItem.objects.filter(pk=item.pk).update(planned_start=timezone.now() + timedelta(days=1), item_status='not_started')
         c = self.login('selam.b')
         reminders = lambda: [n for n in c.get(N).json()['notifications'] if n['notification_type'] == 'study_reminder']
         self.assertEqual(len(reminders()), 1)
         self.assertEqual(len(reminders()), 1)  # not duplicated
-        StudyPlanItem.objects.filter(pk=item.pk).update(due_date=date.today() + timedelta(days=30))
+        StudyPlanItem.objects.filter(pk=item.pk).update(planned_start=timezone.now() + timedelta(days=30))
         other = StudyPlanItem.objects.filter(study_plan__student=selam).exclude(pk=item.pk).first()
-        StudyPlanItem.objects.filter(pk=other.pk).update(due_date=date.today(), completion_status='completed')
+        StudyPlanItem.objects.filter(pk=other.pk).update(planned_start=timezone.now(), item_status='completed')
         self.assertEqual(len(reminders()), 1)  # completed task gets none
 
     def test_non_cs_student_gets_no_reminders(self):

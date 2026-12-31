@@ -6,6 +6,7 @@ const live = (fn) => (...args) =>
   USE_MOCK ? Promise.reject(new ApiError('This page needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)) : fn(...args)
 
 export const getWorkload = live((period) => request(`/students/me/workload/${period ? `?period=${period}` : ''}`))
+export const saveWorkload = live((period) => request('/students/me/workload/', { method: 'POST', body: { period } }))
 export const getNotifications = live(() => request('/notifications/'))
 export const markRead = live((id) => request(`/notifications/${id}/read/`, { method: 'POST' }))
 export const markAllRead = live(() => request('/notifications/read-all/', { method: 'POST' }))
@@ -16,3 +17,6 @@ export const editStudyItem = live((id, body) => request(`/study-plan-items/${id}
 export const saveAvailability = live((slots) => request('/students/me/study-plan/availability/', { method: 'PUT', body: { slots } }))
 
 export const getPredictions = live(() => request('/students/me/predictions/'))
+
+export const getAdvice = live(() => request('/students/me/advice/'))
+export const requestAdvice = live((body) => request('/students/me/advice/', { method: 'POST', body }))
