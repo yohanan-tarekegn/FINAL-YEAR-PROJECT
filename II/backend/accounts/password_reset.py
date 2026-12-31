@@ -92,6 +92,6 @@ class PasswordResetConfirmView(APIView):
             return Response({'detail': ' '.join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         user.set_password(password)  # the token stops working because the password hash changed
         user.save(update_fields=['password'])
-        throttle.reset(user.username)  # a locked-out user can sign in with the new password
+        throttle.reset(user.email)  # a locked-out user can sign in with the new password
         AuditLog.record('password_changed', actor=user, resource_type='User', resource_id=user.user_id, via='reset_link')
         return Response({'detail': 'Your password has been changed. You can sign in now.'})

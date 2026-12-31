@@ -16,7 +16,7 @@ export function AuthProvider({ children }) {
     return {
       user,
       ready,
-      login: async (username, password) => keep(await auth.login(username, password)),
+      login: async (email, password) => keep(await auth.login(email, password)),
       openPreview: async (role) => keep(await auth.openPreview(role)),
       logout: async () => { await auth.logout(); setUser(null) },
     }

@@ -24,7 +24,7 @@ class RecordsTests(TestCase):
     def login(self, username):
         client = Client(enforce_csrf_checks=True)
         client.get('/api/v1/auth/csrf/')
-        client.post('/api/v1/auth/login/', {'username': username, 'password': PASSWORD}, content_type='application/json',
+        client.post('/api/v1/auth/login/', {'email': username + '@example.test', 'password': PASSWORD}, content_type='application/json',
                     HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
         return client
 
@@ -41,7 +41,7 @@ class RecordsTests(TestCase):
     # --- access ---
     def test_only_students_may_read_these_pages(self):
         for page in PAGES:
-            for username in ['mulu.t', 'hana.g', 'abel.k', 'dawit.a', 'rahel.m']:
+            for username in ['mulu.t', 'abel.k', 'rahel.m']:
                 self.assertEqual(self.login(username).get(url(page)).status_code, 403, (page, username))
             self.assertEqual(Client().get(url(page)).status_code, 401)
 
@@ -86,7 +86,7 @@ class RecordsTests(TestCase):
         self.assertEqual([a['score'] for a in compiler['assessments']], [8.0, 11.0, None])
 
     def test_rejected_and_recorded_registrations_are_not_history(self):
-        student = Student.objects.get(user__username='selam.b')
+        student = Student.objects.get(user__email='selam.b@example.test')
         offering = CourseOffering.objects.filter(registrations__student=student).first()
         Registration.objects.create(student=student, offering=offering, registration_status='rejected', attempt_number=9,
                                     registered_at='2026-01-01T00:00:00Z')
@@ -114,7 +114,7 @@ class RecordsTests(TestCase):
         self.assertEqual(len(courses), 26 - 1)  # 18 past + 2 not yet taken + 5 current
 
     def test_no_curriculum_is_reported_not_guessed(self):
-        Student.objects.filter(user__username='selam.b').update(curriculum_version=None)
+        Student.objects.filter(user__email='selam.b@example.test').update(curriculum_version=None)
         self.assertEqual(self.get('courses'), {'curriculum': None, 'courses': []})
         progress = self.get('progress')
         self.assertIsNone(progress['required_credits'])
@@ -158,7 +158,7 @@ class RecordsTests(TestCase):
             with CaptureQueriesContext(connection) as q:
                 client.get(url(page))
             counts[page] = len(q)
-        student = Student.objects.get(user__username='selam.b')
+        student = Student.objects.get(user__email='selam.b@example.test')
         offering = CourseOffering.objects.filter(registrations__student=student).first()
         for i in range(10):
             course = Course.objects.create(course_code=f'Z{i}', course_title=f'Z{i}', credit_hours=3, status='active')

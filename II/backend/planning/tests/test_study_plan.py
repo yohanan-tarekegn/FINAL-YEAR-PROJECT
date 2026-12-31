@@ -71,12 +71,12 @@ class StudyPlanApiTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_test_accounts', '--password', PASSWORD, verbosity=0)
-        cls.selam = Student.objects.get(user__username='selam.b')
+        cls.selam = Student.objects.get(user__email='selam.b@example.test')
 
     def login(self, username):
         c = Client(enforce_csrf_checks=True)
         c.get('/api/v1/auth/csrf/')
-        c.post('/api/v1/auth/login/', {'username': username, 'password': PASSWORD}, content_type='application/json',
+        c.post('/api/v1/auth/login/', {'email': username + '@example.test', 'password': PASSWORD}, content_type='application/json',
                HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
         return c
 
@@ -87,7 +87,7 @@ class StudyPlanApiTests(TestCase):
         self.c = self.login('selam.b')
 
     def test_access(self):
-        for u in ['mulu.t', 'hana.g', 'abel.k', 'dawit.a', 'rahel.m']:
+        for u in ['mulu.t', 'abel.k', 'rahel.m']:
             c = self.login(u)
             self.assertEqual(c.get(P).status_code, 403, u)
             self.assertEqual(self.call(c, 'post', P + 'items/', {}).status_code, 403, u)

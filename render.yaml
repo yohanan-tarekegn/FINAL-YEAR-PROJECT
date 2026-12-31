@@ -16,7 +16,7 @@ services:
       - { key: DATABASE_URL, sync: false }              # Supabase connection string, with ?sslmode=require
       - { key: DJANGO_ALLOWED_HOSTS, sync: false }      # the Render host name, for example your-api.onrender.com
       - { key: DJANGO_CSRF_TRUSTED_ORIGINS, sync: false } # the Vercel origin, for example https://your-app.vercel.app
-      - { key: FRONTEND_URL, sync: false }              # same Vercel origin; used in password-reset emails
+      - { key: FRONTEND_URL, sync: false }              # same Vercel origin; used in verification and password-reset emails
       - { key: DEFAULT_FROM_EMAIL, sync: false }
       - { key: EMAIL_HOST, sync: false }
       - { key: EMAIL_PORT, value: "587" }

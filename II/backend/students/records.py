@@ -15,10 +15,11 @@ def _f(value):
 def profile(student):
     user, programme = student.user, student.programme
     return {
-        'full_name': user.full_name, 'username': user.username, 'email': user.email,
+        'full_name': user.full_name, 'email': user.email,
         'student_number': student.student_number, 'admission_year': student.admission_year,
-        'academic_status': student.academic_status, 'programme_name': programme.programme_name,
-        'programme_code': programme.programme_code, 'department_name': programme.department.department_name,
+        'academic_status': student.academic_status, 'programme_name': programme.programme_name if programme else None,
+        'programme_code': programme.programme_code if programme else None,
+        'department_name': programme.department.department_name if programme else None,
         'curriculum_version': student.curriculum_version.version_name if student.curriculum_version_id else None,
     }
 

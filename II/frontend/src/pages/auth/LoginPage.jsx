@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 export default function LoginPage() {
   const { user, ready, login, openPreview } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ username: '', password: '' })
+  const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -21,7 +21,7 @@ export default function LoginPage() {
     setError(null)
     setBusy(true)
     try {
-      navigate(homePathFor((await login(form.username.trim(), form.password)).role))
+      navigate(homePathFor((await login(form.email.trim(), form.password)).role))
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -35,15 +35,16 @@ export default function LoginPage() {
       <form className="login" onSubmit={submit}>
         <h1>Log in</h1>
         {error && <Message>{error}</Message>}
-        <Field label="Username" name="username" autoComplete="username" required value={form.username} onChange={change} />
+        <Field label="Email address" name="email" type="email" autoComplete="email" required value={form.email} onChange={change} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required value={form.password} onChange={change} />
         <Button type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>
         <p><Link to="/forgot-password">Forgot your password?</Link></p>
+        <p>New student? <Link to="/register">Create your account</Link></p>
       </form>
       {USE_MOCK && (
         <div className="login__preview">
           <p>Preview mode, with sample data:</p>
-          <div><Button variant="outline" onClick={() => preview('student')}>Open student workspace</Button><Button variant="outline" onClick={() => preview('admin')}>Open administrator workspace</Button></div>
+          <div>{[['student', 'student'], ['registrar', 'registrar'], ['lecturer', 'lecturer'], ['head', 'department head']].map(([r, l]) => <Button key={r} variant="outline" onClick={() => preview(r)}>Open {l} workspace</Button>)}</div>
         </div>
       )}
     </main>

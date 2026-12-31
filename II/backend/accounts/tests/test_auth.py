@@ -22,7 +22,7 @@ class AuthTests(TestCase):
         return self.client.post(url, data or {}, content_type='application/json', HTTP_X_CSRFTOKEN=token)
 
     def login(self, username='selam', password=PASSWORD):
-        return self.post(LOGIN, {'username': username, 'password': password})
+        return self.post(LOGIN, {'email': username + '@example.test', 'password': password})
 
     def test_csrf_endpoint_sets_cookie(self):
         self.assertEqual(self.client.get(CSRF).status_code, 200)
@@ -32,16 +32,16 @@ class AuthTests(TestCase):
         res = self.login()
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {'user_id': str(self.user.user_id), 'full_name': 'Test selam',
-                                      'username': 'selam', 'role': 'student', 'unread_notifications': 0})
+                                      'email': 'selam' + '@example.test', 'role': 'student', 'roles': ['student'], 'unread_notifications': 0})
         self.assertTrue(self.client.cookies['sessionid']['httponly'])
-        self.assertEqual(self.client.get(ME).json()['username'], 'selam')
+        self.assertEqual(self.client.get(ME).json()['email'], 'selam@example.test')
 
     def test_password_is_hashed(self):
         self.assertNotEqual(self.user.password, PASSWORD)
         self.assertTrue(self.user.password.startswith(('md5$', 'pbkdf2_')))
 
     def test_login_requires_csrf_token(self):
-        res = self.client.post(LOGIN, {'username': 'selam', 'password': PASSWORD}, content_type='application/json')
+        res = self.client.post(LOGIN, {'email': 'selam' + '@example.test', 'password': PASSWORD}, content_type='application/json')
         self.assertEqual(res.status_code, 403)
         self.assertEqual(self.client.get(ME).status_code, 401)
 
@@ -51,14 +51,14 @@ class AuthTests(TestCase):
         self.assertEqual(a.json(), b.json())
 
     def test_missing_fields_400(self):
-        self.assertEqual(self.post(LOGIN, {'username': 'selam'}).status_code, 400)
+        self.assertEqual(self.post(LOGIN, {'email': 'selam' + '@example.test'}).status_code, 400)
 
     def test_non_active_accounts_are_refused_with_403(self):
-        for status in ('suspended', 'deactivated', 'locked'):
+        for status, word in (('suspended', 'suspended'), ('unverified', 'verified')):
             make_user(f'u_{status}', status=status)
             res = self.login(f'u_{status}')
             self.assertEqual(res.status_code, 403, status)
-            self.assertIn(status, res.json()['detail'].lower())
+            self.assertIn(word, res.json()['detail'].lower())
             self.assertEqual(self.client.get(ME).status_code, 401)
 
     def test_suspended_status_not_revealed_for_wrong_password(self):
@@ -88,7 +88,7 @@ class AuthTests(TestCase):
         self.user.save()
         self.assertEqual(self.client.get(ME).status_code, 401)
 
-    def test_login_is_rate_limited_per_username(self):
+    def test_login_is_rate_limited_per_email(self):
         for _ in range(5):
             self.assertEqual(self.login(password='wrong').status_code, 401)
         self.assertEqual(self.login().status_code, 429)  # even the right password is refused
@@ -105,7 +105,7 @@ class AuthTests(TestCase):
         self.login(password='wrong')
         self.login()
         self.post(LOGOUT, token=self.client.cookies['csrftoken'].value)
-        self.assertEqual(list(AuditLog.objects.order_by('occurred_at').values_list('action', flat=True)),
+        self.assertEqual(list(AuditLog.objects.order_by('created_at').values_list('action', flat=True)),
                          ['login_failed', 'login_success', 'logout'])
         self.assertNotIn('wrong', str(list(AuditLog.objects.values())))
 
@@ -116,6 +116,11 @@ class AuthTests(TestCase):
         with self.assertRaises(PermissionError):
             entry.delete()
 
-    def test_six_roles_exist(self):
-        self.assertEqual(set(Role.objects.values_list('role_name', flat=True)),
-                         {'student', 'lecturer', 'advisor', 'head', 'admin', 'placement'})
+    def test_four_roles_exist(self):
+        self.assertEqual(set(Role.objects.values_list('role_name', flat=True)), {'student', 'registrar', 'lecturer', 'head'})
+
+    def test_login_is_by_email_and_ignores_letter_case(self):
+        self.assertEqual(self.post(LOGIN, {'email': 'SELAM@Example.test', 'password': PASSWORD}).status_code, 200)
+
+    def test_username_login_is_gone(self):
+        self.assertEqual(self.post(LOGIN, {'username': 'selam', 'password': PASSWORD}).status_code, 400)

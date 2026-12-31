@@ -26,12 +26,18 @@ class Programme(models.Model):
 
 
 class Student(models.Model):
+    FIRST_YEAR, PRE_ENGINEERING, PROGRAMME = 'first_year', 'pre_engineering', 'programme'
+    STUDY_STAGES = [(FIRST_YEAR, 'First-year'), (PRE_ENGINEERING, 'Pre-Engineering'), (PROGRAMME, 'Programme student')]
+
     student_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='student_profile')
     student_number = models.CharField(max_length=40, unique=True)
     admission_year = models.SmallIntegerField()
-    academic_status = models.CharField(max_length=30)
-    programme = models.ForeignKey(Programme, on_delete=models.PROTECT, related_name='students')
+    academic_status = models.CharField(max_length=30, default='Active')
+    study_stage = models.CharField(max_length=25, choices=STUDY_STAGES, default=PROGRAMME)
+    visibility_accepted_at = models.DateTimeField()  # when the student accepted the notice of what lecturers can see
+    # Phase 2 removes this field: the programme and department come from the curriculum version (Table 4.7).
+    programme = models.ForeignKey(Programme, null=True, blank=True, on_delete=models.PROTECT, related_name='students')
     curriculum_version = models.ForeignKey(
         'CurriculumVersion', null=True, blank=True, on_delete=models.PROTECT, related_name='students')
 

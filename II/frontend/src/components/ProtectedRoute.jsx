@@ -7,6 +7,6 @@ export default function ProtectedRoute({ role }) {
   const { user, ready } = useAuth()
   if (!ready) return <Loading />
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== role) return <Navigate to={homePathFor(user.role)} replace />
+  if (!(user.roles ?? [user.role]).includes(role)) return <Navigate to={homePathFor(user.role)} replace />
   return <Outlet />
 }

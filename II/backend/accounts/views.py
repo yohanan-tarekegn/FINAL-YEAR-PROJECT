@@ -13,9 +13,8 @@ from .models import AccountStatus, AuditLog, User
 BACKEND = 'django.contrib.auth.backends.ModelBackend'
 
 INACTIVE_MESSAGES = {
-    AccountStatus.SUSPENDED: 'This account is suspended. Contact an administrator.',
-    AccountStatus.DEACTIVATED: 'This account is deactivated. Contact an administrator.',
-    AccountStatus.LOCKED: 'This account is locked. Contact an administrator.',
+    AccountStatus.UNVERIFIED: 'Your email address is not verified yet. Open the link we sent you, or request a new one.',
+    AccountStatus.SUSPENDED: 'This account is suspended. Contact the project team.',
 }
 
 
@@ -24,14 +23,15 @@ def user_payload(user):
     return {
         'user_id': str(user.user_id),
         'full_name': user.full_name,
-        'username': user.username,
+        'email': user.email,
         'role': user.role_name,
+        'roles': user.role_names,
         'unread_notifications': 0,  # notifications are a later phase
     }
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField(max_length=80)
+    email = serializers.EmailField(max_length=254)
     password = serializers.CharField(max_length=256, trim_whitespace=False)
 
 
@@ -52,21 +52,21 @@ class LoginView(APIView):
     def post(self, request):
         form = LoginSerializer(data=request.data)
         if not form.is_valid():
-            return Response({'detail': 'Enter your username and password.'}, status=status.HTTP_400_BAD_REQUEST)
-        username, password = form.validated_data['username'], form.validated_data['password']
+            return Response({'detail': 'Enter your email address and password.'}, status=status.HTTP_400_BAD_REQUEST)
+        email, password = form.validated_data['email'].strip().lower(), form.validated_data['password']
 
-        if throttle.is_blocked(username):
-            user = User.objects.filter(username=username).first()
+        if throttle.is_blocked(email):
+            user = User.objects.filter(email=email).first()
             AuditLog.record('login_blocked', actor=user, resource_id=user and user.user_id, reason='rate_limited')
             return Response({'detail': 'Too many failed attempts. Try again later.'}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
-        user = User.objects.filter(username=username).first()
+        user = User.objects.filter(email=email).first()
         if user is None:
-            User().set_password(password)  # keep timing similar for unknown usernames
+            User().set_password(password)  # keep timing similar for unknown addresses
         if user is None or not user.check_password(password):
-            throttle.record_failure(username)
+            throttle.record_failure(email)
             AuditLog.record('login_failed', actor=user, resource_id=user and user.user_id, reason='invalid_credentials')
-            return Response({'detail': 'Incorrect username or password.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'detail': 'Incorrect email address or password.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         if not user.is_active:
             AuditLog.record('login_failed', actor=user, resource_id=user.user_id, reason='account_' + user.account_status)
@@ -74,9 +74,9 @@ class LoginView(APIView):
 
         if user.role_name is None:
             AuditLog.record('login_failed', actor=user, resource_id=user.user_id, reason='no_role')
-            return Response({'detail': 'This account has no role. Contact an administrator.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'detail': 'This account has no role. Contact the project team.'}, status=status.HTTP_403_FORBIDDEN)
 
-        throttle.reset(username)
+        throttle.reset(email)
         login(request, user, backend=BACKEND)
         AuditLog.record('login_success', actor=user, resource_id=user.user_id)
         return Response(user_payload(user))

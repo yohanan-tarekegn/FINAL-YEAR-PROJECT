@@ -2,9 +2,9 @@
 
 ## Project summary
 
-AI-Powered Academic Intelligence & Student Performance Prediction System for Hawassa University (Faculty of Informatics: CS, IT, IS). It provides academic records, progress monitoring, workload analysis, advising, study planning, CS-only performance prediction with early warning, and rule-based two-stage field-selection guidance. It serves six roles: Student, Lecturer/Instructor, Academic Advisor, Department Head, System Administrator, Authorized Placement Personnel.
+AI-Powered Academic Intelligence & Student Performance Prediction System for Hawassa University (Faculty of Informatics: CS, IT, IS). It provides academic records, progress monitoring, workload analysis, advising, study planning, CS-only performance prediction with early warning, and rule-based two-stage field-selection guidance. It serves four roles: Student, Registrar, Lecturer, Department Head (version 6 of the documentation; the advisor, administrator and placement roles were removed). Students register themselves and verify their email; staff accounts are created at setup with `create_staff`. Login is by email address.
 
-**The documentation is the specification:** `I/Final_Project_Documentation_v5.md` (mainly Chapter 3 requirements FR-01..FR-105 / NFR-01..NFR-50, and Chapter 4 design, security Table 4.1, and data dictionary Tables 4.2+). Do not add features or tables that are not in it. If something is unclear or contradictory, ask the user instead of guessing.
+**The documentation is the specification:** `I/Final_Project_Documentation_v6.md` (mainly Chapter 3 requirements FR-01..FR-105 / NFR-01..NFR-50, and Chapter 4 design, security Table 4.1, and data dictionary Tables 4.2+). Do not add features or tables that are not in it. If something is unclear or contradictory, ask the user instead of guessing.
 
 ## Stack
 
@@ -17,13 +17,14 @@ AI-Powered Academic Intelligence & Student Performance Prediction System for Haw
 ## Folder layout
 
 ```
-I/                         documentation (Final_Project_Documentation_v5.md is the spec)
+I/                         documentation (Final_Project_Documentation_v6.md is the spec)
 II/frontend/               React + Vite app (see II/frontend/README.md)
   src/services/            the only files that call the API
   src/mocks/               sample data shaped like the data dictionary
-II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, auth, admin accounts, audit),
-                           academic/ (structure and records), planning/ (study plans), predictions/ (stored estimates),
-                           students/ (student dashboard), lecturer/, advising/, placement/ (selection guidance, rule-based), reports/ (aggregated reports, no tables)
+II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, registration, email verification, audit), academic/ (structure and records),
+                           planning/ (study plans), predictions/ (stored estimates), students/ (student pages). The v6 revision (see the brief) replaces
+                           the old record tables and adds the registrar, department-head and lecturer features phase by phase; advising/ and placement/
+                           are empty tombstones that only drop their old tables, and are deleted in the final clean-up phase
 CLAUDE.md
 ```
 
@@ -45,11 +46,11 @@ Backend (run in `II/backend/`; Python 3.13, `python -m venv .venv && .venv/bin/p
 python manage.py migrate
 python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
 python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
-python manage.py create_first_admin --username U --email E --full-name N   # production bootstrap; see II/DEPLOYMENT.md
+python manage.py create_staff --role registrar --email E --full-name N      # staff accounts at setup; see II/DEPLOYMENT.md
 python manage.py test                                       # uses config.settings.test automatically
 ```
 
-Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`; see `.env.example`). Roles are `student, lecturer, advisor, head, admin, placement`; protect views with `accounts.permissions.role_required(...)`.
+Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`; see `.env.example`). Roles are `student, registrar, lecturer, head` (a person may hold several); protect views with `accounts.permissions.role_required(...)`.
 
 ## Rules
 

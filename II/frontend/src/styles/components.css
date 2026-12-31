@@ -47,7 +47,7 @@
 .table--compact th, .table--compact td { padding-block: 8px; }
 
 .meter { display: flex; gap: 2px; height: 12px; border-radius: var(--radius-s); overflow: hidden; background: var(--line-soft); }
-.meter__part--done { background: var(--chart-official); }
+.meter__part--done { background: var(--chart-entered); }
 .meter__part--now { background: var(--lake); }
 
 .field { display: grid; gap: 5px; }
@@ -79,7 +79,7 @@
 
 .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--ink-soft); font-size: 0.9375rem; }
 .legend li { display: flex; align-items: center; gap: 8px; }
-.legend__line { width: 24px; border-top: 3px solid var(--chart-official); }
+.legend__line { width: 24px; border-top: 3px solid var(--chart-entered); }
 .legend__line--estimate { border-top: 3px dashed var(--chart-estimate); }
 .gpa-chart { min-width: 0; }
 .gpa-chart__plot { height: 230px; margin-top: 8px; }
@@ -102,3 +102,8 @@
   .table.table--stack td.num { padding-right: 0; }
   .panel { padding: 18px 16px; }
 }
+.login--wide { width: min(520px, 100%); }
+.notice { margin: 0; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: var(--radius-s, 6px); }
+.notice legend { padding: 0 6px; font-weight: 600; }
+.notice ul { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; list-style: disc; }
+.check { display: flex; gap: 8px; align-items: flex-start; }
