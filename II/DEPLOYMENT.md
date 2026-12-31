@@ -12,6 +12,7 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
 3. Every deploy runs `migrate` and `createcachetable`. The cache table keeps login and password-reset rate limits shared by all workers and across restarts.
 4. Staff accounts are created at setup, in the Render shell (students register themselves on the website). The command asks for the password at a hidden prompt:
    `python manage.py setup_academic_structure` (once: creates the CS, IT and IS departments; programme names are entered by each department head).
+   `python manage.py load_selection_options <file.csv>` (the fields and Pre-Engineering departments with their criteria, from published university sources; columns: stage,name,description,source_note,criterion_type,criterion_value,minimum_score,weight).
    `python manage.py create_staff --role registrar --email <address> --full-name "<full name>"`
    `python manage.py create_staff --role head --department CS --email <address> --full-name "<full name>"` (the department must already exist; roles are `registrar`, `lecturer`, `head`).
    Do not run `seed_test_accounts` there: it refuses unless `DEBUG` is on, and it only makes fictional accounts.

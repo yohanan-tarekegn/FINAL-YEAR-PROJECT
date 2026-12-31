@@ -76,3 +76,8 @@
 .entry header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
 .entry__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .check { display: flex; gap: 8px; align-items: flex-start; }
+.advice { list-style: none; padding: 0; display: grid; gap: 16px; }
+.advice__item { border-top: 1px solid var(--line, #e3e1ee); padding-top: 12px; display: grid; gap: 6px; }
+.advice__item header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.advice__item h3 { margin: 0; }
+.choices { border: 1px solid var(--line, #e3e1ee); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
