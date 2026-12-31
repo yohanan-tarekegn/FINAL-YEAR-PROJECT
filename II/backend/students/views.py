@@ -55,16 +55,38 @@ class ProgressDownloadView(StudentOnlyView):
 
 
 class WorkloadView(StudentOnlyView):
-    """Own workload for one period (`?period=<id>`; the open period by default)."""
+    """Own workload for one period (`?period=<id>`; the open period by default). POST stores the analysis (Table 4.11)."""
+
+    def _student(self, request):
+        return Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first()
 
     def get(self, request):
-        student = (Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first())
+        student = self._student(request)
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         try:
             return Response(workload.build(student, request.query_params.get('period')))
         except (ValueError, DjangoValidationError):
             return Response({'detail': 'Choose a listed period.'}, status=400)
+
+    def post(self, request):
+        from django.core.serializers.json import DjangoJSONEncoder
+        import json
+        from planning.models import WorkloadRecord
+        student = self._student(request)
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        try:
+            data = workload.build(student, request.data.get('period'))
+        except (ValueError, DjangoValidationError):
+            return Response({'detail': 'Choose a listed period.'}, status=400)
+        if data.get('period') is None:
+            return Response({'detail': 'There is no academic period to analyse.'}, status=400)
+        findings = {k: v for k, v in data.items() if k not in ('periods',)}
+        record = WorkloadRecord.objects.create(
+            student=student, academic_period_id=data['period']['id'], total_credits=round(data['credits']['total']),
+            findings=json.loads(json.dumps(findings, cls=DjangoJSONEncoder)))
+        return Response({'saved': True, 'created_at': record.created_at}, status=201)
 
 
 class PredictionsView(StudentOnlyView):

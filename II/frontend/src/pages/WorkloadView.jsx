@@ -3,7 +3,7 @@ import { formatDate, formatDateTime } from '../config/format.js'
 
 /** Renders the workload analysis returned by the server. A warning appears only when the server says a concern exists. */
 export default function WorkloadView({ data, period, onPeriod }) {
-  if (!data.eligible) return <Panel><p className="muted">Workload analysis is not available for this programme.</p></Panel>
+  if (!data.eligible) return <Panel><p className="muted">Workload analysis is not available for this account.</p></Panel>
   if (!data.period) return <Panel><p className="muted">There is no open academic period.</p></Panel>
   const c = data.credits
   return (

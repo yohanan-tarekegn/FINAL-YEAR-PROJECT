@@ -85,15 +85,15 @@ def seed_cs_student(student, programme):
         PredictionResult.objects.create(prediction_run=run, predicted_value=value, is_early_warning=warn,
                                         explanation_summary=text)
 
-    plan = StudyPlan.objects.create(student=student, academic_period=current, title='My study plan', status='active')
+    plan = StudyPlan.objects.create(student=student, academic_period=current, title='Study plan')
     for title, course, minutes, status in [
         ('Review parsing tables', 'Compiler Design', 90, 'completed'),
         ('Practise shift-reduce exercises', 'Compiler Design', 60, 'not_started'),
         ('Prepare the shading slides', 'Computer Graphics', 120, 'in_progress'),
         ('Clean the assignment dataset', 'Machine Learning', 75, 'not_started'),
     ]:
-        StudyPlanItem.objects.create(study_plan=plan, title=title, offering=offerings[course][0],
-                                     estimated_minutes=minutes, completion_status=status)
+        StudyPlanItem.objects.create(study_plan=plan, task=title, student_course=StudentCourse.objects.get(student=student, course_offering=offerings[course][0]),
+                                     planned_start=timezone.now(), duration_minutes=minutes, item_status=status)
     # Sample external factors (category and level only). The first is not shared with lecturers.
     ExternalFactor.objects.create(student=student, academic_period=current, category='work', impact_level=2, share_with_lecturer=False)
     ExternalFactor.objects.create(student=student, academic_period=periods[('2025/26', 2)], category='family', impact_level=1,

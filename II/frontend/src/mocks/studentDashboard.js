@@ -36,9 +36,9 @@ export const studentDashboard = {
     { id: 'd4', date: '2027-01-04', title: 'Second test', course: 'Compiler Design', clash: false },
   ],
   study_plan: [
-    { study_plan_item_id: 's1', title: 'Review parsing tables', course: 'Compiler Design', estimated_minutes: 90, completion_status: 'completed' },
-    { study_plan_item_id: 's2', title: 'Practise shift-reduce exercises', course: 'Compiler Design', estimated_minutes: 60, completion_status: 'not_started' },
-    { study_plan_item_id: 's3', title: 'Prepare the shading slides', course: 'Computer Graphics', estimated_minutes: 120, completion_status: 'in_progress' },
-    { study_plan_item_id: 's4', title: 'Clean the assignment dataset', course: 'Machine Learning', estimated_minutes: 75, completion_status: 'not_started' },
+    { study_plan_item_id: 's1', task: 'Review parsing tables', course: 'Compiler Design', duration_minutes: 90, item_status: 'completed' },
+    { study_plan_item_id: 's2', task: 'Practise shift-reduce exercises', course: 'Compiler Design', duration_minutes: 60, item_status: 'not_started' },
+    { study_plan_item_id: 's3', task: 'Prepare the shading slides', course: 'Computer Graphics', duration_minutes: 120, item_status: 'in_progress' },
+    { study_plan_item_id: 's4', task: 'Clean the assignment dataset', course: 'Machine Learning', duration_minutes: 75, item_status: 'not_started' },
   ],
 }

@@ -126,12 +126,12 @@ def build(student):
             'action': 'Open workload', 'to': '/student/workload'})
 
     if features['study_plan']:
-        plan = StudyPlan.objects.filter(student=student, academic_period=period, status=StudyPlan.ACTIVE).first()
+        plan = StudyPlan.objects.filter(student=student, academic_period=period).first()
         if plan:
-            items = (StudyPlanItem.objects.filter(study_plan=plan).exclude(completion_status='cancelled')
-                     .select_related('offering__course').order_by('due_date', 'title'))
+            items = (StudyPlanItem.objects.filter(study_plan=plan).exclude(item_status='cancelled')
+                     .select_related('student_course__course_offering__course').order_by('planned_start', 'task'))
             data['study_plan'] = [{
-                'study_plan_item_id': str(i.study_plan_item_id), 'title': i.title,
-                'course': i.offering.course.title if i.offering else None,
-                'estimated_minutes': i.estimated_minutes, 'completion_status': i.completion_status} for i in items]
+                'study_plan_item_id': str(i.study_plan_item_id), 'task': i.task,
+                'course': i.student_course.course_offering.course.title if i.student_course else None,
+                'duration_minutes': i.duration_minutes, 'item_status': i.item_status} for i in items]
     return data

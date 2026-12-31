@@ -3,6 +3,7 @@ from datetime import time
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,47 +27,44 @@ def open_period():
 
 
 def plan_of(student, period, create=False):
-    plan = StudyPlan.objects.filter(student=student, academic_period=period, status=StudyPlan.ACTIVE).first()
+    plan = StudyPlan.objects.filter(student=student, academic_period=period).first()
     if plan is None and create:
-        plan = StudyPlan.objects.create(student=student, academic_period=period, title='Study plan', status=StudyPlan.ACTIVE)
+        plan = StudyPlan.objects.create(student=student, academic_period=period, title='Study plan')
     return plan
 
 
 class ItemSerializer(serializers.Serializer):
-    title = serializers.CharField(max_length=160)
-    description = serializers.CharField(allow_blank=True, allow_null=True, required=False, max_length=2000)
-    offering = serializers.UUIDField(allow_null=True, required=False)
-    due_date = serializers.DateField(allow_null=True, required=False)
-    estimated_minutes = serializers.IntegerField(min_value=1, max_value=6000, allow_null=True, required=False)
-    planned_start = serializers.DateField(allow_null=True, required=False)
-    planned_end = serializers.DateField(allow_null=True, required=False)
+    task = serializers.CharField(max_length=200)
+    student_course = serializers.UUIDField(allow_null=True, required=False)
+    planned_start = serializers.DateTimeField()
+    duration_minutes = serializers.IntegerField(min_value=1, max_value=1440)
 
-    def validate_title(self, v):
+    def validate_task(self, v):
         v = v.strip()
         if not v:
-            raise serializers.ValidationError('Enter a title.')
+            raise serializers.ValidationError('Enter the task.')
         return v
 
-    def validate(self, attrs):
-        inst = self.context.get('item')
-        start = attrs.get('planned_start', inst.planned_start if inst else None)
-        end = attrs.get('planned_end', inst.planned_end if inst else None)
-        if start and end and end < start:
-            raise serializers.ValidationError('The planned end cannot be before the planned start.')
-        if attrs.get('offering'):
-            registered = StudentCourse.objects.filter(student=self.context['student'], course_offering_id=attrs['offering'],
-                                                      course_offering__academic_period=self.context['period']).exclude(
-                                                          course_status=StudentCourse.DROPPED).exists()
-            if not registered:
-                raise serializers.ValidationError('Choose one of your registered courses.')
-        return attrs
+    def validate_student_course(self, v):
+        if v and not StudentCourse.objects.filter(pk=v, student=self.context['student'],
+                                                  course_offering__academic_period=self.context['period']).exclude(
+                                                      course_status=StudentCourse.DROPPED).exists():
+            raise serializers.ValidationError('Choose one of your courses in this period.')
+        return v
 
 
 def item_payload(i):
-    return {'study_plan_item_id': str(i.pk), 'title': i.title, 'description': i.description or '', 'due_date': i.due_date,
-            'estimated_minutes': i.estimated_minutes, 'planned_start': i.planned_start, 'planned_end': i.planned_end,
-            'completion_status': i.completion_status, 'offering_id': str(i.offering_id) if i.offering_id else None,
-            'course_code': i.offering.course.course_code if i.offering_id else None}
+    return {'study_plan_item_id': str(i.pk), 'task': i.task, 'planned_start': i.planned_start, 'duration_minutes': i.duration_minutes,
+            'item_status': i.item_status, 'student_course_id': str(i.student_course_id) if i.student_course_id else None,
+            'course_code': i.student_course.course_offering.course.course_code if i.student_course_id else None}
+
+
+def deadlines_of(student_courses, today):
+    """Nearest upcoming student-entered assessment per course, else the latest past one that still has no mark."""
+    days = {}
+    for m in AssessmentMark.objects.filter(student_course__in=student_courses, mark__isnull=True, due_at__isnull=False):
+        days.setdefault(m.student_course_id, []).append(timezone.localtime(m.due_at).date())
+    return {k: min((d for d in v if d >= today), default=max(v)) for k, v in days.items()}
 
 
 class StudyBase(APIView):
@@ -92,20 +90,21 @@ class StudyPlanView(StudyBase):
         if period is None:
             return Response({'eligible': True, 'period': None})
         plan = plan_of(student, period)
-        items = list(plan.items.select_related('offering__course').order_by('due_date', 'title')) if plan else []
-        availability = list(plan.availability.order_by('day_of_week', 'start_time')) if plan else []
-        analysis = scheduler.analyse(items, availability)
-        offerings = (StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
-                     .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course'))
-        upcoming = list(AssessmentMark.objects.filter(student_course__in=offerings, mark__isnull=True, due_at__isnull=False)
+        items = list(plan.items.select_related('student_course__course_offering__course').order_by('planned_start', 'task')) if plan else []
+        availability = list(StudyAvailability.objects.filter(student=student).order_by('day_of_week', 'start_time'))
+        courses = list(StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
+                       .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course'))
+        analysis = scheduler.analyse(items, availability, deadlines_of(courses, timezone.localdate()))
+        upcoming = list(AssessmentMark.objects.filter(student_course__in=courses, mark__isnull=True, due_at__isnull=False)
                         .select_related('student_course__course_offering__course'))
         return Response({
             'eligible': True, 'period': {'id': str(period.pk), 'label': period.label},
             'items': [item_payload(i) for i in items],
             'availability': [{'day_of_week': a.day_of_week, 'start_time': a.start_time.strftime('%H:%M'), 'end_time': a.end_time.strftime('%H:%M')} for a in availability],
-            'courses': [{'offering_id': str(r.course_offering_id), 'label': f'{r.course_offering.course.course_code}, {r.course_offering.course.title}'} for r in offerings],
+            'courses': [{'student_course_id': str(r.pk), 'label': f'{r.course_offering.course.course_code}, {r.course_offering.course.title}'} for r in courses],
             'schedule': analysis['blocks'], 'problems': analysis['problems'], 'overloaded_periods': analysis['overloaded_periods'],
-            'outstanding': analysis['outstanding'], 'suggestions': scheduler.study_suggestions(upcoming, items)})
+            'outstanding': analysis['outstanding'], 'suggestions': scheduler.study_suggestions(upcoming, items),
+            'notes': ['Courses are not ordered by risk, because no approved prediction is available.']})
 
 
 class ItemCreateView(StudyBase):
@@ -119,10 +118,10 @@ class ItemCreateView(StudyBase):
         form = ItemSerializer(data=request.data, context={'student': student, 'period': period})
         form.is_valid(raise_exception=True)
         d = dict(form.validated_data)
-        offering = d.pop('offering', None)
+        course = d.pop('student_course', None)
         with transaction.atomic():
             plan = plan_of(student, period, create=True)
-            item = StudyPlanItem.objects.create(study_plan=plan, offering_id=offering, completion_status='not_started', **d)
+            item = StudyPlanItem.objects.create(study_plan=plan, student_course_id=course, item_status='not_started', **d)
         return Response(item_payload(item), status=201)
 
 
@@ -155,7 +154,6 @@ class AvailabilityView(StudyBase):
                 if a[0] == b[0] and a[1] < b[2] and b[1] < a[2]:
                     return Response({'detail': 'Two study slots on the same day overlap.'}, status=400)
         with transaction.atomic():
-            plan = plan_of(student, period, create=True)
-            plan.availability.all().delete()
-            StudyAvailability.objects.bulk_create([StudyAvailability(study_plan=plan, day_of_week=d, start_time=a, end_time=b) for d, a, b in slots])
+            StudyAvailability.objects.filter(student=student).delete()
+            StudyAvailability.objects.bulk_create([StudyAvailability(student=student, day_of_week=d, start_time=a, end_time=b) for d, a, b in slots])
         return Response({'saved': len(slots)})

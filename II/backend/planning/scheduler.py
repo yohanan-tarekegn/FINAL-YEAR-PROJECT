@@ -1,6 +1,6 @@
-"""Suggested study schedule and plan checks (SUC-007, FR-72, FR-73, FR-75, FR-76). Deterministic rules, no prediction.
+"""Suggested study schedule and plan checks (FR-59 to FR-61). Deterministic rules, no prediction.
 
-The schedule fills the student's weekly availability with the open tasks, earliest deadline first. A task with a deadline
+The schedule fills the student's weekly availability with the open tasks, earliest assessment first. A task with a deadline
 that cannot be met, or a period whose required study time exceeds the time available before it, is reported as a conflict.
 """
 from collections import defaultdict
@@ -42,55 +42,56 @@ def _advance(t, minutes):
     return d.time()
 
 
-def analyse(items, availability, today=None, now=None):
+def analyse(items, availability, deadlines=None, at_risk=(), today=None, now=None):
+    """`deadlines` maps a student course id to its nearest upcoming student-entered assessment date. `at_risk` holds course ids
+    that a stored prediction marks as at risk; they go first among tasks with the same deadline (none until a model is approved)."""
     now = now or timezone.localtime()
     today = today or now.date()
-    open_items = [i for i in items if i.completion_status in OPEN]
+    deadlines = deadlines or {}
+    open_items = [i for i in items if i.item_status in OPEN]
     problems, blocks = [], []
 
-    sized = [i for i in open_items if i.estimated_minutes]
-    for i in open_items:
-        if not i.estimated_minutes:
-            problems.append({'kind': 'missing_duration', 'item_id': str(i.pk), 'message': f'"{i.title}" has no estimated duration, so it cannot be scheduled.'})
-        if i.due_date and i.due_date < today:
-            problems.append({'kind': 'overdue', 'item_id': str(i.pk), 'message': f'"{i.title}" was due on {i.due_date:%d %b %Y} and is not completed.'})
-    if sized and not availability:
+    def due_of(i):
+        return deadlines.get(i.student_course_id)
+
+    if open_items and not availability:
         problems.append({'kind': 'no_availability', 'item_id': None, 'message': 'No available study time has been entered, so no schedule can be suggested.'})
+    for i in open_items:
+        due = due_of(i)
+        if due and due < today:
+            problems.append({'kind': 'overdue', 'item_id': str(i.pk), 'message': f'"{i.task}" is for an assessment that was due on {due:%d %b %Y}.'})
 
     slots = slots_from(availability, today, now)
-    placed = {}
-    order = sorted(sized, key=lambda i: (i.due_date is None, i.due_date or date.max, i.title))
+    order = sorted(open_items, key=lambda i: (due_of(i) is None, due_of(i) or date.max, i.student_course_id not in at_risk,
+                                              i.planned_start, i.task))
     for item in order:
-        remaining = item.estimated_minutes
-        late = False
+        remaining, late, due = item.duration_minutes, False, due_of(item)
+        not_before = timezone.localtime(item.planned_start).date()
         for slot in slots:
             if remaining <= 0:
                 break
-            if slot['free'] <= 0 or (item.planned_start and slot['date'] < item.planned_start):
+            if slot['free'] <= 0 or slot['date'] < not_before:
                 continue
             take = min(remaining, slot['free'])
             start = slot['cursor']
             end = _advance(start, take)
-            blocks.append({'date': slot['date'], 'start': start, 'end': end, 'minutes': take, 'item_id': str(item.pk), 'title': item.title})
+            blocks.append({'date': slot['date'], 'start': start, 'end': end, 'minutes': take, 'item_id': str(item.pk), 'title': item.task})
             slot['cursor'], slot['free'] = end, slot['free'] - take
             remaining -= take
-            if item.due_date and slot['date'] > item.due_date:
+            if due and slot['date'] > due:
                 late = True
-        placed[item.pk] = (remaining, late)
         if remaining > 0 and availability:
             problems.append({'kind': 'unscheduled', 'item_id': str(item.pk),
-                             'message': f'"{item.title}": {remaining} minutes do not fit in the next {HORIZON_DAYS} days of available time.'})
+                             'message': f'"{item.task}": {remaining} minutes do not fit in the next {HORIZON_DAYS} days of available time.'})
         elif late:
             problems.append({'kind': 'late', 'item_id': str(item.pk),
-                             'message': f'"{item.title}" cannot be finished by its due date {item.due_date:%d %b %Y} with the time you have entered.'})
-        if item.planned_end and item.due_date and item.planned_end > item.due_date:
-            problems.append({'kind': 'planned_after_due', 'item_id': str(item.pk), 'message': f'"{item.title}" is planned to end after its due date.'})
+                             'message': f'"{item.task}" cannot be finished by the assessment on {due:%d %b %Y} with the time you have entered.'})
 
-    # Overloaded periods: required minutes of tasks due by a date versus the time available up to that date.
+    # Overloaded periods: required minutes of tasks with a deadline by a date versus the time available up to that date.
     all_slots = slots_from(availability, today, now)
-    overloaded, required = [], 0
-    for due in sorted({i.due_date for i in sized if i.due_date and i.due_date >= today}):
-        required = sum(i.estimated_minutes for i in sized if i.due_date and i.due_date <= due)
+    overloaded = []
+    for due in sorted({due_of(i) for i in open_items if due_of(i) and due_of(i) >= today}):
+        required = sum(i.duration_minutes for i in open_items if due_of(i) and due_of(i) <= due)
         available = sum(_minutes(s['start'], s['end']) for s in all_slots if s['date'] <= due)
         if availability and required > available:
             overloaded.append({'due_date': due, 'required_minutes': required, 'available_minutes': available, 'shortfall_minutes': required - available})
@@ -99,19 +100,20 @@ def analyse(items, availability, today=None, now=None):
 
 
 def study_suggestions(marks, existing_items, today=None):
-    """FR-76: an upcoming assessment that the student entered without a mark, and with no matching study task, gets a suggested task.
-    `marks` are AssessmentMark rows with `student_course__course_offering__course` loaded."""
-    from django.utils import timezone
+    """FR-60: an upcoming assessment that the student entered without a mark, for a course that has no open study task starting on or
+    before it, gets a suggested task. `marks` are AssessmentMark rows with `student_course__course_offering__course` loaded."""
     today = today or date.today()
-    covered = {(i.offering_id, i.due_date) for i in existing_items if i.completion_status != 'cancelled'}
     out = []
     for m in marks:
         if m.mark is not None or m.due_at is None:
             continue
         due = timezone.localtime(m.due_at).date()
-        offering = m.student_course.course_offering
-        code, name = offering.course.course_code, m.assessment_type.capitalize()
-        if today <= due <= today + timedelta(days=SUGGESTION_DAYS) and (offering.pk, due) not in covered:
-            out.append({'title': f'Prepare for {name.lower()}', 'course_code': code, 'offering_id': str(offering.pk),
+        course = m.student_course
+        name = m.assessment_type.capitalize()
+        covered = any(i.student_course_id == course.pk and i.item_status in OPEN and timezone.localtime(i.planned_start).date() <= due
+                      for i in existing_items)
+        if today <= due <= today + timedelta(days=SUGGESTION_DAYS) and not covered:
+            code = course.course_offering.course.course_code
+            out.append({'task': f'Prepare for {name.lower()}', 'course_code': code, 'student_course_id': str(course.pk),
                         'due_date': due, 'reason': f'The {name.lower()} of {code} is due on {due:%d %b %Y}.'})
     return out

@@ -134,13 +134,13 @@ const NEXT = { not_started: { to: 'in_progress', label: 'Start' }, in_progress: 
 function StudyPlan({ initial }) {
   const [tasks, setTasks] = useState(initial)
   const [error, setError] = useState(null)
-  const done = tasks.filter((t) => t.completion_status === 'completed').length
+  const done = tasks.filter((t) => t.item_status === 'completed').length
   const advance = async (task) => {
-    const next = NEXT[task.completion_status].to
-    const put = (status) => setTasks((all) => all.map((t) => (t.study_plan_item_id === task.study_plan_item_id ? { ...t, completion_status: status } : t)))
+    const next = NEXT[task.item_status].to
+    const put = (status) => setTasks((all) => all.map((t) => (t.study_plan_item_id === task.study_plan_item_id ? { ...t, item_status: status } : t)))
     put(next)
     setError(null)
-    try { await setStudyTaskStatus(task.study_plan_item_id, next) } catch (e) { put(task.completion_status); setError(e.message) }
+    try { await setStudyTaskStatus(task.study_plan_item_id, next) } catch (e) { put(task.item_status); setError(e.message) }
   }
   return (
     <Panel title="Study plan" note={`${done} of ${tasks.length} tasks done`} action={<Link to="/student/study-plan">Edit plan</Link>}>
@@ -148,11 +148,11 @@ function StudyPlan({ initial }) {
       {tasks.length === 0 ? <p className="muted">No study tasks yet.</p> : (
         <ul className="tasks">
           {tasks.map((t) => {
-            const step = NEXT[t.completion_status]
+            const step = NEXT[t.item_status]
             return (
               <li key={t.study_plan_item_id}>
-                <label><input type="checkbox" checked={t.completion_status === 'completed'} readOnly disabled /><span><b>{t.title}</b><small>{[t.course, t.estimated_minutes ? `${t.estimated_minutes} min` : null, t.completion_status === 'in_progress' ? 'In progress' : null].filter(Boolean).join(', ')}</small></span></label>
-                {step && <Button variant="quiet" size="sm" aria-label={`${step.label}: ${t.title}`} onClick={() => advance(t)}>{step.label}</Button>}
+                <label><input type="checkbox" checked={t.item_status === 'completed'} readOnly disabled /><span><b>{t.task}</b><small>{[t.course, t.duration_minutes ? `${t.duration_minutes} min` : null, t.item_status === 'in_progress' ? 'In progress' : null].filter(Boolean).join(', ')}</small></span></label>
+                {step && <Button variant="quiet" size="sm" aria-label={`${step.label}: ${t.task}`} onClick={() => advance(t)}>{step.label}</Button>}
               </li>
             )
           })}
