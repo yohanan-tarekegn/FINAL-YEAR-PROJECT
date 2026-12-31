@@ -13,12 +13,12 @@ class PredictionSummaryTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_test_accounts', '--password', PASSWORD, verbosity=0)
-        cls.selam = Student.objects.get(user__username='selam.b')
+        cls.selam = Student.objects.get(user__email='selam.b@example.test')
 
     def login(self, u):
         c = Client()
         c.get('/api/v1/auth/csrf/')
-        c.post('/api/v1/auth/login/', {'username': u, 'password': PASSWORD}, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
+        c.post('/api/v1/auth/login/', {'email': u + '@example.test', 'password': PASSWORD}, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
         return c
 
     def test_shows_stored_approved_estimates_with_version_and_date(self):
@@ -47,18 +47,10 @@ class PredictionSummaryTests(TestCase):
 
     def test_ineligible_department_and_access(self):
         self.assertEqual(self.login('yonas.g').get(S).json(), {'eligible': False})
-        for u in ['mulu.t', 'hana.g', 'abel.k', 'dawit.a', 'rahel.m']:
+        for u in ['mulu.t', 'abel.k', 'rahel.m']:
             self.assertEqual(self.login(u).get(S).status_code, 403, u)
         self.assertEqual(Client().get(S).status_code, 401)
 
-    def test_advisor_sees_assigned_advisees_only(self):
-        c = self.login('hana.g')
-        d = c.get(f'/api/v1/advisor/advisees/{self.selam.pk}/predictions/').json()
-        self.assertEqual(d['semester_estimates'][0]['predicted_value'], 3.4)
-        yonas = Student.objects.get(user__username='yonas.g')
-        self.assertEqual(c.get(f'/api/v1/advisor/advisees/{yonas.pk}/predictions/').status_code, 404)
-        for u in ['selam.b', 'mulu.t', 'abel.k']:
-            self.assertEqual(self.login(u).get(f'/api/v1/advisor/advisees/{self.selam.pk}/predictions/').status_code, 403)
 
     def test_no_write_routes(self):
         c = self.login('selam.b')

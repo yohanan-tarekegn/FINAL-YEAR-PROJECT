@@ -15,7 +15,7 @@ from predictions.models import ModelVersion, PredictionResult, PredictionRun
 
 URL = '/api/v1/students/me/dashboard/'
 ITEM = '/api/v1/study-plan-items/{}/'
-ROLES = ['lecturer', 'advisor', 'head', 'admin', 'placement']
+ROLES = ['lecturer', 'head', 'registrar']
 
 
 @override_settings(DEBUG=True)
@@ -27,7 +27,7 @@ class DashboardTests(TestCase):
     def login(self, username):
         client = Client(enforce_csrf_checks=True)
         client.get('/api/v1/auth/csrf/')
-        res = client.post('/api/v1/auth/login/', {'username': username, 'password': PASSWORD},
+        res = client.post('/api/v1/auth/login/', {'email': username + '@example.test', 'password': PASSWORD},
                           content_type='application/json', HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
         self.assertEqual(res.status_code, 200)
         return client
@@ -43,7 +43,7 @@ class DashboardTests(TestCase):
 
     # --- access ---
     def test_only_students_may_open_the_dashboard(self):
-        for username in ['mulu.t', 'hana.g', 'abel.k', 'dawit.a', 'rahel.m']:
+        for username in ['mulu.t', 'abel.k', 'rahel.m']:
             self.assertEqual(self.login(username).get(URL).status_code, 403, username)
         self.assertEqual(Client().get(URL).status_code, 401)
 
@@ -98,7 +98,7 @@ class DashboardTests(TestCase):
                          ['completed', 'in_progress', 'not_started', 'not_started'])
 
     def test_required_credits_null_without_verified_curriculum(self):
-        Student.objects.filter(user__username='selam.b').update(curriculum_version=None)
+        Student.objects.filter(user__email='selam.b@example.test').update(curriculum_version=None)
         self.assertIsNone(self.dashboard()['progress']['required_credits'])
 
     def test_no_open_period(self):
@@ -117,7 +117,7 @@ class DashboardTests(TestCase):
         self.assertEqual(len(d['registrations']), 1)
 
     def test_it_student_flags_are_hidden_even_if_stored(self):
-        it = Student.objects.get(user__username='yonas.g')
+        it = Student.objects.get(user__email='yonas.g@example.test')
         run = PredictionRun.objects.first()
         run.pk, run.student = None, it
         run.save()
@@ -133,7 +133,7 @@ class DashboardTests(TestCase):
         client = self.login('selam.b')
         with CaptureQueriesContext(connection) as before:
             client.get(URL)
-        student = Student.objects.get(user__username='selam.b')
+        student = Student.objects.get(user__email='selam.b@example.test')
         period = AcademicPeriod.objects.get(status='open')
         for i in range(8):
             course = Course.objects.create(course_code=f'X{i}', course_title=f'Extra {i}', credit_hours=3, status='active')
@@ -150,7 +150,7 @@ class DashboardTests(TestCase):
 
     # --- study plan item updates ---
     def item(self, status, username='selam.b'):
-        return StudyPlanItem.objects.filter(completion_status=status, study_plan__student__user__username=username).order_by('title').first()
+        return StudyPlanItem.objects.filter(completion_status=status, study_plan__student__user__email=username + '@example.test').order_by('title').first()
 
     def test_transitions_follow_figure_4_4(self):
         client = self.login('selam.b')
@@ -168,8 +168,9 @@ class DashboardTests(TestCase):
     def test_cannot_change_another_students_item(self):
         other = self.item('not_started')
         make_user('rival', role='student')
-        rival = Student.objects.create(user=User.objects.get(username='rival'), student_number='R-1', admission_year=2023,
-                                       academic_status='Active', programme=Student.objects.first().programme)
+        rival = Student.objects.create(user=User.objects.get(email='rival@example.test'), student_number='R-1', admission_year=2023,
+                                       academic_status='Active', programme=Student.objects.first().programme,
+                                       visibility_accepted_at=timezone.now())
         self.assertEqual(self.patch(self.login('rival'), other.pk, 'in_progress').status_code, 404)
         other.refresh_from_db()
         self.assertEqual(other.completion_status, 'not_started')
@@ -177,7 +178,7 @@ class DashboardTests(TestCase):
 
     def test_item_update_requires_student_role_and_csrf(self):
         item = self.item('not_started')
-        for username in ['mulu.t', 'hana.g', 'abel.k', 'dawit.a', 'rahel.m']:
+        for username in ['mulu.t', 'abel.k', 'rahel.m']:
             self.assertEqual(self.patch(self.login(username), item.pk, 'in_progress').status_code, 403, username)
         client = self.login('selam.b')
         res = client.patch(ITEM.format(item.pk), {'completion_status': 'in_progress'}, content_type='application/json')
@@ -188,3 +189,20 @@ class DashboardTests(TestCase):
         item = self.item('not_started')
         with self.settings(ADVANCED_FEATURE_DEPARTMENTS=[]):
             self.assertEqual(self.patch(self.login('selam.b'), item.pk, 'in_progress').status_code, 403)
+
+
+class NewlyRegisteredStudentTests(TestCase):
+    """A student who has just registered has no programme and no records yet. Every page must still answer."""
+
+    PAGES = ['dashboard', 'progress', 'workload', 'predictions', 'study-plan']
+
+    def test_pages_answer_for_a_student_without_programme_or_records(self):
+        from accounts.services import create_student_account
+        create_student_account('fresh@example.test', 'Fresh Student', PASSWORD, 'SAMPLE-8001', 2025, 'first_year', status='active')
+        client = Client()
+        client.force_login(User.objects.get(email='fresh@example.test'), backend='django.contrib.auth.backends.ModelBackend')
+        for page in self.PAGES:
+            self.assertEqual(client.get(f'/api/v1/students/me/{page}/').status_code, 200, page)
+        self.assertEqual(client.get('/api/v1/notifications/').status_code, 200)
+        features = client.get('/api/v1/students/me/dashboard/').json()['features']
+        self.assertEqual(features, {'prediction': False, 'study_plan': False})

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { LoadError, Loading, PageHead } from '../../components/ui.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
-import { getWorkload } from '../../services/advising.js'
+import { getWorkload } from '../../services/studentTools.js'
 import WorkloadView from '../WorkloadView.jsx'
 
 export default function WorkloadPage() {

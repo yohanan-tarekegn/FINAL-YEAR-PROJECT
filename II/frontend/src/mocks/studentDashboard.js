@@ -27,7 +27,7 @@ export const studentDashboard = {
   alerts: [
     { id: 'a1', kind: 'warning', title: 'Compiler Design needs a review', reason: 'You have 19 of the first 35 marks, below your results in earlier programming courses.', action: 'See the estimate', to: '/student/predictions' },
     { id: 'a2', kind: 'conflict', title: 'Two deadlines on 28 December', reason: 'Machine Learning assignment and Computer Graphics presentation are due the same day.', action: 'Open workload', to: '/student/workload' },
-    { id: 'a3', kind: 'info', title: 'Advising session on 30 December', reason: 'Your advisor asked to discuss elective choices for next semester.', action: 'Open advising', to: '/student/advising' },
+    { id: 'a3', kind: 'info', title: 'Advice: elective choices', reason: 'Rule: a course you plan has a prerequisite you have not completed.', action: 'Open advice', to: '/student/advice' },
   ],
   deadlines: [
     { id: 'd1', date: '2026-12-24', title: 'Lab report 4', course: 'Network Administration', clash: false },

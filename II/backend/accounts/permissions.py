@@ -12,7 +12,7 @@ def role_required(*roles):
 
         def has_permission(self, request, view):
             user = request.user
-            return bool(user and user.is_authenticated and user.is_active and user.role_name in roles)
+            return bool(user and user.is_authenticated and user.is_active and user.has_role(*roles))
 
     HasRole.__name__ = 'HasRole_' + '_'.join(roles)
     return HasRole

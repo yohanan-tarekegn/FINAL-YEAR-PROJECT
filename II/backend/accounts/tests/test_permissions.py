@@ -28,15 +28,26 @@ class RolePermissionTests(TestCase):
         self.assertEqual(self.client_for('student').get('/default/').status_code, 200)
 
     def test_multi_role_endpoint(self):
-        self.assertEqual(self.client_for('admin').get('/admin-or-head/').status_code, 200)
-        self.assertEqual(self.client_for('head').get('/admin-or-head/').status_code, 200)
-        self.assertEqual(self.client_for('lecturer').get('/admin-or-head/').status_code, 403)
+        self.assertEqual(self.client_for('lecturer').get('/lecturer-or-head/').status_code, 200)
+        self.assertEqual(self.client_for('head').get('/lecturer-or-head/').status_code, 200)
+        self.assertEqual(self.client_for('registrar').get('/lecturer-or-head/').status_code, 403)
+        self.assertEqual(self.client_for('student').get('/lecturer-or-head/').status_code, 403)
 
-    def test_suspended_user_with_right_role_is_refused(self):
-        user = make_user('s', role='admin', status='suspended')
+    def test_a_person_may_hold_several_roles(self):
+        from accounts.models import Role, UserRole
+        user = make_user('both', role='lecturer')
+        UserRole.objects.create(user=user, role=Role.objects.get(role_name='head'))
         client = Client()
         client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
-        self.assertEqual(client.get('/only-admin/').status_code, 401)
+        self.assertEqual(client.get('/only-lecturer/').status_code, 200)
+        self.assertEqual(client.get('/only-head/').status_code, 200)
+        self.assertEqual(client.get('/only-student/').status_code, 403)
+
+    def test_suspended_user_with_right_role_is_refused(self):
+        user = make_user('s', role='registrar', status='suspended')
+        client = Client()
+        client.force_login(user, backend='django.contrib.auth.backends.ModelBackend')
+        self.assertEqual(client.get('/only-registrar/').status_code, 401)
 
     def test_user_without_role_is_refused(self):
         user = make_user('nr', role=None)

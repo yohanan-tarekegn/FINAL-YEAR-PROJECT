@@ -17,20 +17,20 @@ class SeedTests(TestCase):
 
     def test_creates_one_account_per_role_and_can_log_in(self):
         self.run_seed('--password', 'seed-test-Passw0rd')
-        roles = {u.username: u.role_name for u in User.objects.all()}
-        self.assertEqual(sorted(roles.values()), sorted(['student', 'student', 'lecturer', 'advisor', 'head', 'admin', 'placement']))
+        roles = {u.email: u.role_name for u in User.objects.all()}
+        self.assertEqual(sorted(roles.values()), sorted(['student', 'student', 'lecturer', 'head', 'registrar']))
         self.assertEqual(Student.objects.count(), 2)
-        self.assertEqual(Staff.objects.count(), 5)
+        self.assertEqual(Staff.objects.count(), 3)
         client = Client()
-        for username, role in roles.items():
-            res = client.post('/api/v1/auth/login/', {'username': username, 'password': 'seed-test-Passw0rd'},
+        for email, role in roles.items():
+            res = client.post('/api/v1/auth/login/', {'email': email, 'password': 'seed-test-Passw0rd'},
                               content_type='application/json')
             self.assertEqual((res.status_code, res.json()['role']), (200, role))
 
     def test_idempotent(self):
         self.run_seed('--password', 'seed-test-Passw0rd')
         self.run_seed('--password', 'seed-test-Passw0rd')
-        self.assertEqual(User.objects.count(), 7)
+        self.assertEqual(User.objects.count(), 5)
         self.assertEqual(Student.objects.count(), 2)
 
     def test_generated_password_printed_once(self):

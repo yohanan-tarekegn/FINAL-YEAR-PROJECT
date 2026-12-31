@@ -6,27 +6,25 @@ from django.core.management.base import BaseCommand, CommandError
 
 from academic.models import Department, Programme, Student
 from ._sample_data import seed_basic_student, seed_cs_student
-from accounts.models import Role, User
-from accounts.services import create_account
+from accounts.models import AccountStatus, Role, User
+from accounts.services import create_staff_account, create_student_account
 
 # Fictional people and placeholder programmes. No real student or staff data.
 DEPARTMENTS = [('CS', 'Computer Science'), ('IT', 'Information Technology'), ('IS', 'Information Systems')]
 PROGRAMMES = [('SAMPLE-CS', 'Sample programme (CS)', 'CS'), ('SAMPLE-IT', 'Sample programme (IT)', 'IT'),
               ('SAMPLE-IS', 'Sample programme (IS)', 'IS')]
-# username, full name, role, staff_type, department code
+# email, full name, role, department code. All addresses end in .test, which can never be a real mailbox.
 ACCOUNTS = [
-    ('selam.b', 'Selam Bekele', Role.STUDENT, None, 'CS'),
-    ('yonas.g', 'Yonas Girma', Role.STUDENT, None, 'IT'),
-    ('mulu.t', 'Mulu Tadesse', Role.LECTURER, 'Lecturer', 'CS'),
-    ('hana.g', 'Hana Girma', Role.ADVISOR, 'Academic Advisor', 'CS'),
-    ('abel.k', 'Abel Kebede', Role.HEAD, 'Department Head', 'CS'),
-    ('dawit.a', 'Dawit Alemu', Role.ADMIN, 'System Administrator', None),
-    ('rahel.m', 'Rahel Mekonnen', Role.PLACEMENT, 'Placement Personnel', None),
+    ('selam.b@example.test', 'Selam Bekele', Role.STUDENT, 'CS'),
+    ('yonas.g@example.test', 'Yonas Girma', Role.STUDENT, 'IT'),
+    ('mulu.t@example.test', 'Mulu Tadesse', Role.LECTURER, 'CS'),
+    ('abel.k@example.test', 'Abel Kebede', Role.HEAD, 'CS'),
+    ('rahel.m@example.test', 'Rahel Mekonnen', Role.REGISTRAR, None),
 ]
 
 
 class Command(BaseCommand):
-    help = 'Create one fictional test account per role (development only).'
+    help = 'Create one fictional test account per role (development only). Marked "Sample data" in the app.'
 
     def add_arguments(self, parser):
         parser.add_argument('--password', help='Password for all test accounts. Default: $SEED_TEST_PASSWORD, else random.')
@@ -46,53 +44,33 @@ class Command(BaseCommand):
 
         created = 0
         students_made = Student.objects.count()
-        for username, full_name, role_name, staff_type, dept in ACCOUNTS:
-            user = User.objects.filter(username=username).first()
+        for email, full_name, role_name, dept in ACCOUNTS:
+            user = User.objects.filter(email=email).first()
             if user is None:
-                data = {'username': username, 'full_name': full_name, 'email': f'{username}@example.test',
-                        'password': password, 'role': role_name}
                 if role_name == Role.STUDENT:
                     students_made += 1
-                    data.update(student_number=f'SAMPLE-{students_made:04d}', admission_year=2023, programme_code=progs[dept].programme_code)
+                    user = create_student_account(email, full_name, password, f'SAMPLE-{students_made:04d}', 2023,
+                                                  Student.PROGRAMME, status=AccountStatus.ACTIVE)
+                    Student.objects.filter(user=user).update(programme=progs[dept])  # removed in phase 2 (curriculum decides)
                 else:
-                    data.update(staff_number=f'SAMPLE-S-{username}', department_code=dept)
-                create_account(None, data)  # same code path as the administrator endpoint
+                    create_staff_account(email, full_name, role_name, password=password, department_code=dept,
+                                         staff_number=f'SAMPLE-S-{email.split("@")[0]}')
                 created += 1
             elif not generated:
                 user.set_password(password)
                 user.save()
 
-        for username, seed in [('selam.b', seed_cs_student), ('yonas.g', seed_basic_student)]:
-            seed(Student.objects.get(user__username=username))
+        for email, seed in [('selam.b@example.test', seed_cs_student), ('yonas.g@example.test', seed_basic_student)]:
+            seed(Student.objects.get(user__email=email))
 
-        from datetime import date, timedelta
-        from django.utils import timezone
-        # The sample lecturer teaches this semester's sample courses (so the lecturer workspace has data).
         from academic.models import CourseOffering, Staff
         CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
-            instructor_staff=Staff.objects.get(user__username='mulu.t'))
-
-        # A fictional placement cycle. The Stage One policy is marked verified so the flow can be tried; Stage Two is left unverified.
-        from placement.models import (AcademicField, EligibilityPolicy, EngineeringProgrammeOption, PlacementCycle, PolicyVersion,
-                                      StudentFieldSelection)
-        if not PlacementCycle.objects.exists():
-            cycle = PlacementCycle.objects.create(cycle_name='Sample selection cycle', academic_year='2026/27', status='open')
-            fields = [AcademicField.objects.create(placement_cycle=cycle, field_code=c, field_name=n, description=d, is_pre_engineering=pe)
-                      for c, n, d, pe in [('SAMPLE-F1', 'Sample Field: Computing', 'Sample requirement text for a computing field.', False),
-                                          ('SAMPLE-F2', 'Sample Field: Natural Sciences', 'Sample requirement text.', False),
-                                          ('SAMPLE-PE', 'Sample Field: Pre-Engineering', 'Sample requirement text for Pre-Engineering.', True)]]
-            for c, n in [('SAMPLE-E1', 'Sample Engineering Programme A'), ('SAMPLE-E2', 'Sample Engineering Programme B')]:
-                EngineeringProgrammeOption.objects.create(placement_cycle=cycle, programme_code=c, programme_name=n, description='Sample requirement text.')
-            for stage, verified in [(EligibilityPolicy.ONE, True), (EligibilityPolicy.TWO, False)]:
-                policy = EligibilityPolicy.objects.create(policy_name=f'Sample {stage.replace("_", " ")} policy (fictional)', stage=stage,
-                                                          description='Fictional sample policy text. Replace with the approved policy.')
-                PolicyVersion.objects.create(eligibility_policy=policy, placement_cycle=cycle, version_number=1, effective_from=date(2026, 1, 1),
-                                             verification_status='verified' if verified else 'unverified', policy_document_reference='SAMPLE-DOC-1')
-            StudentFieldSelection.objects.create(student=Student.objects.get(user__username='yonas.g'), placement_cycle=cycle, field=fields[2],
-                                                 source_reference='SAMPLE', recorded_at=timezone.now())
+            instructor_staff=Staff.objects.get(user__email='mulu.t@example.test'))
 
         # A fictional weekly timetable for the sample CS student's courses, with one deliberate overlap and one exam clash.
-        from datetime import datetime, time, timedelta as td
+        # Phase 2 replaces this with a schedule published by the registrar.
+        from datetime import date, datetime, time, timedelta as td
+        from django.utils import timezone
         from academic.models import TimetableEvent
         if not TimetableEvent.objects.exists():
             monday = date.today() + td(days=(7 - date.today().weekday()) % 7 or 7)
@@ -108,18 +86,7 @@ class Command(BaseCommand):
                         start_datetime=timezone.make_aware(datetime.combine(day_date, time(h1))),
                         end_datetime=timezone.make_aware(datetime.combine(day_date, time(h2))))
 
-        # The sample advisor advises the sample CS student, with one sample session and recommendation.
-        from academic.models import Staff
-        from advising.models import AdvisingRecommendation, AdvisingSession, AdvisorAssignment
-        student, advisor = Student.objects.get(user__username='selam.b'), Staff.objects.get(user__username='hana.g')
-        if not AdvisorAssignment.objects.filter(student=student).exists():
-            AdvisorAssignment.objects.create(student=student, advisor_staff=advisor, assigned_from=date(2023, 9, 1))
-            session = AdvisingSession.objects.create(student=student, advisor_staff=advisor, summary='Sample session: reviewed the course load.',
-                                                     session_datetime=timezone.now() - timedelta(days=14))
-            AdvisingRecommendation.objects.create(student=student, advising_session=session, recommendation_type='workload',
-                                                  recommendation_text='Sample advice: keep the weekly lab time free.', created_at=timezone.now())
-
         self.stdout.write(f'{created} new, {len(ACCOUNTS) - created} existing test accounts.')
-        self.stdout.write('Usernames: ' + ', '.join(a[0] for a in ACCOUNTS))
+        self.stdout.write('Emails: ' + ', '.join(a[0] for a in ACCOUNTS))
         if generated and created:
             self.stdout.write(f'Generated password (development only): {password}')

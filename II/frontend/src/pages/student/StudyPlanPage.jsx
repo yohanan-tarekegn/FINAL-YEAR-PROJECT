@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { Button, Dialog, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
-import { addStudyItem, editStudyItem, getStudyPlan, saveAvailability } from '../../services/advising.js'
+import { addStudyItem, editStudyItem, getStudyPlan, saveAvailability } from '../../services/studentTools.js'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 // Mirrors the task lifecycle the server enforces (Figure 4.4).

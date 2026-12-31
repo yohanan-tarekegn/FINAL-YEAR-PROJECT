@@ -1,21 +1,21 @@
 import { Message, Panel, Tag } from '../components/ui.jsx'
 import { formatDate } from '../config/format.js'
 
-/** Stored estimates only. They are drawn dashed and labelled so they are never mistaken for official results. */
+/** Stored estimates only. They are drawn dashed and labelled so they are never mistaken for the results you entered. */
 export default function PredictionsView({ data }) {
   if (!data.eligible) return <Panel><p className="muted">Predictions are not available for this programme.</p></Panel>
   if (!data.model_available) {
     return (
       <Panel>
         <h2>No approved prediction model yet</h2>
-        <p>Predictions will appear here once the university approves a prediction model. Until then nothing is estimated, and your official results are not affected.</p>
+        <p>Predictions will appear here once a prediction model is approved. Until then no prediction is available, and nothing you entered is affected.</p>
       </Panel>
     )
   }
   const none = data.semester_estimates.length === 0 && data.course_estimates.length === 0
   return (
     <>
-      <Message tone="info">These are estimates, not official results. They can be wrong and never change your grades.</Message>
+      <Message tone="info">These are estimates, not results you entered. They can be wrong and never change your data.</Message>
       {none && <Panel><p className="muted">No estimate has been produced yet.</p></Panel>}
       {data.semester_estimates.length > 0 && (
         <Panel title="Semester estimate" estimate>

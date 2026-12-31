@@ -6,14 +6,14 @@ Chart.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
-// Solid line = official results. Dashed line and hollow point = estimate.
+// Solid line = results entered by the student. Dashed line and hollow point = estimate.
 export default function GpaChart({ summaries, estimate }) {
   const { data, options } = useMemo(() => {
-    const official = css('--chart-official'), est = css('--chart-estimate'), ink = css('--ink-soft'), surface = css('--surface')
+    const entered = css('--chart-entered'), est = css('--chart-estimate'), ink = css('--ink-soft'), surface = css('--surface')
     const labels = [...summaries.map((s) => s.label), ...(estimate ? [estimate.label] : [])]
     const values = summaries.map((s) => s.semester_gpa)
     const base = { borderWidth: 2.5, pointRadius: 5, pointHoverRadius: 7, pointHitRadius: 18, pointBorderWidth: 2, tension: 0 }
-    const datasets = [{ ...base, label: 'Official', data: values, borderColor: official, pointBackgroundColor: official, pointBorderColor: surface }]
+    const datasets = [{ ...base, label: 'Entered by you', data: values, borderColor: entered, pointBackgroundColor: entered, pointBorderColor: surface }]
     if (estimate) {
       datasets.push({
         ...base, label: 'Estimate', borderColor: est, borderDash: [6, 5], pointBackgroundColor: surface, pointBorderColor: est,
@@ -46,7 +46,7 @@ export default function GpaChart({ summaries, estimate }) {
   return (
     <div className="gpa-chart">
       <ul className="legend">
-        <li><span className="legend__line" />Official results</li>
+        <li><span className="legend__line" />Entered by you</li>
         {estimate && <li><span className="legend__line legend__line--estimate" />Estimate, not a grade</li>}
       </ul>
       <div className="gpa-chart__plot"><Line data={data} options={options} role="img" aria-label="Semester GPA by semester. The same values are listed in the table below." /></div>
@@ -55,7 +55,7 @@ export default function GpaChart({ summaries, estimate }) {
         <table className="table table--compact">
           <thead><tr><th>Semester</th><th className="num">GPA</th><th>Type</th></tr></thead>
           <tbody>
-            {summaries.map((s) => <tr key={s.label}><td>{s.label}</td><td className="num">{s.semester_gpa.toFixed(2)}</td><td>Official</td></tr>)}
+            {summaries.map((s) => <tr key={s.label}><td>{s.label}</td><td className="num">{s.semester_gpa.toFixed(2)}</td><td>Entered by you</td></tr>)}
             {estimate && <tr><td>{estimate.label}</td><td className="num">about {estimate.predicted_value.toFixed(1)}</td><td>Estimate</td></tr>}
           </tbody>
         </table>

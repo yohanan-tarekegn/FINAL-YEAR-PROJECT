@@ -47,10 +47,10 @@ export default function StudentDashboard() {
 function Performance({ data }) {
   const { estimate } = data
   return (
-    <Panel title="Performance" action={<Link to="/student/records">All records</Link>}>
+    <Panel title="Performance" action={<Link to="/student/academic-data">My academic data</Link>}>
       <div className="perf">
         <div className="perf__numbers">
-          <div className="figure"><span>Cumulative GPA</span><strong>{data.cumulative_gpa === null ? 'None yet' : data.cumulative_gpa.toFixed(2)}</strong><small>{data.cumulative_gpa === null ? 'No official results recorded.' : `Official, after ${data.semester_summaries.length} semesters`}</small></div>
+          <div className="figure"><span>Cumulative GPA</span><strong>{data.cumulative_gpa === null ? 'None yet' : data.cumulative_gpa.toFixed(2)}</strong><small>{data.cumulative_gpa === null ? 'No results entered yet.' : `Entered by you, after ${data.semester_summaries.length} semesters`}</small></div>
           {estimate && (
             <div className="figure figure--estimate"><span>This semester, estimated</span><strong>about {estimate.predicted_value.toFixed(1)}</strong><small>{estimate.explanation_summary} Made {formatDate(estimate.prediction_time)}, model {estimate.version_label}.</small></div>
           )}
@@ -78,7 +78,7 @@ function Attention({ alerts }) {
 
 function Courses({ registrations, showWarnings }) {
   return (
-    <Panel title="Registered courses" action={<Link to="/student/courses">Course details</Link>}>
+    <Panel title="Registered courses" action={<Link to="/student/academic-data">My academic data</Link>}>
       {registrations.length === 0 ? <p className="muted">No registered courses this semester.</p> : <table className="table table--stack">
           <thead><tr><th>Course</th><th className="num">Credits</th><th className="num">Marks so far</th>{showWarnings && <th>Early warning</th>}</tr></thead>
           <tbody>

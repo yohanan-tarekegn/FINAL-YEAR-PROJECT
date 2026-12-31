@@ -11,7 +11,8 @@ from accounts.models import AuditLog, User
 from accounts.tests.helpers import PASSWORD
 
 NEW = 'A-Brand-New-Passphrase-77'
-PUBLIC = ('api/v1/auth/csrf/', 'api/v1/auth/login/', 'api/v1/auth/password-reset/', 'api/v1/auth/password-reset/confirm/')
+PUBLIC = ('api/v1/auth/csrf/', 'api/v1/auth/login/', 'api/v1/auth/password-reset/', 'api/v1/auth/password-reset/confirm/',
+          'api/v1/auth/registration-notice/', 'api/v1/auth/register/', 'api/v1/auth/verify-email/', 'api/v1/auth/resend-verification/')
 
 
 def walk(resolver, prefix=''):
@@ -50,12 +51,12 @@ class HardeningTests(TestCase):
 
     def login(self, u, pw=PASSWORD):
         c = self.fresh()
-        return c, self.post(c, '/api/v1/auth/login/', {'username': u, 'password': pw})
+        return c, self.post(c, '/api/v1/auth/login/', {'email': u + '@example.test', 'password': pw})
 
     # --- every API route needs a signed-in user ---
     def test_every_route_rejects_anonymous_callers(self):
         routes = [r for r in walk(get_resolver()) if r.startswith('api/v1/')]
-        self.assertGreater(len(routes), 80)
+        self.assertGreater(len(routes), 20)
         checked = 0
         for route in routes:
             if route in PUBLIC or '.(?P<format>' in route or '\\.(?P' in route:
@@ -66,12 +67,12 @@ class HardeningTests(TestCase):
                 res = getattr(c, method)(url, {}, content_type='application/json') if method != 'get' else c.get(url)
                 self.assertIn(res.status_code, (401, 403, 404, 405), f'{method.upper()} {url} answered {res.status_code} to an anonymous caller')
                 checked += 1
-        self.assertGreater(checked, 400)
+        self.assertGreater(checked, 60)
 
     # --- password reset ---
     def test_reset_by_email_changes_the_password_once(self):
         c = self.fresh()
-        res = self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(username='selam.b').email})
+        res = self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(email='selam.b@example.test').email})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
         link = re.search(r'reset-password\?uid=([^&\s]+)&token=([^\s]+)', mail.outbox[0].body)
@@ -86,13 +87,13 @@ class HardeningTests(TestCase):
         again = self.post(c, '/api/v1/auth/password-reset/confirm/', {'uid': uid, 'token': token, 'password': NEW + 'x'})
         self.assertEqual(again.status_code, 400)  # the link works once
         self.assertTrue(AuditLog.objects.filter(action='password_changed').exists())
-        self.assertNotIn(NEW, str(list(AuditLog.objects.values_list('context_summary', flat=True))))
+        self.assertNotIn(NEW, str(list(AuditLog.objects.values())))
 
     def test_request_answers_the_same_for_unknown_and_inactive_accounts(self):
         c = self.fresh()
         known = self.post(c, '/api/v1/auth/password-reset/', {'email': 'nobody@example.org'}).json()
-        User.objects.filter(username='yonas.g').update(account_status='suspended')
-        inactive = self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(username='yonas.g').email}).json()
+        User.objects.filter(email='yonas.g@example.test').update(account_status='suspended')
+        inactive = self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(email='yonas.g@example.test').email}).json()
         self.assertEqual(known, inactive)
         self.assertEqual(len(mail.outbox), 0)
         self.assertEqual(self.post(c, '/api/v1/auth/password-reset/', {'email': 'not-an-email'}).status_code, 400)
@@ -101,7 +102,7 @@ class HardeningTests(TestCase):
         c = self.fresh()
         for body in [{'uid': 'zz', 'token': 'x', 'password': NEW}, {'uid': '', 'token': '', 'password': ''}, {'uid': 'MQ', 'token': 'bad-token', 'password': NEW}]:
             self.assertEqual(self.post(c, '/api/v1/auth/password-reset/confirm/', body).status_code, 400)
-        email = User.objects.get(username='selam.b').email
+        email = User.objects.get(email='selam.b@example.test').email
         codes = [self.post(c, '/api/v1/auth/password-reset/', {'email': email}).status_code for _ in range(7)]
         self.assertEqual(codes[:5], [200] * 5)
         self.assertEqual(codes[5:], [429, 429])
@@ -113,30 +114,17 @@ class HardeningTests(TestCase):
 
     def test_expired_token_is_refused(self):
         c = self.fresh()
-        self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(username='selam.b').email})
+        self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(email='selam.b@example.test').email})
         uid, token = re.search(r'uid=([^&\s]+)&token=([^\s]+)', mail.outbox[0].body).groups()
         with self.settings(PASSWORD_RESET_TIMEOUT=-1):
             self.assertEqual(self.post(c, '/api/v1/auth/password-reset/confirm/', {'uid': uid, 'token': token, 'password': NEW}).status_code, 400)
-
-    def test_admin_can_send_a_reset_link_but_nobody_else(self):
-        admin, _ = self.login('dawit.a')
-        target = User.objects.get(username='mulu.t')
-        url = f'/api/v1/admin/accounts/{target.pk}/send-reset/'
-        self.assertEqual(self.post(admin, url, {}).status_code, 200)
-        self.assertEqual(mail.outbox[0].to, [target.email])
-        self.assertTrue(AuditLog.objects.filter(action='password_reset_sent_by_admin').exists())
-        for u in ['selam.b', 'mulu.t', 'hana.g', 'abel.k', 'rahel.m']:
-            c, _ = self.login(u)
-            self.assertEqual(self.post(c, url, {}).status_code, 403, u)
-        User.objects.filter(pk=target.pk).update(account_status='suspended')
-        self.assertEqual(self.post(admin, url, {}).status_code, 400)
 
     def test_successful_reset_clears_a_login_lockout(self):
         for _ in range(5):
             self.login('selam.b', 'wrong-password-1')
         self.assertEqual(self.login('selam.b')[1].status_code, 429)
         c = self.fresh()
-        self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(username='selam.b').email})
+        self.post(c, '/api/v1/auth/password-reset/', {'email': User.objects.get(email='selam.b@example.test').email})
         uid, token = re.search(r'uid=([^&\s]+)&token=([^\s]+)', mail.outbox[0].body).groups()
         self.post(c, '/api/v1/auth/password-reset/confirm/', {'uid': uid, 'token': token, 'password': NEW})
         self.assertEqual(self.login('selam.b', NEW)[1].status_code, 200)
@@ -151,35 +139,53 @@ class HardeningTests(TestCase):
     def test_password_change_ends_other_sessions(self):
         c, res = self.login('selam.b')
         self.assertEqual(c.get('/api/v1/auth/me/').status_code, 200)
-        user = User.objects.get(username='selam.b')
+        user = User.objects.get(email='selam.b@example.test')
         user.set_password(NEW)
         user.save()
         self.assertEqual(c.get('/api/v1/auth/me/').status_code, 401)
 
 
-class FirstAdminTests(TestCase):
-    def run_cmd(self, **kw):
-        import os
+class CreateStaffTests(TestCase):
+    PW = NEW
+
+    def run_cmd(self, *args):
         from io import StringIO
-        os.environ['TEST_ADMIN_PW'] = kw.pop('pw', NEW)
-        self.addCleanup(os.environ.pop, 'TEST_ADMIN_PW', None)
         out = StringIO()
-        call_command('create_first_admin', '--username', 'root.admin', '--email', 'root@example.test', '--full-name', 'Root Admin',
-                     '--password-env', 'TEST_ADMIN_PW', stdout=out, **kw)
+        call_command('create_staff', *args, '--password', self.PW, stdout=out)
         return out.getvalue()
 
-    def test_creates_one_admin_who_can_log_in_then_refuses(self):
-        from django.core.management.base import CommandError
-        self.assertIn('created', self.run_cmd())
+    def setUp(self):
+        from academic.models import Department
+        Department.objects.create(department_code='CS', department_name='Computer Science')
+
+    def test_creates_a_registrar_who_can_log_in(self):
+        self.assertIn('Created registrar', self.run_cmd('--email', 'Reg@Example.test', '--full-name', 'Test Registrar', '--role', 'registrar'))
         c = Client(enforce_csrf_checks=True)
         c.get('/api/v1/auth/csrf/')
-        res = c.post('/api/v1/auth/login/', {'username': 'root.admin', 'password': NEW}, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
-        self.assertEqual((res.status_code, res.json()['role']), (200, 'admin'))
-        with self.assertRaises(CommandError):
-            self.run_cmd()
+        res = c.post('/api/v1/auth/login/', {'email': 'reg@example.test', 'password': NEW}, content_type='application/json',
+                     HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
+        self.assertEqual((res.status_code, res.json()['role']), (200, 'registrar'))
 
-    def test_rejects_a_weak_password(self):
+    def test_lecturer_and_head_need_a_department(self):
         from django.core.management.base import CommandError
         with self.assertRaises(CommandError):
-            self.run_cmd(pw='12345678')
-        self.assertFalse(User.objects.filter(username='root.admin').exists())
+            self.run_cmd('--email', 'l@example.test', '--full-name', 'L', '--role', 'lecturer')
+        self.run_cmd('--email', 'l@example.test', '--full-name', 'L', '--role', 'lecturer', '--department', 'CS')
+        self.assertEqual(User.objects.get(email='l@example.test').staff_profile.department.department_code, 'CS')
+
+    def test_old_roles_are_not_accepted(self):
+        from django.core.management.base import CommandError
+        for role in ('admin', 'advisor', 'placement'):
+            with self.assertRaises(CommandError):
+                self.run_cmd('--email', f'{role}@example.test', '--full-name', 'X', '--role', role)
+
+    def test_rejects_weak_password_and_duplicate_email(self):
+        from django.core.management.base import CommandError
+        self.PW = '12345678'
+        with self.assertRaises(CommandError):
+            self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')
+        self.assertFalse(User.objects.filter(email='w@example.test').exists())
+        self.PW = NEW
+        self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')
+        with self.assertRaises(CommandError):
+            self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')

@@ -22,7 +22,7 @@ export function Button({ as: Tag = 'button', variant = 'primary', size, icon: Ic
   )
 }
 
-// estimate: dashed frame, used for every model output so it never looks like an official record.
+// estimate: dashed frame, used for every model output so it never looks like a result the student entered.
 export function Panel({ title, note, action, estimate, className, children }) {
   return (
     <section className={cx('panel', estimate && 'panel--estimate', className)}>

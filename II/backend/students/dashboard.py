@@ -15,7 +15,8 @@ MAX_DEADLINES = 6
 
 
 def advanced_features(student):
-    enabled = student.programme.department.department_code in advanced_departments()
+    # A student with no programme yet (first-year, Pre-Engineering) has no department, so no advanced features.
+    enabled = student.programme is not None and student.programme.department.department_code in advanced_departments()
     return {'prediction': enabled, 'study_plan': enabled}
 
 
@@ -40,8 +41,8 @@ def build(student):
 
     data = {
         'student': {
-            'student_number': student.student_number, 'programme_name': programme.programme_name,
-            'department_name': programme.department.department_name, 'academic_status': student.academic_status,
+            'student_number': student.student_number, 'programme_name': programme.programme_name if programme else None,
+            'department_name': programme.department.department_name if programme else None, 'academic_status': student.academic_status,
             'year': _year_of_study(student, period) if period else None,
         },
         'period': {'academic_year': period.academic_year, 'semester': period.semester} if period else None,

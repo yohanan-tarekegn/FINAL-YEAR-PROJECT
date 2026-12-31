@@ -5,59 +5,69 @@ from django.db import models
 
 
 class AccountStatus(models.TextChoices):
+    UNVERIFIED = 'unverified', 'Unverified'
     ACTIVE = 'active', 'Active'
     SUSPENDED = 'suspended', 'Suspended'
-    DEACTIVATED = 'deactivated', 'Deactivated'
-    LOCKED = 'locked', 'Locked'
 
 
 class UserManager(BaseUserManager):
-    def create_user(self, username, email, full_name, password=None, **extra):
-        if not username:
-            raise ValueError('A username is required.')
-        user = self.model(username=username, email=self.normalize_email(email), full_name=full_name, **extra)
+    def create_user(self, email, full_name, password=None, **extra):
+        if not email:
+            raise ValueError('An email address is required.')
+        user = self.model(email=email.strip().lower(), full_name=full_name, **extra)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
 
 class User(AbstractBaseUser):
-    """Table 4.2: User."""
+    """Table 4.6: User. The email address is the login name (FR-01)."""
 
     user_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    username = models.CharField(max_length=80, unique=True)
     full_name = models.CharField(max_length=150)
     email = models.EmailField(max_length=254, unique=True)
     password = models.CharField(max_length=255, db_column='password_hash')
-    account_status = models.CharField(max_length=20, choices=AccountStatus.choices, default=AccountStatus.ACTIVE)
+    account_status = models.CharField(max_length=20, choices=AccountStatus.choices, default=AccountStatus.UNVERIFIED)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
     last_login = None  # not in the data dictionary
 
     objects = UserManager()
-    USERNAME_FIELD = 'username'
-    REQUIRED_FIELDS = ['email', 'full_name']
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['full_name']
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
 
     @property
     def is_active(self):
         return self.account_status == AccountStatus.ACTIVE
 
     @property
+    def role_names(self):
+        """A person may hold several roles (UserRole); the list is cached per object."""
+        if not hasattr(self, '_role_names'):
+            self._role_names = sorted(a.role.role_name for a in self.role_assignments.select_related('role'))
+        return self._role_names
+
+    @property
     def role_name(self):
-        """Phase 1: one role per account. Returns the earliest assigned role, or None."""
-        if not hasattr(self, '_role_name'):
-            assignments = sorted(self.role_assignments.all(), key=lambda a: a.assigned_at)
-            self._role_name = assignments[0].role.role_name if assignments else None
-        return self._role_name
+        """The role the workspace opens with: the first held role in ROLE_ORDER."""
+        names = self.role_names
+        return next((r for r in Role.ORDER if r in names), None)
+
+    def has_role(self, *roles):
+        return any(r in self.role_names for r in roles)
 
     def __str__(self):
-        return self.username
+        return self.email
 
 
 class Role(models.Model):
-    """Table 4.2: Role. The six rows are created by a data migration."""
+    """Table 4.6: Role. The four rows are created by a data migration."""
 
-    ADMIN, STUDENT, LECTURER, ADVISOR, HEAD, PLACEMENT = 'admin', 'student', 'lecturer', 'advisor', 'head', 'placement'
+    STUDENT, REGISTRAR, LECTURER, HEAD = 'student', 'registrar', 'lecturer', 'head'  # HEAD is the "department head" role
+    ORDER = [STUDENT, LECTURER, HEAD, REGISTRAR]
 
     role_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     role_name = models.CharField(max_length=60, unique=True)
@@ -68,28 +78,23 @@ class Role(models.Model):
 
 
 class UserRole(models.Model):
-    """Table 4.2: UserRole."""
+    """Table 4.6: UserRole. The primary key is the pair (user, role)."""
 
-    user_role_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    pk = models.CompositePrimaryKey('user', 'role')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='role_assignments')
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name='assignments')
-    assigned_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     assigned_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=['user', 'role'], name='unique_user_role')]
 
 
 class AuditLog(models.Model):
-    """Table 4.3 (system tables): AuditLog. Append-only."""
+    """Table 4.13: AuditLog. Append-only. It holds who did what to which record, never the content of the record."""
 
     audit_log_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    actor_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     action = models.CharField(max_length=100)
-    resource_type = models.CharField(max_length=80)
-    resource_id = models.UUIDField(null=True, blank=True)
-    occurred_at = models.DateTimeField(auto_now_add=True)
-    context_summary = models.JSONField(null=True, blank=True)
+    entity_type = models.CharField(max_length=80)
+    entity_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -100,11 +105,10 @@ class AuditLog(models.Model):
         raise PermissionError('Audit log entries cannot be deleted.')
 
     @classmethod
-    def record(cls, action, actor=None, resource_type='User', resource_id=None, **context):
-        return cls.objects.create(
-            actor_user=actor, action=action, resource_type=resource_type,
-            resource_id=resource_id, context_summary=context or None,
-        )
+    def record(cls, action, actor=None, resource_type='User', resource_id=None, **_details):
+        """`_details` is accepted so callers can describe the action, but it is not stored: v6 keeps no free-form context
+        (external factors and similar must never reach a log)."""
+        return cls.objects.create(user=actor, action=action, entity_type=resource_type, entity_id=resource_id)
 
 
 class SystemConfiguration(models.Model):

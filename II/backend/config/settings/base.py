@@ -20,10 +20,8 @@ INSTALLED_APPS = [
     'planning',
     'predictions',
     'students',
-    'lecturer',
     'advising',
     'placement',
-    'reports',
 ]
 
 MIDDLEWARE = [
@@ -91,10 +89,13 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
 X_FRAME_OPTIONS = 'DENY'
 
-# Login rate limit: failed attempts per username within the window.
+# Login rate limit: failed attempts per email address within the window.
 LOGIN_MAX_FAILURES = 5
 LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_TZ = True
+
+# Student registration: leave empty to accept any valid email address, or list the allowed domains (comma separated).
+ALLOWED_REGISTRATION_EMAIL_DOMAINS = [d.strip().lower() for d in os.environ.get('ALLOWED_REGISTRATION_EMAIL_DOMAINS', '').split(',') if d.strip()]

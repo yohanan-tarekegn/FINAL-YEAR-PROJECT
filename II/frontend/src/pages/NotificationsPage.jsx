@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, LoadError, Loading, PageHead, Panel, Tag } from '../components/ui.jsx'
 import { formatDateTime } from '../config/format.js'
 import { useAsync } from '../hooks/useAsync.js'
-import { getNotifications, markAllRead, markRead } from '../services/advising.js'
+import { getNotifications, markAllRead, markRead } from '../services/studentTools.js'
 
 export default function NotificationsPage() {
   const { data, error, loading, reload } = useAsync(getNotifications)

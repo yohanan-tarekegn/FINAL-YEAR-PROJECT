@@ -19,13 +19,13 @@ export async function getCurrentUser() {
   }
 }
 
-export async function login(username, password) {
+export async function login(email, password) {
   if (USE_MOCK) {
     throw new ApiError('Accounts are not connected in preview mode. Open a preview workspace below.', 401)
   }
   // Sets the csrftoken cookie before the first POST.
   await request('/auth/csrf/')
-  return request('/auth/login/', { method: 'POST', body: { username, password } })
+  return request('/auth/login/', { method: 'POST', body: { email, password } })
 }
 
 export async function openPreview(role) {
@@ -48,4 +48,27 @@ export async function confirmPasswordReset(uid, token, password) {
   if (USE_MOCK) throw new ApiError('Password reset needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
   await request('/auth/csrf/')
   return request('/auth/password-reset/confirm/', { method: 'POST', body: { uid, token, password } })
+}
+
+export const getRegistrationNotice = async () => {
+  if (USE_MOCK) throw new ApiError('Registration needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  return request('/auth/registration-notice/')
+}
+
+export async function registerStudent(form) {
+  if (USE_MOCK) throw new ApiError('Registration needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  await request('/auth/csrf/')
+  return request('/auth/register/', { method: 'POST', body: form })
+}
+
+export async function verifyEmail(uid, token) {
+  if (USE_MOCK) throw new ApiError('Verification needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  await request('/auth/csrf/')
+  return request('/auth/verify-email/', { method: 'POST', body: { uid, token } })
+}
+
+export async function resendVerification(email) {
+  if (USE_MOCK) throw new ApiError('Verification needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)
+  await request('/auth/csrf/')
+  return request('/auth/resend-verification/', { method: 'POST', body: { email } })
 }
