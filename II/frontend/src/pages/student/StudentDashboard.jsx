@@ -25,7 +25,6 @@ export default function StudentDashboard() {
         <div><dt>Department</dt><dd>{student.department_name}</dd></div>
         <div><dt>Year</dt><dd>{student.year ?? 'Not available'}</dd></div>
         <div><dt>Student number</dt><dd>{student.student_number}</dd></div>
-        <div><dt>Standing</dt><dd>{student.academic_status}</dd></div>
       </dl>
 
       <div className="dash">

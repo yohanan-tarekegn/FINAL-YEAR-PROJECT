@@ -71,7 +71,6 @@ class Role(models.Model):
 
     role_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     role_name = models.CharField(max_length=60, unique=True)
-    description = models.TextField(null=True, blank=True)
 
     def __str__(self):
         return self.role_name
@@ -83,7 +82,6 @@ class UserRole(models.Model):
     pk = models.CompositePrimaryKey('user', 'role')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='role_assignments')
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name='assignments')
-    assigned_at = models.DateTimeField(auto_now_add=True)
 
 
 class AuditLog(models.Model):

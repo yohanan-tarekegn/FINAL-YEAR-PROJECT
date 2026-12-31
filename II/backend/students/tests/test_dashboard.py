@@ -166,7 +166,7 @@ class DashboardTests(TestCase):
         other = self.item('not_started')
         make_user('rival', role='student')
         rival = Student.objects.create(user=User.objects.get(email='rival@example.test'), student_number='R-1', admission_year=2023,
-                                       academic_status='Active', visibility_accepted_at=timezone.now())
+                                       visibility_accepted_at=timezone.now())
         self.assertEqual(self.patch(self.login('rival'), other.pk, 'in_progress').status_code, 404)
         other.refresh_from_db()
         self.assertEqual(other.item_status, 'not_started')

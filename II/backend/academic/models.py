@@ -41,7 +41,6 @@ class Student(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='student_profile')
     student_number = models.CharField(max_length=40, unique=True)
     admission_year = models.SmallIntegerField()
-    academic_status = models.CharField(max_length=30, default='Active')
     study_stage = models.CharField(max_length=25, choices=STUDY_STAGES, default=PROGRAMME)
     visibility_accepted_at = models.DateTimeField()  # when the student accepted the notice of what lecturers can see
     curriculum_version = models.ForeignKey(

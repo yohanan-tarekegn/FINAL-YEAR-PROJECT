@@ -18,7 +18,7 @@ def profile(student):
     return {
         'full_name': user.full_name, 'email': user.email,
         'student_number': student.student_number, 'admission_year': student.admission_year,
-        'academic_status': student.academic_status, 'study_stage': student.study_stage,
+        'study_stage': student.study_stage,
         'programme_name': programme.name if programme else None,
         'department_name': programme.department.name if programme else None,
         'curriculum_version': student.curriculum_version.version_label if student.curriculum_version_id else None,
