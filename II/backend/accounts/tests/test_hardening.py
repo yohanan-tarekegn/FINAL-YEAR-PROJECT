@@ -189,3 +189,27 @@ class CreateStaffTests(TestCase):
         self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')
         with self.assertRaises(CommandError):
             self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')
+
+
+class SetConfigurationCommandTests(TestCase):
+    def run_cmd(self, *args):
+        from io import StringIO
+        out = StringIO()
+        call_command('set_configuration', *args, stdout=out)
+        return out.getvalue()
+
+    def test_set_list_and_clear(self):
+        from accounts.config_settings import pass_threshold
+        self.assertIsNone(pass_threshold())
+        self.assertIn('not configured', self.run_cmd())
+        self.run_cmd('minimum_pass_grade_points', '1.5')
+        self.assertEqual(str(pass_threshold()), '1.50')
+        self.assertTrue(AuditLog.objects.filter(action='configuration_changed').exists())
+        self.run_cmd('minimum_pass_grade_points', '--clear')
+        self.assertIsNone(pass_threshold())
+
+    def test_bad_input_is_refused(self):
+        from django.core.management.base import CommandError
+        for args in (('nope', '1'), ('minimum_pass_grade_points', 'abc'), ('minimum_pass_grade_points', '500'), ('minimum_pass_grade_points',)):
+            with self.assertRaises(CommandError):
+                self.run_cmd(*args)

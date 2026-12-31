@@ -1,5 +1,4 @@
 from datetime import timedelta
-from decimal import Decimal
 from unittest import mock
 
 from django.core.management import call_command
@@ -10,7 +9,7 @@ from academic.models import AssessmentMark, ExternalFactor, SemesterResult, Stud
 from accounts.models import AuditLog, Notification
 from accounts.tests.helpers import PASSWORD
 from predictions import client
-from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult, RiskIndicator
+from predictions.models import ModelVersion, PredictionRequest, PredictionResult
 
 S = '/api/v1/students/me/predictions/'
 GOOD_COURSE = {'version_label': 'sample-0.1', 'risk_probability': 0.7, 'predicted_gpa': None,

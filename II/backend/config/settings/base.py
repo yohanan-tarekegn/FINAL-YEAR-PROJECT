@@ -21,8 +21,6 @@ INSTALLED_APPS = [
     'predictions',
     'students',
     'selection',
-    'advising',
-    'placement',
 ]
 
 MIDDLEWARE = [
@@ -64,9 +62,6 @@ REST_FRAMEWORK = {
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
     'EXCEPTION_HANDLER': 'accounts.exceptions.api_exception_handler',
 }
-
-# Departments that get the advanced services (prediction, study planning). Section 3.3, Table 3.2.
-ADVANCED_FEATURE_DEPARTMENTS = ['CS']
 
 # Shared by every worker in production; dev and tests override it with a per-process cache. Run `createcachetable` once.
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'}}

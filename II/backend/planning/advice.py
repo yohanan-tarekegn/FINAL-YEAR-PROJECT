@@ -8,7 +8,6 @@ The part of the advice that comes from external factors always follows FACTOR_MA
 views the history and the student did not share the factor.
 """
 from academic.models import AcademicPeriod, AssessmentMark, ExternalFactor, Prerequisite, StudentCourse
-from accounts import config_settings as cfg
 from predictions.models import PredictionResult
 from students import records, workload
 
@@ -88,7 +87,6 @@ def course_risk(student, sc):
     if unchecked:
         lines.append(f'The result in {", ".join(unchecked)} cannot be judged yet, because the pass mark has not been configured.')
     prediction = _latest_prediction(student, sc)
-    serious = False
     if prediction is None:
         lines.append('No prediction exists for this course. There is no approved model yet, so the system cannot say whether the course is at risk.')
         basis.append('No stored prediction')
@@ -96,7 +94,6 @@ def course_risk(student, sc):
         v = prediction.prediction_request.model_version.version_label
         basis.append(f'The latest stored prediction (model version {v}), which is an estimate and not a grade')
         if prediction.is_early_warning:
-            serious = True
             lines.append(f'The latest estimate (model version {v}) marks this course as at risk. It is an estimate, not a result.' + _indicator_text(prediction))
         else:
             lines.append(f'The latest estimate (model version {v}) does not mark this course as at risk. It is an estimate, not a result.')

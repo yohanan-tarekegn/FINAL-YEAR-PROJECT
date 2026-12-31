@@ -3,7 +3,7 @@ from django.test import Client, TestCase, override_settings
 
 from academic.models import Student
 from accounts.tests.helpers import PASSWORD
-from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult
+from predictions.models import ModelVersion, PredictionModel, PredictionRequest
 
 S = '/api/v1/students/me/predictions/'
 

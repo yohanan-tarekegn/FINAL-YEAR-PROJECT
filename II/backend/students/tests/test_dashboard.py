@@ -10,7 +10,7 @@ from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffer
 from accounts.models import User
 from accounts.tests.helpers import PASSWORD, make_user
 from planning.models import StudyPlanItem
-from predictions.models import ModelVersion, PredictionRequest, PredictionResult
+from predictions.models import ModelVersion, PredictionRequest
 
 URL = '/api/v1/students/me/dashboard/'
 ITEM = '/api/v1/study-plan-items/{}/'

@@ -4,9 +4,7 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from django.utils import timezone
-
-from academic.models import AcademicPeriod, AssessmentMark, CourseOffering, Student, StudentCourse
+from academic.models import AssessmentMark, Student, StudentCourse
 from accounts.tests.helpers import PASSWORD
 from planning import scheduler
 from planning.models import StudyAvailability, StudyPlan, StudyPlanItem

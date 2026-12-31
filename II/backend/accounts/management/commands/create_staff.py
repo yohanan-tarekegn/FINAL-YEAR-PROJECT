@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
 from academic.models import Department
-from accounts.models import Role, User
+from accounts.models import User
 from accounts.services import DEPARTMENT_ROLES, STAFF_TYPES, create_staff_account
 
 
