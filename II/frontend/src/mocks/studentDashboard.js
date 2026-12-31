@@ -2,7 +2,7 @@
 export const studentDashboard = {
   student: {
     student_number: 'HU/0000/16', programme_name: 'BSc in Computer Science', department_name: 'Computer Science',
-    academic_status: 'Good standing', year: 'Year 4',
+    year: 'Year 4',
   },
   period: { academic_year: '2026/27', semester: 1 },
   features: { prediction: true, study_plan: true },

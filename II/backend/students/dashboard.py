@@ -40,7 +40,7 @@ def build(student):
     data = {
         'student': {
             'student_number': student.student_number, 'programme_name': programme.name if programme else None,
-            'department_name': programme.department.name if programme else None, 'academic_status': student.academic_status,
+            'department_name': programme.department.name if programme else None,
             'year': _year_of_study(student, period) if period else None,
         },
         'period': {'academic_year': period.academic_year, 'semester': period.semester} if period else None,

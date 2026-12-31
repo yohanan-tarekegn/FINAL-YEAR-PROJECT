@@ -3,6 +3,7 @@ from rest_framework.views import APIView
 
 from academic.models import Student
 from .models import Role
+from .paging import paginate
 from .permissions import role_required
 from .models import Notification
 from .notifications import sync_study_reminders
@@ -22,8 +23,9 @@ class NotificationsView(APIView):
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         sync_study_reminders(student)
         mine = Notification.objects.filter(student=student)
-        return Response({'unread': mine.filter(is_read=False).count(),
-                         'notifications': [payload(n) for n in mine.order_by('-created_at')[:100]]})
+        page, paging = paginate(request, mine.order_by('-created_at'))
+        return Response({'unread': mine.filter(is_read=False).count(), 'paging': paging,
+                         'notifications': [payload(n) for n in page]})
 
 
 class ReadView(APIView):

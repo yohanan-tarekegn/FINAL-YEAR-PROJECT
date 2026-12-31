@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from accounts.notifications import notify_schedule
 from accounts.models import AuditLog, Role
+from accounts.paging import paginate
 from accounts.permissions import role_required
 from . import csvio
 from .models import AcademicPeriod, CourseOffering, ScheduleEvent
@@ -104,25 +105,43 @@ def readiness(period):
     checks = []
     events = period.schedule_events.exclude(event_type=ScheduleEvent.SEMESTER_DATE)
     classes, exams = events.filter(event_type=ScheduleEvent.CLASS).count(), events.filter(event_type=ScheduleEvent.EXAMINATION).count()
-    clash = _room_clashes(events)
+    clash, section_clash = _room_clashes(events), _section_clashes(events)
     checks.append({'ok': period.start_date < period.end_date, 'blocking': True, 'text': 'The semester has a first day before its last day.'})
     checks.append({'ok': AcademicPeriod.objects.exclude(pk=period.pk).filter(
         status=AcademicPeriod.PUBLISHED, start_date__lte=period.end_date, end_date__gte=period.start_date).count() == 0,
         'blocking': False, 'text': 'No other published semester overlaps these dates.'})
     checks.append({'ok': classes > 0, 'blocking': False, 'text': f'Class timetable: {classes} session(s).'})
     checks.append({'ok': exams > 0, 'blocking': False, 'text': f'Examination timetable: {exams} examination(s).'})
-    checks.append({'ok': not clash, 'blocking': False,
+    checks.append({'ok': not clash, 'blocking': True,
                    'text': 'No room is used by two events at the same time.' if not clash else 'Room clashes: ' + '; '.join(clash[:5])})
+    checks.append({'ok': not section_clash, 'blocking': True,
+                   'text': 'No course section has two events at the same time.' if not section_clash else 'Section clashes: ' + '; '.join(section_clash[:5])})
     return checks
 
 
-def _room_clashes(events):
-    rows = list(events.exclude(room='').order_by('room', 'starts_at'))
-    out = []
-    for a, b in zip(rows, rows[1:]):
-        if a.room == b.room and b.starts_at < a.ends_at:
-            out.append(f'{a.room}: {a.title} and {b.title}')
+def _overlaps(rows, key):
+    """Pairs of events with the same key (room or course section) whose times overlap. Every pair is compared, not only neighbours."""
+    groups, out = {}, []
+    for e in rows:
+        groups.setdefault(key(e), []).append(e)
+    for k, items in groups.items():
+        items.sort(key=lambda e: e.starts_at)
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                if b.starts_at >= a.ends_at:
+                    break
+                out.append((k, a, b))
     return out
+
+
+def _room_clashes(events):
+    return [f'{room}: {a.title} and {b.title}' for room, a, b in _overlaps(events.exclude(room=''), lambda e: e.room)]
+
+
+def _section_clashes(events):
+    rows = events.exclude(course_offering=None).select_related('course_offering__course')
+    return [f'{a.course_offering.course.course_code} section {a.course_offering.section}: {a.title} and {b.title}'
+            for _, a, b in _overlaps(rows, lambda e: e.course_offering_id)]
 
 
 class PublishView(APIView):
@@ -228,7 +247,8 @@ class EventsView(APIView):
         offerings = [{'id': str(o.pk), 'label': f'{o.course.course_code} {o.course.title}, section {o.section}',
                       'course_code': o.course.course_code, 'section': o.section}
                      for o in CourseOffering.objects.filter(academic_period=p).select_related('course').order_by('course__course_code', 'section')]
-        return Response({'period': period_data(p), 'events': [event_data(e) for e in events.order_by('starts_at')], 'offerings': offerings})
+        page, paging = paginate(request, events.order_by('starts_at'))
+        return Response({'period': period_data(p), 'events': [event_data(e) for e in page], 'paging': paging, 'offerings': offerings})
 
     def post(self, request, pk):
         p = _period(pk)

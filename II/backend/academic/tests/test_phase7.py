@@ -201,10 +201,42 @@ class StaffAreRefusedEverywhereTests(Base):
         # even with a selection request and semester-level history stored, the lecturer payload holds course items only
         self.post(self.login('selam.b'), '/api/v1/students/me/advice/', {'topic': 'workload'})
         d = self.login('mulu.t').get(L + 'history/').json()
-        self.assertEqual(set(d), {'items', 'note'})
+        self.assertEqual(set(d), {'items', 'paging', 'note'})
         allowed = {'kind', 'student_id', 'student_number', 'full_name', 'course_code', 'section', 'created_at', 'risk_class',
                    'risk_probability', 'is_early_warning', 'indicators', 'version_label', 'is_sample', 'topic', 'advice_text',
                    'rule_basis', 'private_reason', 'private_note', 'period', 'course_title', 'note'}
         for i in d['items']:
             self.assertLessEqual(set(i), allowed, set(i) - allowed)
             self.assertNotIn('input_snapshot', i)
+
+
+class PagingTests(Base):
+    """NFR-08: lists are returned a page at a time."""
+
+    def test_history_and_notifications_are_paged(self):
+        from accounts.models import Notification
+        for i in range(25):
+            Notification.objects.create(student=self.selam, message=f'n{i}', notification_type='advice')
+        c = self.login('selam.b')
+        d = c.get('/api/v1/notifications/?page_size=10').json()
+        self.assertEqual((len(d['notifications']), d['paging']['pages'], d['paging']['page']), (10, d['paging']['total'] // 10 + (d['paging']['total'] % 10 > 0), 1))
+        last = c.get(f"/api/v1/notifications/?page_size=10&page={d['paging']['pages']}").json()
+        self.assertLessEqual(len(last['notifications']), 10)
+        self.assertEqual(c.get('/api/v1/notifications/?page=999&page_size=10').json()['paging']['page'], d['paging']['pages'])  # out of range: last page
+        self.assertEqual(c.get('/api/v1/notifications/?page_size=5000').json()['paging']['page_size'], 100)  # capped
+        self.assertEqual(c.get('/api/v1/notifications/?page=abc&page_size=x').json()['paging']['page'], 1)
+        for t in ('predictions', 'advice', 'selection'):
+            self.assertIn('paging', c.get(f'/api/v1/students/me/history/?type={t}').json())
+        self.assertIn('paging', c.get('/api/v1/students/me/advice/').json())
+
+    def test_lecturer_history_page_audits_only_the_students_shown(self):
+        AuditLog.objects.filter(action='lecturer_viewed_history').delete()
+        d = self.login('mulu.t').get(L + 'history/?page_size=1&page=1').json()
+        self.assertEqual(len(d['items']), 1)
+        self.assertGreaterEqual(d['paging']['total'], 1)
+        self.assertEqual(AuditLog.objects.filter(action='lecturer_viewed_history').count(), 1)
+
+    def test_staff_lists_are_paged(self):
+        h = self.login('abel.k')
+        for url in ('/api/v1/department/curricula/', '/api/v1/department/courses/', '/api/v1/department/offerings/'):
+            self.assertIn('paging', h.get(url + '?page_size=2').json(), url)

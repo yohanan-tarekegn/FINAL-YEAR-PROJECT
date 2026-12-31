@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Button, Dialog, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Button, Dialog, Field, LoadError, Loading, Message, PageHead, Pager, Panel, Tag } from '../../components/ui.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { addCourse, editCourse, getCourses, setPrerequisites } from '../../services/department.js'
 
@@ -47,7 +47,8 @@ function PrerequisiteDialog({ course, onClose, onSaved }) {
 export default function CoursesPage() {
   const [q, setQ] = useState('')
   const [term, setTerm] = useState('')
-  const { data, error, loading, reload } = useAsync(useCallback(() => getCourses(term), [term]))
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(useCallback(() => getCourses(term, page), [term, page]))
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState(null)
   if (error) return <LoadError error={error} onRetry={reload} />
@@ -58,7 +59,7 @@ export default function CoursesPage() {
         action={<Button icon={Plus} onClick={() => setDialog({ type: 'course' })}>Add course</Button>} />
       {notice && <Message tone="success">{notice}</Message>}
       <Panel>
-        <form className="form-row" onSubmit={(e) => { e.preventDefault(); setTerm(q) }}>
+        <form className="form-row" onSubmit={(e) => { e.preventDefault(); setPage(1); setTerm(q) }}>
           <Field label="Search by code or title" value={q} onChange={(e) => setQ(e.target.value)} /><Button type="submit" variant="outline">Search</Button>
         </form>
         {loading ? <Loading label="Loading courses" /> : data.courses.length === 0 ? <p className="muted">No courses found.</p> : (
@@ -73,6 +74,7 @@ export default function CoursesPage() {
             ))}</tbody>
           </table></div>
         )}
+        <Pager paging={data?.paging} onPage={setPage} />
       </Panel>
       {dialog?.type === 'course' && <CourseDialog course={dialog.course} onClose={() => setDialog(null)} onSaved={done} />}
       {dialog?.type === 'pre' && <PrerequisiteDialog course={dialog.course} onClose={() => setDialog(null)} onSaved={done} />}

@@ -71,7 +71,6 @@ class Role(models.Model):
 
     role_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     role_name = models.CharField(max_length=60, unique=True)
-    description = models.TextField(null=True, blank=True)
 
     def __str__(self):
         return self.role_name
@@ -83,7 +82,6 @@ class UserRole(models.Model):
     pk = models.CompositePrimaryKey('user', 'role')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='role_assignments')
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name='assignments')
-    assigned_at = models.DateTimeField(auto_now_add=True)
 
 
 class AuditLog(models.Model):
@@ -109,18 +107,6 @@ class AuditLog(models.Model):
         """`_details` is accepted so callers can describe the action, but it is not stored: v6 keeps no free-form context
         (external factors and similar must never reach a log)."""
         return cls.objects.create(user=actor, action=action, entity_type=resource_type, entity_id=resource_id)
-
-
-class SystemConfiguration(models.Model):
-    """Table 4.9: non-secret, configurable academic settings (NFR-30)."""
-
-    PASS_GRADE_POINTS = 'minimum_pass_grade_points'  # unset until the approved grading rule is supplied
-
-    configuration_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    configuration_key = models.CharField(max_length=100, unique=True)
-    configuration_value = models.TextField()
-    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
-    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Notification(models.Model):

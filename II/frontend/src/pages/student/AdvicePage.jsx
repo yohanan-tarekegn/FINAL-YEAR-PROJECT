@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { useCallback, useState } from 'react'
+import { Button, Field, LoadError, Loading, Message, PageHead, Pager, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getAdvice, requestAdvice } from '../../services/studentTools.js'
@@ -21,7 +21,8 @@ function AdviceCard({ record }) {
 }
 
 export default function AdvicePage() {
-  const { data, error, loading, reload } = useAsync(getAdvice)
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(useCallback(() => getAdvice(page), [page]))
   const [topic, setTopic] = useState('')
   const [course, setCourse] = useState('')
   const [problem, setProblem] = useState(null)
@@ -56,6 +57,7 @@ export default function AdvicePage() {
       {latest && <Panel title="Your advice"><AdviceCard record={latest} /></Panel>}
       <Panel title="Earlier advice">
         {past.length === 0 ? <p className="muted">No earlier advice.</p> : <div className="advice">{past.map((r) => <AdviceCard key={r.id} record={r} />)}</div>}
+        <Pager paging={data.paging} onPage={setPage} />
       </Panel>
     </>
   )

@@ -158,6 +158,25 @@ class ScheduleTests(Base):
         self.assertEqual(ScheduleEvent.objects.filter(event_type='semester_date').count(), 2)
         self.assertTrue(AuditLog.objects.filter(action='schedule_published').exists())
 
+    def test_room_and_section_clashes_block_publishing(self):
+        c2 = Course.objects.create(course_code='SAMPLE-2', title='Two', credit_hours=3)
+        CourseOffering.objects.create(course=c2, academic_period=self.period, section='A')
+        # a long event first, a short one inside it, and a third overlapping the long one: neighbours alone would miss it
+        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 12:00,R1\n'
+                                     'SAMPLE-1,A,class,2026-10-13 08:00,2026-10-13 09:00,R2\n'
+                                     'SAMPLE-2,A,class,2026-10-12 09:00,2026-10-12 09:30,R1\n'
+                                     'SAMPLE-2,A,class,2026-10-12 11:00,2026-10-12 11:30,R1\n', mode='publish').status_code, 201)
+        checks = self.cl.get(f'{R}periods/{self.period.pk}/publish/').json()
+        text = ' '.join(c['text'] for c in checks['checks'] if not c['ok'])
+        self.assertIn('Room clashes', text)
+        self.assertFalse(checks['can_publish'])
+        self.assertEqual(self.cl.post(f'{R}periods/{self.period.pk}/publish/', {}, content_type='application/json').status_code, 400)
+        ScheduleEvent.objects.all().delete()
+        self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 10:00,R1\nSAMPLE-1,A,examination,2026-10-12 09:00,2026-10-12 11:00,R2\n', mode='publish')
+        checks = self.cl.get(f'{R}periods/{self.period.pk}/publish/').json()
+        self.assertIn('Section clashes', ' '.join(c['text'] for c in checks['checks'] if not c['ok']))
+        self.assertFalse(checks['can_publish'])
+
     def test_period_form_validation(self):
         bad = self.post(self.cl, R + 'periods/', {'academic_year': '2026/30', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
         self.assertEqual(bad.status_code, 400)

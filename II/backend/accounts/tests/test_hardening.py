@@ -191,25 +191,40 @@ class CreateStaffTests(TestCase):
             self.run_cmd('--email', 'w@example.test', '--full-name', 'W', '--role', 'registrar')
 
 
-class SetConfigurationCommandTests(TestCase):
-    def run_cmd(self, *args):
-        from io import StringIO
-        out = StringIO()
-        call_command('set_configuration', *args, stdout=out)
-        return out.getvalue()
+class AcademicRulesTests(TestCase):
+    def test_rules_come_from_settings_and_are_not_configured_when_missing(self):
+        from decimal import Decimal
+        from accounts import academic_rules as r
+        with override_settings(ACADEMIC_RULES={'minimum_pass_grade_points': Decimal('1.5')}):
+            self.assertEqual(r.pass_threshold(), Decimal('1.5'))
+            self.assertIsNone(r.workload_max_credits())
+            self.assertIsNone(r.deadline_rule())
+        with override_settings(ACADEMIC_RULES={'deadline_window_days': 7}):
+            self.assertIsNone(r.deadline_rule())  # both halves are needed
+        with override_settings(ACADEMIC_RULES={'deadline_window_days': 7, 'deadline_window_max': 3}):
+            self.assertEqual(r.deadline_rule(), (7, 3))
 
-    def test_set_list_and_clear(self):
-        from accounts.config_settings import pass_threshold
-        self.assertIsNone(pass_threshold())
-        self.assertIn('not configured', self.run_cmd())
-        self.run_cmd('minimum_pass_grade_points', '1.5')
-        self.assertEqual(str(pass_threshold()), '1.50')
-        self.assertTrue(AuditLog.objects.filter(action='configuration_changed').exists())
-        self.run_cmd('minimum_pass_grade_points', '--clear')
-        self.assertIsNone(pass_threshold())
+    def test_bad_environment_value_stops_start_up(self):
+        import importlib, os
+        from unittest import mock
+        from config.settings import base
+        with mock.patch.dict(os.environ, {'WORKLOAD_MAX_CREDITS': 'many'}):
+            with self.assertRaises(ValueError):
+                importlib.reload(base)
+        importlib.reload(base)
 
-    def test_bad_input_is_refused(self):
-        from django.core.management.base import CommandError
-        for args in (('nope', '1'), ('minimum_pass_grade_points', 'abc'), ('minimum_pass_grade_points', '500'), ('minimum_pass_grade_points',)):
-            with self.assertRaises(CommandError):
-                self.run_cmd(*args)
+    def test_migration_refuses_to_drop_values_the_settings_do_not_have(self):
+        import importlib
+        from decimal import Decimal
+        from types import SimpleNamespace
+        m = importlib.import_module('accounts.migrations.0007_drop_systemconfiguration')
+        rows = [SimpleNamespace(configuration_key='minimum_pass_grade_points', configuration_value='1.00'),
+                SimpleNamespace(configuration_key='workload_max_credits', configuration_value='18')]
+        apps = SimpleNamespace(get_model=lambda *a: SimpleNamespace(objects=SimpleNamespace(all=lambda: rows)))
+        with override_settings(ACADEMIC_RULES={'minimum_pass_grade_points': Decimal('1.00'), 'workload_max_credits': None}):
+            with self.assertRaises(RuntimeError) as e:
+                m.check_values_are_in_settings(apps, None)
+        self.assertIn('WORKLOAD_MAX_CREDITS=18', str(e.exception))
+        self.assertNotIn('MINIMUM_PASS', str(e.exception))
+        with override_settings(ACADEMIC_RULES={'minimum_pass_grade_points': Decimal('1.00'), 'workload_max_credits': Decimal('18.0')}):
+            m.check_values_are_in_settings(apps, None)  # all values already in settings: nothing to stop

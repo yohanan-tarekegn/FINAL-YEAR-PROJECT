@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import UploadPanel from '../../components/UploadPanel.jsx'
-import { Button, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Button, Field, LoadError, Loading, Message, PageHead, Pager, Panel, Tag } from '../../components/ui.jsx'
 import { API_BASE } from '../../config/env.js'
 import { formatDateTime } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
@@ -14,7 +14,8 @@ const COPY = {
 }
 
 function Timetable({ period, kind }) {
-  const load = useCallback(() => getEvents(period.id, kind), [period.id, kind])
+  const [page, setPage] = useState(1)
+  const load = useCallback(() => getEvents(period.id, kind, page), [period.id, kind, page])
   const { data, error, loading, reload } = useAsync(load)
   const [form, setForm] = useState({ course_code: '', section: '', starts_at: '', ends_at: '', room: '' })
   const [notice, setNotice] = useState(null)
@@ -67,6 +68,7 @@ function Timetable({ period, kind }) {
             ))}</tbody>
           </table></div>
         )}
+        <Pager paging={data.paging} onPage={setPage} />
       </Panel>
     </>
   )

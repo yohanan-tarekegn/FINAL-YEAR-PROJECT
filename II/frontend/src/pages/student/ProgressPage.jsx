@@ -37,6 +37,7 @@ export default function ProgressPage() {
           <Button as="a" variant="outline" icon={Download} href={`${API_BASE}/students/me/progress/download/`}>Download CSV</Button>{' '}
           <Button variant="outline" icon={Printer} onClick={() => window.print()}>Print</Button>
         </div>} />
+      {data.rules_are_sample && <Message tone="info">Sample data: the pass mark used here is a sample value until the university confirms it.</Message>}
       {!data.pass_rule_configured && <Message tone="info">The pass mark is not configured yet, so courses with a grade are shown as “Grade entered”, not as passed or failed.</Message>}
       <Panel title="Credits">
         <p className="big"><strong>{done}</strong> of {data.required_credits} credits {data.pass_rule_configured ? 'completed' : 'with a grade entered'}</p>

@@ -47,6 +47,7 @@ export default function PredictionsView({ data, onChanged }) {
     <>
       <Message tone="info">{data.notice} They can be wrong and never change your data.</Message>
       {noModel && <Message tone="info">There is no approved prediction model yet, so no estimate can be made. Nothing you entered is affected.</Message>}
+      {busy && <Message tone="info"><span role="status">Making your estimate. This can take a few seconds, please wait.</span></Message>}
       {message && <Message tone={message.tone}>{message.text}</Message>}
       <Panel title="Semester estimate" estimate action={<Button variant="outline" size="sm" disabled={busy === 'semester'} onClick={() => ask('semester', { kind: 'semester' })}>Estimate my semester GPA</Button>}>
         {data.semester

@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from decimal import Decimal, InvalidOperation
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -104,3 +105,28 @@ SELECTION_MIN_COVERAGE = os.environ.get('SELECTION_MIN_COVERAGE', '0.5')
 PREDICTION_SERVICE_URL = os.environ.get('PREDICTION_SERVICE_URL', '')
 PREDICTION_SERVICE_KEY = os.environ.get('PREDICTION_SERVICE_KEY', '')
 PREDICTION_SERVICE_TIMEOUT = float(os.environ.get('PREDICTION_SERVICE_TIMEOUT', '10'))
+
+
+# Academic rules the university has not given to the system (the v6 documentation does not state them). This is the only place
+# for these values. Each stays None ("not configured") until its environment variable is set, and the website then says so.
+# USE_SAMPLE_ACADEMIC_RULES=true (development only, set by config.settings.dev) fills in the SAMPLE values below. They are
+# placeholders for local testing, not university rules: replace them by setting the variables once the university confirms them.
+def _rule(name, kind, sample):
+    raw = os.environ.get(name, '').strip()
+    if not raw and os.environ.get('USE_SAMPLE_ACADEMIC_RULES', '').lower() == 'true':
+        return sample
+    if not raw:
+        return None
+    try:
+        return Decimal(raw) if kind == 'decimal' else int(raw)
+    except (InvalidOperation, ValueError):
+        raise ValueError(f'{name} must be a {"number" if kind == "decimal" else "whole number"}, not {raw!r}.')
+
+
+ACADEMIC_RULES = {
+    'minimum_pass_grade_points': _rule('MINIMUM_PASS_GRADE_POINTS', 'decimal', Decimal('1.00')),   # SAMPLE
+    'workload_max_credits': _rule('WORKLOAD_MAX_CREDITS', 'decimal', None),                        # optional; none: total shown, no warning
+    'deadline_window_days': _rule('DEADLINE_WINDOW_DAYS', 'int', None),                            # with the next one: deadline-crowding rule
+    'deadline_window_max': _rule('DEADLINE_WINDOW_MAX', 'int', None),                              # most deadlines allowed in that many days
+}
+ACADEMIC_RULES_ARE_SAMPLE = os.environ.get('USE_SAMPLE_ACADEMIC_RULES', '').lower() == 'true'

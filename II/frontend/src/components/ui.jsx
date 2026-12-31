@@ -60,6 +60,18 @@ export function Field({ label, hint, error, as: Input = 'input', children, ...re
   )
 }
 
+// Lists come a page at a time (NFR-08). Shows nothing when everything fits on one page.
+export function Pager({ paging, onPage }) {
+  if (!paging || paging.pages <= 1) return null
+  return (
+    <nav className="pager no-print" aria-label="Pages" style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>
+      <Button variant="outline" disabled={paging.page <= 1} onClick={() => onPage(paging.page - 1)}>Previous</Button>
+      <span>Page {paging.page} of {paging.pages} ({paging.total} in all)</span>
+      <Button variant="outline" disabled={paging.page >= paging.pages} onClick={() => onPage(paging.page + 1)}>Next</Button>
+    </nav>
+  )
+}
+
 export function Message({ tone = 'error', children, action }) {
   return <div className={`message message--${tone}`} role={tone === 'error' ? 'alert' : 'status'}><CircleAlert size={18} aria-hidden="true" /><span>{children}</span>{action}</div>
 }

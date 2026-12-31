@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
@@ -6,7 +7,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from academic.models import AssessmentMark, CourseOffering, ScheduleEvent, StudentCourse, Student
-from accounts.models import Notification, SystemConfiguration
+from accounts.models import Notification
 from accounts.tests.helpers import PASSWORD
 from planning.models import StudyPlanItem
 
@@ -54,13 +55,17 @@ class WorkloadTests(TestCase):
         self.assertIn('credit load', text)
         self.assertIn('deadline concentration', text)
 
+    def rules(self, **changes):
+        from django.conf import settings
+        return override_settings(ACADEMIC_RULES={**settings.ACADEMIC_RULES, **changes})
+
     def test_credit_limit_creates_concern_only_when_configured(self):
-        SystemConfiguration.objects.create(configuration_key='workload_max_credits', configuration_value='15')
-        d = self.workload()
-        self.assertTrue(d['credits']['concern'])
-        self.assertTrue(d['has_concerns'])
-        SystemConfiguration.objects.filter(configuration_key='workload_max_credits').update(configuration_value='20')
-        self.assertFalse(self.workload()['credits']['concern'])
+        with self.rules(workload_max_credits=Decimal('15')):
+            d = self.workload()
+            self.assertTrue(d['credits']['concern'])
+            self.assertTrue(d['has_concerns'])
+        with self.rules(workload_max_credits=Decimal('20')):
+            self.assertFalse(self.workload()['credits']['concern'])
 
     def test_deadline_concentration_uses_configured_window(self):
         offering = CourseOffering.objects.get(course__course_code='SAMPLE-401')
@@ -69,22 +74,21 @@ class WorkloadTests(TestCase):
         for i in range(3):
             AssessmentMark.objects.create(student_course=sc, assessment_type='test', weight=5,
                                           due_at=timezone.now() + timedelta(days=40 + i))
-        SystemConfiguration.objects.create(configuration_key='deadline_window_days', configuration_value='7')
-        d = self.workload()
-        self.assertEqual(d['deadline_concentrations'], [])  # window set, maximum not yet
-        SystemConfiguration.objects.create(configuration_key='deadline_window_max', configuration_value='2')
-        c = self.workload()['deadline_concentrations']
-        self.assertEqual((len(c), c[0]['count']), (1, 3))
-        SystemConfiguration.objects.filter(configuration_key='deadline_window_max').update(configuration_value='3')
-        self.assertEqual(self.workload()['deadline_concentrations'], [])
+        with self.rules(deadline_window_days=7):
+            self.assertEqual(self.workload()['deadline_concentrations'], [])  # window set, maximum not yet
+        with self.rules(deadline_window_days=7, deadline_window_max=2):
+            c = self.workload()['deadline_concentrations']
+            self.assertEqual((len(c), c[0]['count']), (1, 3))
+        with self.rules(deadline_window_days=7, deadline_window_max=3):
+            self.assertEqual(self.workload()['deadline_concentrations'], [])
 
     def test_prerequisite_difficulty_uses_verified_rules_and_pass_mark(self):
         d = self.workload()
         self.assertTrue(any('SAMPLE-401' in x or 'SAMPLE-' in x for x in d['prerequisite_issues']) or d['prerequisite_issues'] == [])
-        SystemConfiguration.objects.filter(configuration_key='minimum_pass_grade_points').delete()
-        d = self.workload()
-        self.assertEqual(d['prerequisite_issues'], [])
-        self.assertIn('pass mark', ' '.join(d['notes']))
+        with self.rules(minimum_pass_grade_points=None):
+            d = self.workload()
+            self.assertEqual(d['prerequisite_issues'], [])
+            self.assertIn('pass mark', ' '.join(d['notes']))
 
     def test_missing_timetable_is_reported_not_guessed(self):
         ScheduleEvent.objects.all().delete()

@@ -22,3 +22,7 @@ services:
       - { key: EMAIL_PORT, value: "587" }
       - { key: EMAIL_HOST_USER, sync: false }
       - { key: EMAIL_HOST_PASSWORD, sync: false }
+      - { key: MINIMUM_PASS_GRADE_POINTS, sync: false } # academic rules: leave empty until the university gives them
+      - { key: WORKLOAD_MAX_CREDITS, sync: false }
+      - { key: DEADLINE_WINDOW_DAYS, sync: false }
+      - { key: DEADLINE_WINDOW_MAX, sync: false }

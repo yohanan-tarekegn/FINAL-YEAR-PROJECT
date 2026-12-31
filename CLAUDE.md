@@ -4,7 +4,7 @@
 
 AI-Powered Academic Intelligence & Student Performance Prediction System for Hawassa University (Faculty of Informatics: CS, IT, IS). It provides academic records, progress monitoring, workload analysis, advising, study planning, CS-only performance prediction with early warning, and rule-based two-stage field-selection guidance. It serves four roles: Student, Registrar, Lecturer, Department Head (version 6 of the documentation; the advisor, administrator and placement roles were removed). Students register themselves and verify their email; staff accounts are created at setup with `create_staff`. Login is by email address.
 
-**The documentation is the specification:** `I/Final_Project_Documentation_v6.md` (mainly Chapter 3 requirements FR-01..FR-105 / NFR-01..NFR-50, and Chapter 4 design, security Table 4.1, and data dictionary Tables 4.2+). Do not add features or tables that are not in it. If something is unclear or contradictory, ask the user instead of guessing.
+**The documentation is the specification:** `I/Final_Project_Documentation_v6.md` (mainly Chapter 3 requirements FR-01..FR-73 / NFR-01..NFR-37, and Chapter 4 design, security Table 4.1, and data dictionary Tables 4.2+). Do not add features or tables that are not in it. If something is unclear or contradictory, ask the user instead of guessing.
 
 ## Stack
 
@@ -47,7 +47,6 @@ python manage.py migrate
 python manage.py setup_academic_structure                      # creates the CS, IT and IS departments (CS prediction_enabled); run once
 python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
 python manage.py load_selection_options FILE.csv            # fields and Pre-Engineering departments from published sources; --sample for fictional dev data
-python manage.py set_configuration                         # list or set the pass mark and workload/deadline rules the university must supply
 python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
 python manage.py create_staff --role registrar --email E --full-name N      # staff accounts at setup; see II/DEPLOYMENT.md
 python manage.py test                                       # uses config.settings.test automatically
@@ -65,5 +64,5 @@ Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRE
 - Validate all input on the server; error messages must not leak internals; passwords are stored only as Django salted hashes.
 - Record important actions (login, role changes, record changes) in the audit log.
 - Follow the frontend README: the `/api/v1/...` paths there are proposals; if they change, update `II/frontend/src/services` and the README together.
-- Academic rules the documentation does not give (for example the pass mark) are never inferred. They live in `SystemConfiguration` (`minimum_pass_grade_points`) and the UI says "not configured" until set. Only the dev seed sets a labelled sample value.
+- Academic rules the documentation does not give (for example the pass mark) are never inferred. They live in `ACADEMIC_RULES` in `config/settings/base.py` (environment variables `MINIMUM_PASS_GRADE_POINTS`, `WORKLOAD_MAX_CREDITS`, `DEADLINE_WINDOW_DAYS`, `DEADLINE_WINDOW_MAX`), nowhere else in the code, and the UI says "not configured" until set. Only development (`USE_SAMPLE_ACADEMIC_RULES`) fills in labelled sample values. v6 has no configuration table.
 - **Scope for now: the core website only.** There is no training data yet, so no machine-learning model is built or trained. Prediction and AI advising stay as empty states ("no approved model yet"); only the rule-based parts (progress, workload, advising records, study planning, selection guidance rules) are built. The prediction tables exist, but nothing writes to them except the labelled dev sample.

@@ -12,6 +12,7 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.paging import paginate
 from accounts.models import AuditLog, Role
 from accounts.permissions import role_required
 from . import csvio
@@ -116,7 +117,8 @@ class CurriculaView(APIView):
     def get(self, request):
         dept = department_of(request)
         versions = CurriculumVersion.objects.filter(programme__department=dept).select_related('programme').order_by('programme__name', '-effective_year')
-        return Response({'versions': [version_summary(v) for v in versions]})
+        page, paging = paginate(request, versions)
+        return Response({'versions': [version_summary(v) for v in page], 'paging': paging})
 
     @transaction.atomic
     def post(self, request):
@@ -399,7 +401,8 @@ class CoursesView(APIView):
             qs = qs.filter(Q(course_code__icontains=q) | Q(title__icontains=q))
         else:  # without a search, show the courses of this department's curricula and courses in no curriculum yet
             qs = qs.filter(Q(curriculum_rows__curriculum_version__programme__department=dept) | Q(curriculum_rows__isnull=True)).distinct()
-        return Response({'courses': [course_data(c, dept) for c in qs[:300]]})
+        page, paging = paginate(request, qs)
+        return Response({'courses': [course_data(c, dept) for c in page], 'paging': paging})
 
     def post(self, request):
         dept = department_of(request)
@@ -502,13 +505,14 @@ class OfferingsView(APIView):
         dept = department_of(request)
         periods = AcademicPeriod.objects.exclude(status=AcademicPeriod.CLOSED).order_by('-start_date')
         period = periods.filter(pk=request.query_params['period']).first() if request.query_params.get('period') else periods.first()
-        offerings = []
+        offerings, paging = [], None
         if period:
             qs = (CourseOffering.objects.filter(academic_period=period, course__in=dept_courses(dept)).select_related('course')
                   .prefetch_related('lecturer_assignments__staff__user').order_by('course__course_code', 'section'))
+            qs, paging = paginate(request, qs)
             offerings = [offering_data(o) for o in qs]
         return Response({'periods': [{'id': str(p.pk), 'label': p.label, 'status': p.status} for p in periods],
-                         'period': str(period.pk) if period else None, 'offerings': offerings,
+                         'period': str(period.pk) if period else None, 'offerings': offerings, 'paging': paging,
                          'lecturers': [{'staff_id': str(s.pk), 'name': s.user.full_name, 'email': s.user.email} for s in lecturers_of(dept)],
                          'courses': [{'course_code': c.course_code, 'title': c.title} for c in dept_courses(dept).order_by('course_code')]})
 
