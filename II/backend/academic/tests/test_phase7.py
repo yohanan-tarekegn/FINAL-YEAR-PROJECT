@@ -159,3 +159,52 @@ class NotificationCreationTests(Base):
         offering = self.course().course_offering
         notify_schedule([offering], 'The timetable for SAMPLE-401 was updated.')
         self.assertEqual(list(Notification.objects.values_list('student__user__email', 'notification_type')), [('selam.b@example.test', 'schedule')])
+
+
+class StaffAreRefusedEverywhereTests(Base):
+    """Brief: registrar and head can read no student data, prediction or advice; a lecturer reaches students only through the
+    lecturer endpoints."""
+
+    def student_routes(self):
+        import uuid
+        from django.urls import URLPattern, URLResolver, get_resolver
+
+        def walk(patterns, prefix=''):
+            for p in patterns:
+                route = prefix + str(p.pattern)
+                if isinstance(p, URLResolver):
+                    yield from walk(p.url_patterns, route)
+                elif isinstance(p, URLPattern):
+                    yield route
+
+        out = []
+        for r in walk(get_resolver().url_patterns):
+            if r.startswith(('api/v1/students/', 'api/v1/study-plan-items/', 'api/v1/notifications/')):
+                out.append('/' + __import__('re').sub(r'<uuid:\w+>', str(uuid.uuid4()), r))
+        return out
+
+    def test_registrar_head_and_lecturer_get_403_on_every_student_route(self):
+        routes = self.student_routes()
+        self.assertGreater(len(routes), 20)
+        for name in ('rahel.m', 'abel.k', 'mulu.t'):
+            c = self.login(name)
+            for url in routes:
+                for method in ('get', 'post', 'patch', 'delete'):
+                    res = getattr(c, method)(url, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value) if method != 'get' else c.get(url)
+                    self.assertEqual(res.status_code, 403, (name, method, url))
+
+    def test_registrar_and_head_get_403_on_lecturer_routes_and_lecturer_gets_no_student_only_data(self):
+        for name in ('rahel.m', 'abel.k'):
+            c = self.login(name)
+            for path in ('courses/', 'students/', 'history/'):
+                self.assertEqual(c.get(L + path).status_code, 403)
+        # even with a selection request and semester-level history stored, the lecturer payload holds course items only
+        self.post(self.login('selam.b'), '/api/v1/students/me/advice/', {'topic': 'workload'})
+        d = self.login('mulu.t').get(L + 'history/').json()
+        self.assertEqual(set(d), {'items', 'note'})
+        allowed = {'kind', 'student_id', 'student_number', 'full_name', 'course_code', 'section', 'created_at', 'risk_class',
+                   'risk_probability', 'is_early_warning', 'indicators', 'version_label', 'is_sample', 'topic', 'advice_text',
+                   'rule_basis', 'private_reason', 'private_note', 'period', 'course_title', 'note'}
+        for i in d['items']:
+            self.assertLessEqual(set(i), allowed, set(i) - allowed)
+            self.assertNotIn('input_snapshot', i)
