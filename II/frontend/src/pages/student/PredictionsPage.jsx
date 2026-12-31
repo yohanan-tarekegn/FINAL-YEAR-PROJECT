@@ -8,7 +8,7 @@ export default function PredictionsPage() {
   return (
     <>
       <PageHead title="Predictions" note="Course-level and semester-level estimates, kept separate from the results you entered." />
-      {loading ? <Loading label="Loading predictions" /> : error ? <LoadError error={error} onRetry={reload} /> : <PredictionsView data={data} />}
+      {loading && !data ? <Loading label="Loading predictions" /> : error ? <LoadError error={error} onRetry={reload} /> : <PredictionsView data={data} onChanged={reload} />}
     </>
   )
 }

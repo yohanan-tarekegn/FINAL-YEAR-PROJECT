@@ -52,9 +52,15 @@ def _prereq_status(progress_by_code, course):
 
 
 def _latest_prediction(student, student_course):
-    return (PredictionResult.objects.filter(prediction_run__student=student, prediction_run__student_course=student_course,
-                                            prediction_run__status='completed')
-            .select_related('prediction_run__model_version').order_by('-prediction_run__prediction_time').first())
+    return (PredictionResult.objects.filter(prediction_request__student=student, prediction_request__student_course=student_course,
+                                            prediction_request__request_status='completed', prediction_request__model_version__is_approved=True)
+            .select_related('prediction_request__model_version').prefetch_related('indicators').order_by('-created_at').first())
+
+
+def _indicator_text(prediction):
+    from predictions.features import FEATURE_TEXT
+    raised = [FEATURE_TEXT[i.feature_name] for i in prediction.indicators.all() if i.direction == 'raises' and not i.is_external]
+    return (' What raised the estimate: ' + ', '.join(raised[:3]) + '.') if raised else ''
 
 
 def course_risk(student, sc):
@@ -87,11 +93,11 @@ def course_risk(student, sc):
         lines.append('No prediction exists for this course. There is no approved model yet, so the system cannot say whether the course is at risk.')
         basis.append('No stored prediction')
     else:
-        v = prediction.prediction_run.model_version.version_label
+        v = prediction.prediction_request.model_version.version_label
         basis.append(f'The latest stored prediction (model version {v}), which is an estimate and not a grade')
         if prediction.is_early_warning:
             serious = True
-            lines.append(f'The latest estimate (model version {v}) marks this course as at risk. It is an estimate, not a result.' + (f' {prediction.explanation_summary}' if prediction.explanation_summary else ''))
+            lines.append(f'The latest estimate (model version {v}) marks this course as at risk. It is an estimate, not a result.' + _indicator_text(prediction))
         else:
             lines.append(f'The latest estimate (model version {v}) does not mark this course as at risk. It is an estimate, not a result.')
     # No verified rule turns marks into a risk level, so the case is never settled by the system alone (FR-38).

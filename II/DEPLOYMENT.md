@@ -36,3 +36,7 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
 - Password reset uses Django's time-limited, single-use tokens (1 hour). Requests always answer the same, so addresses cannot be discovered.
 - Passwords are salted hashes. Audit entries hold no passwords or tokens. No secrets are in the repository.
 - Known limits: the free Render plan sleeps when idle; backups are Supabase's.
+
+## Prediction service
+
+The prediction service (`II/prediction_service`) is a separate small FastAPI app, deployed on its own (for example a second Render web service with `pip install -r requirements.txt` and `uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Set the same long random `PREDICTION_SERVICE_KEY` on it and on the backend, and `PREDICTION_SERVICE_URL` on the backend. Do not set `PREDICTION_ENABLE_SAMPLE_STUB` in production. There is no trained model yet: until one is trained, evaluated, approved (a `ModelVersion` row with `is_approved`) and loaded in the service, students see "no approved prediction model yet". If the service is stopped, prediction requests fail with a clear message and the rest of the system works.

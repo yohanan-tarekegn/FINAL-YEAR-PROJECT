@@ -6,7 +6,6 @@ from rest_framework.views import APIView
 from academic.models import Student
 from accounts.models import Role
 from accounts.permissions import role_required
-from predictions import summary as prediction_summary
 from . import dashboard, records, workload
 
 
@@ -88,7 +87,3 @@ class WorkloadView(StudentOnlyView):
             findings=json.loads(json.dumps(findings, cls=DjangoJSONEncoder)))
         return Response({'saved': True, 'created_at': record.created_at}, status=201)
 
-
-class PredictionsView(StudentOnlyView):
-    """Stored, approved estimates only. A student cannot start a model run: none exists yet."""
-    build = staticmethod(prediction_summary.build)

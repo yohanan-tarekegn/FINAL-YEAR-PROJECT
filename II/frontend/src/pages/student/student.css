@@ -81,3 +81,7 @@
 .advice__item header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .advice__item h3 { margin: 0; }
 .choices { border: 1px solid var(--line, #e3e1ee); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.prediction-course { border-top: 1px solid var(--line, #e3e1ee); padding: 12px 0; }
+.prediction-course header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.prediction-course h3 { margin: 0; }
+.indicators { margin: 4px 0 8px; padding-left: 18px; }

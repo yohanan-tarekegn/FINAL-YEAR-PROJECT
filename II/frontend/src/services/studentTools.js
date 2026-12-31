@@ -20,3 +20,4 @@ export const getPredictions = live(() => request('/students/me/predictions/'))
 
 export const getAdvice = live(() => request('/students/me/advice/'))
 export const requestAdvice = live((body) => request('/students/me/advice/', { method: 'POST', body }))
+export const requestPrediction = live((body) => request('/students/me/predictions/', { method: 'POST', body }))

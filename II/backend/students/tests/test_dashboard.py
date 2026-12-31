@@ -10,7 +10,7 @@ from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffer
 from accounts.models import User
 from accounts.tests.helpers import PASSWORD, make_user
 from planning.models import StudyPlanItem
-from predictions.models import ModelVersion, PredictionResult, PredictionRun
+from predictions.models import ModelVersion, PredictionRequest, PredictionResult
 
 URL = '/api/v1/students/me/dashboard/'
 ITEM = '/api/v1/study-plan-items/{}/'
@@ -79,7 +79,7 @@ class DashboardTests(TestCase):
         self.assertFalse(any(r['is_early_warning'] for r in d['registrations']))
         self.assertFalse([a for a in d['alerts'] if a['kind'] == 'warning'])
         ModelVersion.objects.update(is_approved=True)
-        PredictionRun.objects.update(status='failed')
+        PredictionRequest.objects.update(request_status='failed')
         self.assertIsNone(self.dashboard()['estimate'])
 
     def test_alerts_and_same_day_deadlines(self):
@@ -117,7 +117,7 @@ class DashboardTests(TestCase):
 
     def test_it_student_flags_are_hidden_even_if_stored(self):
         it = Student.objects.get(user__email='yonas.g@example.test')
-        run = PredictionRun.objects.first()
+        run = PredictionRequest.objects.first()
         run.pk, run.student = None, it
         run.save()
         self.assertIsNone(self.dashboard('yonas.g')['estimate'])

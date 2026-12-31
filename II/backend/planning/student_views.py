@@ -94,7 +94,12 @@ class StudyPlanView(StudyBase):
         availability = list(StudyAvailability.objects.filter(student=student).order_by('day_of_week', 'start_time'))
         courses = list(StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
                        .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course'))
-        analysis = scheduler.analyse(items, availability, deadlines_of(courses, timezone.localdate()))
+        from predictions.models import PredictionResult
+        warned = set()
+        for r in PredictionResult.objects.filter(prediction_request__student_course__in=courses, prediction_request__request_status='completed',
+                                                 prediction_request__model_version__is_approved=True).order_by('created_at'):
+            (warned.add if r.is_early_warning else warned.discard)(r.prediction_request.student_course_id)  # the latest result per course decides
+        analysis = scheduler.analyse(items, availability, deadlines_of(courses, timezone.localdate()), at_risk=warned)
         upcoming = list(AssessmentMark.objects.filter(student_course__in=courses, mark__isnull=True, due_at__isnull=False)
                         .select_related('student_course__course_offering__course'))
         return Response({
@@ -104,7 +109,7 @@ class StudyPlanView(StudyBase):
             'courses': [{'student_course_id': str(r.pk), 'label': f'{r.course_offering.course.course_code}, {r.course_offering.course.title}'} for r in courses],
             'schedule': analysis['blocks'], 'problems': analysis['problems'], 'overloaded_periods': analysis['overloaded_periods'],
             'outstanding': analysis['outstanding'], 'suggestions': scheduler.study_suggestions(upcoming, items),
-            'notes': ['Courses are not ordered by risk, because no approved prediction is available.']})
+            'notes': [] if warned else ['No course is marked at risk by a stored estimate, so courses are not ordered by risk.']})
 
 
 class ItemCreateView(StudyBase):

@@ -6,7 +6,8 @@ from django.utils import timezone
 
 from academic.models import AcademicPeriod, AssessmentMark, CurriculumCourse, SemesterResult, StudentCourse
 from planning.models import StudyPlan, StudyPlanItem
-from predictions.models import PredictionModel, PredictionResult, PredictionRun
+from predictions.features import FEATURE_TEXT
+from predictions.models import PredictionModel, PredictionResult
 
 MAX_DEADLINES = 6
 
@@ -26,8 +27,8 @@ def _year_of_study(student, period):
 
 def _approved_results(task_type):
     return PredictionResult.objects.filter(
-        prediction_run__status=PredictionRun.COMPLETED, prediction_run__model_version__is_approved=True,
-        prediction_run__model_version__prediction_model__task_type=task_type)
+        prediction_request__request_status='completed', prediction_request__model_version__is_approved=True,
+        prediction_request__model_version__prediction_model__task_type=task_type)
 
 
 def build(student):
@@ -71,19 +72,20 @@ def build(student):
 
     flagged = {}
     if features['prediction']:
-        rows = (_approved_results(PredictionModel.COURSE).filter(prediction_run__student_course__in=regs)
-                .select_related('prediction_run').order_by('prediction_run__executed_at'))
-        flagged = {row.prediction_run.student_course_id: row for row in rows}  # latest run per course entry wins
+        rows = (_approved_results(PredictionModel.COURSE).filter(prediction_request__student_course__in=regs)
+                .select_related('prediction_request').order_by('created_at'))
+        flagged = {row.prediction_request.student_course_id: row for row in rows}  # latest result per course wins
         estimate = (_approved_results(PredictionModel.SEMESTER)
-                    .filter(prediction_run__student=student, prediction_run__academic_period=period,
-                            prediction_run__student_course__isnull=True, predicted_value__isnull=False)
-                    .select_related('prediction_run__model_version').order_by('-prediction_run__executed_at').first())
+                    .filter(prediction_request__student=student, prediction_request__academic_period=period,
+                            prediction_request__student_course__isnull=True, predicted_gpa__isnull=False)
+                    .select_related('prediction_request__model_version').order_by('-created_at').first())
         if estimate:
-            run = estimate.prediction_run
+            v = estimate.prediction_request.model_version
             data['estimate'] = {
-                'label': period.label, 'predicted_value': float(estimate.predicted_value),
-                'prediction_time': run.prediction_time.date().isoformat(),
-                'version_label': run.model_version.version_label, 'explanation_summary': estimate.explanation_summary or '',
+                'label': period.label, 'predicted_value': float(estimate.predicted_gpa),
+                'prediction_time': estimate.created_at.date().isoformat(),
+                'version_label': v.version_label, 'is_sample': v.is_sample,
+                'explanation_summary': ', '.join(FEATURE_TEXT[i.feature_name] for i in estimate.indicators.all()[:3]),
             }
 
     by_course = defaultdict(list)
@@ -116,7 +118,7 @@ def build(student):
             data['alerts'].append({
                 'id': f'warn-{r.pk}', 'kind': 'warning',
                 'title': f'{r.course_offering.course.title} may need a review',
-                'reason': w.explanation_summary or 'An estimate suggests a review. It is not a grade.',
+                'reason': 'An estimate suggests a review. It is an estimate, not a grade.',
                 'action': 'See the estimate', 'to': '/student/predictions'})
     for day in [d for d, n in sorted(per_day.items()) if n > 1][:3]:
         same = [m for m in upcoming if m.due_day == day]
