@@ -6,8 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, Course, CourseOffering, Registration,
-                             Student)
+from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, Department, Student, StudentCourse)
 from accounts.models import User
 from accounts.tests.helpers import PASSWORD, make_user
 from planning.models import StudyPlanItem
@@ -56,7 +55,7 @@ class DashboardTests(TestCase):
         d = self.dashboard()
         self.assertEqual(d['features'], {'prediction': True, 'study_plan': True})
         self.assertEqual((d['student']['year'], d['student']['department_name']), ('Year 4', 'Computer Science'))
-        self.assertEqual(d['period'], {'academic_year': '2026/27', 'semester': 'Semester I'})
+        self.assertEqual(d['period'], {'academic_year': '2026/27', 'semester': 1})
         self.assertEqual(len(d['semester_summaries']), 6)
         self.assertEqual(d['cumulative_gpa'], 3.29)
         self.assertEqual(d['progress'], {'completed_credits': 106.0, 'registered_credits': 17.0, 'required_credits': 142.0})
@@ -66,11 +65,11 @@ class DashboardTests(TestCase):
         self.assertTrue(courses['Compiler Design']['is_early_warning'])
         self.assertFalse(courses['Machine Learning']['is_early_warning'])
 
-    def test_estimate_is_separate_from_official_records(self):
+    def test_estimate_is_separate_from_student_entered_records(self):
         d = self.dashboard()
         self.assertEqual((d['estimate']['predicted_value'], d['estimate']['version_label']), (3.4, 'sample-0.1'))
         self.assertNotIn(3.4, [s['semester_gpa'] for s in d['semester_summaries']])
-        self.assertEqual(d['cumulative_gpa'], 3.29)  # the estimate never changes an official figure
+        self.assertEqual(d['cumulative_gpa'], 3.29)  # the estimate never changes a figure the student entered
         self.assertNotIn('estimate', str(d['registrations']))
 
     def test_unapproved_or_unfinished_predictions_are_hidden(self):
@@ -89,8 +88,8 @@ class DashboardTests(TestCase):
         self.assertEqual(kinds, ['warning', 'conflict'])
         self.assertIn('may need a review', d['alerts'][0]['title'])
         clashing = [x for x in d['deadlines'] if x['clash']]
-        self.assertEqual({x['title'] for x in clashing}, {'Assignment 2', 'Group presentation'})
-        self.assertNotIn('Test 1', [x['title'] for x in d['deadlines']])  # past and already graded
+        self.assertEqual({x['title'] for x in clashing}, {'Assignment', 'Project'})
+        self.assertEqual(len([x for x in d['deadlines'] if x['title'] == 'Test']), 1)  # only the test that is still to come; past marked ones are not deadlines
 
     def test_study_plan_items(self):
         d = self.dashboard()
@@ -134,15 +133,13 @@ class DashboardTests(TestCase):
         with CaptureQueriesContext(connection) as before:
             client.get(URL)
         student = Student.objects.get(user__email='selam.b@example.test')
-        period = AcademicPeriod.objects.get(status='open')
+        period = AcademicPeriod.objects.get(status='published')
         for i in range(8):
-            course = Course.objects.create(course_code=f'X{i}', course_title=f'Extra {i}', credit_hours=3, status='active')
+            course = Course.objects.create(course_code=f'X{i}', title=f'Extra {i}', credit_hours=3)
             offering = CourseOffering.objects.create(course=course, academic_period=period, section='A')
-            reg = Registration.objects.create(student=student, offering=offering, registration_status='registered',
-                                              attempt_number=1, registered_at=timezone.now())
-            a = Assessment.objects.create(offering=offering, title='T', assessment_type='t', weight=10,
-                                          due_date=timezone.localdate() + timedelta(days=i + 1))
-            AssessmentResult.objects.create(assessment=a, registration=reg, score=5, recorded_at=timezone.now())
+            reg = StudentCourse.objects.create(student=student, course_offering=offering, course_status='in_progress', attempt_number=1)
+            AssessmentMark.objects.create(student_course=reg, assessment_type='test', weight=10, mark=5,
+                                          due_at=timezone.now() + timedelta(days=i + 1))
         with CaptureQueriesContext(connection) as after:
             client.get(URL)
         self.assertEqual(len(before), len(after))
@@ -169,8 +166,7 @@ class DashboardTests(TestCase):
         other = self.item('not_started')
         make_user('rival', role='student')
         rival = Student.objects.create(user=User.objects.get(email='rival@example.test'), student_number='R-1', admission_year=2023,
-                                       academic_status='Active', programme=Student.objects.first().programme,
-                                       visibility_accepted_at=timezone.now())
+                                       academic_status='Active', visibility_accepted_at=timezone.now())
         self.assertEqual(self.patch(self.login('rival'), other.pk, 'in_progress').status_code, 404)
         other.refresh_from_db()
         self.assertEqual(other.completion_status, 'not_started')
@@ -187,7 +183,8 @@ class DashboardTests(TestCase):
 
     def test_study_planning_disabled_outside_advanced_departments(self):
         item = self.item('not_started')
-        with self.settings(ADVANCED_FEATURE_DEPARTMENTS=[]):
+        Department.objects.filter(code='CS').update(prediction_enabled=False)
+        if True:
             self.assertEqual(self.patch(self.login('selam.b'), item.pk, 'in_progress').status_code, 403)
 
 

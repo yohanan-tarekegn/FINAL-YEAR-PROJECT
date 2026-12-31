@@ -11,6 +11,7 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
 2. Fill the variables marked `sync: false`: `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS` (the Render host name), `DJANGO_CSRF_TRUSTED_ORIGINS` and `FRONTEND_URL` (your Vercel origin, `https://...`), and the email settings below. `DJANGO_SECRET_KEY` is generated for you.
 3. Every deploy runs `migrate` and `createcachetable`. The cache table keeps login and password-reset rate limits shared by all workers and across restarts.
 4. Staff accounts are created at setup, in the Render shell (students register themselves on the website). The command asks for the password at a hidden prompt:
+   `python manage.py setup_academic_structure` (once: creates the CS, IT and IS departments; programme names are entered by each department head).
    `python manage.py create_staff --role registrar --email <address> --full-name "<full name>"`
    `python manage.py create_staff --role head --department CS --email <address> --full-name "<full name>"` (the department must already exist; roles are `registrar`, `lecturer`, `head`).
    Do not run `seed_test_accounts` there: it refuses unless `DEBUG` is on, and it only makes fictional accounts.

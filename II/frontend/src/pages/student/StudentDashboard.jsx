@@ -18,7 +18,7 @@ export default function StudentDashboard() {
 
   return (
     <>
-      <PageHead title="Dashboard" note={period ? `${period.semester}, ${period.academic_year}` : 'No academic period is open right now.'} />
+      <PageHead title="Dashboard" note={period ? `Semester ${period.semester}, ${period.academic_year}` : 'No academic period is open right now.'} />
 
       <dl className="facts">
         <div><dt>Programme</dt><dd>{student.programme_name}</dd></div>

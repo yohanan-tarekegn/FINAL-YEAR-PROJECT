@@ -18,7 +18,7 @@ class NotificationsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        student = Student.objects.filter(user=request.user).select_related('programme__department').first()
+        student = Student.objects.filter(user=request.user).select_related('curriculum_version__programme__department').first()
         if student:
             sync_study_reminders(student)
         mine = Notification.objects.filter(user=request.user)

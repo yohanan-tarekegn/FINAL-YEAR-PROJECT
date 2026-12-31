@@ -28,7 +28,7 @@ class StudyPlanItemView(APIView):
 
     def patch(self, request, item_id):
         # Another student's item is a 404, so its existence is not revealed (FR-16).
-        item = get_object_or_404(StudyPlanItem.objects.select_related('study_plan__student__programme__department'),
+        item = get_object_or_404(StudyPlanItem.objects.select_related('study_plan__student__curriculum_version__programme__department'),
                                  pk=item_id, study_plan__student__user=request.user)
         if not advanced_features(item.study_plan.student)['study_plan']:
             return Response({'detail': 'Study planning is not enabled for your department.'}, status=403)

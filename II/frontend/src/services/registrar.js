@@ -1,0 +1,21 @@
+import { USE_MOCK } from '../config/env.js'
+import { ApiError, request } from './http.js'
+
+// Registrar pages work on real schedule data, so they need the Django backend.
+const live = (fn) => (...args) =>
+  USE_MOCK ? Promise.reject(new ApiError('This page needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)) : fn(...args)
+
+export const getPeriods = live(() => request('/registrar/periods/'))
+export const createPeriod = live((body) => request('/registrar/periods/', { method: 'POST', body }))
+export const editPeriod = live((id, body) => request(`/registrar/periods/${id}/`, { method: 'PATCH', body }))
+export const closePeriod = live((id) => request(`/registrar/periods/${id}/close/`, { method: 'POST', body: {} }))
+export const getReadiness = live((id) => request(`/registrar/periods/${id}/publish/`))
+export const publishPeriod = live((id) => request(`/registrar/periods/${id}/publish/`, { method: 'POST', body: {} }))
+export const getEvents = live((id, kind) => request(`/registrar/periods/${id}/events/?kind=${kind}`))
+export const addEvent = live((id, body) => request(`/registrar/periods/${id}/events/`, { method: 'POST', body }))
+export const deleteEvent = live((id) => request(`/registrar/events/${id}/`, { method: 'DELETE' }))
+export const uploadEvents = live((id, file, kind, mode) => {
+  const body = new FormData()
+  body.append('file', file); body.append('kind', kind); body.append('mode', mode)
+  return request(`/registrar/periods/${id}/upload/`, { method: 'POST', body })
+})

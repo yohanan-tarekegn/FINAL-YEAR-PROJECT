@@ -4,7 +4,9 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from academic.models import AcademicPeriod, Assessment, CourseOffering, Registration, Student
+from django.utils import timezone
+
+from academic.models import AcademicPeriod, AssessmentMark, CourseOffering, Student, StudentCourse
 from accounts.tests.helpers import PASSWORD
 from planning import scheduler
 from planning.models import StudyAvailability, StudyPlan, StudyPlanItem
@@ -108,12 +110,12 @@ class StudyPlanApiTests(TestCase):
         self.assertTrue(d['suggestions'] is not None)
 
     def test_add_item_and_validation(self):
-        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='open').first().offering_id
+        off = StudentCourse.objects.filter(student=self.selam, course_offering__academic_period__status='published').first().course_offering_id
         ok = {'title': 'Read chapter 4', 'estimated_minutes': 90, 'due_date': str(date.today() + timedelta(days=5)), 'offering': str(off)}
         res = self.call(self.c, 'post', P + 'items/', ok)
         self.assertEqual(res.status_code, 201, res.content)
         self.assertEqual((res.json()['completion_status'], res.json()['course_code'] is not None), ('not_started', True))
-        other = CourseOffering.objects.exclude(registrations__student=self.selam).first()
+        other = CourseOffering.objects.exclude(student_courses__student=self.selam).first()
         for bad in [{'title': ' '}, {'estimated_minutes': 0}, {'estimated_minutes': 'x'}, {'due_date': 'soon'}, {'offering': str(other.pk)},
                     {'planned_start': '2030-02-02', 'planned_end': '2030-02-01'}]:
             self.assertEqual(self.call(self.c, 'post', P + 'items/', {'title': 'T', **bad}).status_code, 400, bad)
@@ -153,14 +155,15 @@ class StudyPlanApiTests(TestCase):
         self.assertEqual(self.call(self.c, 'put', P + 'availability/', {'slots': []}).json(), {'saved': 0})
 
     def test_study_suggestion_for_upcoming_assessment_and_dedupe(self):
-        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='open').first().offering
-        due = date.today() + timedelta(days=4)
-        Assessment.objects.create(offering=off, title='Midterm X', assessment_type='test', weight=10, due_date=due)
-        sugg = [s for s in self.c.get(P).json()['suggestions'] if s['title'] == 'Prepare for Midterm X']
+        sc = StudentCourse.objects.filter(student=self.selam, course_offering__academic_period__status='published').first()
+        off = sc.course_offering
+        due = timezone.localdate() + timedelta(days=4)
+        AssessmentMark.objects.create(student_course=sc, assessment_type='mid', weight=10, due_at=timezone.now() + timedelta(days=4))
+        sugg = [s for s in self.c.get(P).json()['suggestions'] if s['title'] == 'Prepare for mid']
         self.assertEqual(len(sugg), 1)
         self.assertEqual(sugg[0]['offering_id'], str(off.pk))
         self.call(self.c, 'post', P + 'items/', {'title': 'Prepare', 'offering': str(off.pk), 'due_date': str(due)})
-        self.assertEqual([s for s in self.c.get(P).json()['suggestions'] if s['title'] == 'Prepare for Midterm X'], [])
+        self.assertEqual([s for s in self.c.get(P).json()['suggestions'] if s['title'] == 'Prepare for mid'], [])
 
     def test_plan_reports_conflicts(self):
         self.call(self.c, 'put', P + 'availability/', {'slots': [{'day_of_week': date.today().isoweekday(), 'start_time': '23:00', 'end_time': '23:30'}]})

@@ -28,7 +28,7 @@ def create_student_account(email, full_name, password, student_number, admission
 
 
 @transaction.atomic
-def create_staff_account(email, full_name, role_name, password=None, department_code=None, staff_number=None, actor=None):
+def create_staff_account(email, full_name, role_name, password=None, department_code=None, actor=None):
     """Staff accounts are made at setup, not by self-registration (FR-01). They are active at once; the setup command
     sends no password, so the person sets one with the password reset link."""
     if role_name not in STAFF_TYPES:
@@ -37,10 +37,9 @@ def create_staff_account(email, full_name, role_name, password=None, department_
     if role_name in DEPARTMENT_ROLES:
         if not department_code:
             raise ValueError('A lecturer or department head needs a department code.')
-        department = Department.objects.get(department_code=department_code)
+        department = Department.objects.get(code=department_code)
     user = User.objects.create_user(email=email, full_name=full_name, password=password, account_status=AccountStatus.ACTIVE)
     UserRole.objects.create(user=user, role=Role.objects.get(role_name=role_name))
-    Staff.objects.create(user=user, department=department, staff_type=STAFF_TYPES[role_name],
-                         staff_number=staff_number or f'STAFF-{str(user.user_id)[:8]}')
+    Staff.objects.create(user=user, department=department, job_title=STAFF_TYPES[role_name])
     AuditLog.record('staff_account_created', actor=actor, resource_id=user.user_id)
     return user

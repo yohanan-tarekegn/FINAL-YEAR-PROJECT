@@ -1,11 +1,12 @@
-"""Read-only views of a student's official records. Nothing here reads the prediction tables."""
+"""Progress from what the student entered (FR-53, FR-54). Everything is student-reported; nothing here reads the prediction tables."""
+import csv
+import io
 from collections import defaultdict
 
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, CourseResult, CurriculumCourse,
-                             Prerequisite, Registration, SemesterSummary)
+from academic.models import CurriculumCourse, SemesterResult, StudentCourse
 from accounts.config_settings import pass_threshold
 
-HISTORY_STATUSES = ['registered', 'completed', 'withdrawn']  # recorded and rejected entries are not history
+SOURCE = 'student_reported'
 
 
 def _f(value):
@@ -17,123 +18,78 @@ def profile(student):
     return {
         'full_name': user.full_name, 'email': user.email,
         'student_number': student.student_number, 'admission_year': student.admission_year,
-        'academic_status': student.academic_status, 'programme_name': programme.programme_name if programme else None,
-        'programme_code': programme.programme_code if programme else None,
-        'department_name': programme.department.department_name if programme else None,
-        'curriculum_version': student.curriculum_version.version_name if student.curriculum_version_id else None,
-    }
-
-
-def records(student):
-    regs = list(Registration.objects.filter(student=student, registration_status__in=HISTORY_STATUSES)
-                .select_related('offering__course', 'offering__academic_period')
-                .order_by('offering__course__course_title', 'attempt_number'))
-    offering_ids = {r.offering_id for r in regs}
-    assessments = defaultdict(list)
-    for a in Assessment.objects.filter(offering_id__in=offering_ids).order_by('due_date', 'title'):
-        assessments[a.offering_id].append(a)
-    scores = {(x.registration_id, x.assessment_id): x.score for x in AssessmentResult.objects.filter(registration__in=regs)}
-    finals = {c.registration_id: c for c in CourseResult.objects.filter(registration__in=regs)}
-    summaries = {s.academic_period_id: s for s in SemesterSummary.objects.filter(student=student)}
-
-    periods = {}
-    for r in regs:
-        p = r.offering.academic_period
-        entry = periods.setdefault(p.pk, {'period': p, 'courses': []})
-        result = finals.get(r.registration_id)
-        entry['courses'].append({
-            'registration_id': str(r.registration_id), 'course_code': r.offering.course.course_code,
-            'course_title': r.offering.course.course_title, 'credit_hours': float(r.offering.course.credit_hours),
-            'attempt_number': r.attempt_number, 'registration_status': r.registration_status,
-            'assessments': [{'title': a.title, 'weight': float(a.weight), 'score': _f(scores.get((r.registration_id, a.assessment_id)))}
-                            for a in assessments[r.offering_id]],
-            'final_result': None if result is None else {
-                'letter_grade': result.letter_grade, 'grade_points': _f(result.grade_points),
-                'total_score': _f(result.total_score), 'result_status': result.result_status,
-                'finalized_at': result.finalized_at.isoformat()},
-        })
-    out = []
-    for entry in sorted(periods.values(), key=lambda e: e['period'].start_date, reverse=True):
-        p, s = entry['period'], summaries.get(entry['period'].pk)
-        out.append({
-            'label': p.label, 'status': p.status, 'courses': entry['courses'],
-            'summary': None if s is None else {
-                'semester_credits': _f(s.semester_credits), 'semester_gpa': _f(s.semester_gpa),
-                'cumulative_gpa': _f(s.cumulative_gpa), 'source': s.source},
-        })
-    return {'periods': out}
-
-
-def courses(student):
-    if not student.curriculum_version_id:
-        return {'curriculum': None, 'courses': []}
-    rows = list(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id)
-                .select_related('course').order_by('recommended_year', 'recommended_semester', 'course__course_code'))
-    prereqs = defaultdict(list)  # only rules confirmed from approved curriculum documents are shown
-    for p in Prerequisite.objects.filter(course__in=[r.course_id for r in rows], is_verified=True).select_related('prerequisite_course'):
-        prereqs[p.course_id].append({'course_code': p.prerequisite_course.course_code,
-                                     'course_title': p.prerequisite_course.course_title})
-    open_ids = set(Registration.objects.filter(
-        student=student, offering__academic_period__status=AcademicPeriod.OPEN, registration_status='registered',
-    ).values_list('offering__course_id', flat=True))
-    return {
-        'curriculum': {'version_name': student.curriculum_version.version_name},
-        'courses': [{
-            'course_code': r.course.course_code, 'course_title': r.course.course_title,
-            'credit_hours': float(r.course.credit_hours), 'description': r.course.description,
-            'requirement_type': r.requirement_type, 'recommended_year': r.recommended_year,
-            'recommended_semester': r.recommended_semester, 'prerequisites': prereqs[r.course_id],
-            'registered_now': r.course_id in open_ids} for r in rows],
+        'academic_status': student.academic_status, 'study_stage': student.study_stage,
+        'programme_name': programme.name if programme else None,
+        'department_name': programme.department.name if programme else None,
+        'curriculum_version': student.curriculum_version.version_label if student.curriculum_version_id else None,
     }
 
 
 def progress(student):
-    """Classifies curriculum courses. Without a configured pass rule nothing is called passed or failed."""
+    """Classifies the courses of the student's curriculum. Without a configured pass rule nothing is called passed or failed."""
     threshold = pass_threshold()
+    trend = [{'label': r.academic_period.label, 'semester_gpa': float(r.semester_gpa), 'cgpa': _f(r.cgpa), 'credits_taken': r.credits_taken}
+             for r in SemesterResult.objects.filter(student=student).select_related('academic_period').order_by('academic_period__start_date')]
+    base = {'source': SOURCE, 'pass_rule_configured': threshold is not None, 'gpa_trend': trend}
     if not student.curriculum_version_id:
-        return {'pass_rule_configured': threshold is not None, 'curriculum': None, 'required_credits': None,
-                'totals': {}, 'courses': []}
+        return {**base, 'curriculum': None, 'required_credits': None, 'totals': {}, 'courses': [], 'extra_courses': []}
     rows = list(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id)
-                .select_related('course').order_by('recommended_year', 'recommended_semester', 'course__course_code'))
-    regs = defaultdict(list)
-    for r in (Registration.objects.filter(student=student, registration_status__in=HISTORY_STATUSES)
-              .select_related('offering__academic_period', 'course_result').order_by('attempt_number')):
-        regs[r.offering.course_id].append(r)
+                .select_related('course').order_by('year_level', 'semester', 'course__course_code'))
+    entries = defaultdict(list)
+    for e in (StudentCourse.objects.filter(student=student).exclude(course_status=StudentCourse.DROPPED)
+              .select_related('course_offering__course').order_by('attempt_number', 'course_offering__academic_period__start_date')):
+        entries[e.course_offering.course_id].append(e)
 
-    def final_of(reg):
-        result = getattr(reg, 'course_result', None)
-        return result if result and result.result_status == CourseResult.FINAL else None
+    def passed(e):
+        return threshold is not None and e.grade_point is not None and e.grade_point >= threshold
 
-    def passed(result):
-        return threshold is not None and result.grade_points is not None and result.grade_points >= threshold
-
-    courses_out, totals = [], defaultdict(lambda: {'courses': 0, 'credits': 0.0})
+    out, totals = [], defaultdict(lambda: {'courses': 0, 'credits': 0})
     for row in rows:
-        attempts = regs.get(row.course_id, [])
-        finals = [(a, final_of(a)) for a in attempts if final_of(a)]
-        latest = attempts[-1] if attempts else None
-        if threshold is None and finals:
-            status = 'result_recorded'
-        elif any(passed(f) for _, f in finals):
-            status = 'completed'
-        elif latest and latest.registration_status == 'registered' and latest.offering.academic_period.status == AcademicPeriod.OPEN and not final_of(latest):
-            status = 'in_progress'
-        elif finals:
-            status = 'failed'
+        mine = entries.get(row.course_id, [])
+        done = [e for e in mine if e.course_status == StudentCourse.COMPLETED]
+        ongoing = [e for e in mine if e.course_status in (StudentCourse.PLANNED, StudentCourse.IN_PROGRESS)]
+        if any(passed(e) for e in done):
+            state = 'completed'
+        elif ongoing:
+            state = 'in_progress' if any(e.course_status == StudentCourse.IN_PROGRESS for e in ongoing) else 'planned'
+        elif done and threshold is None:
+            state = 'result_entered'  # a grade was entered but there is no approved pass mark to judge it
+        elif done:
+            state = 'failed'
         else:
-            status = 'outstanding'
-        shown = finals[-1][1] if finals else None
-        credits = float(row.course.credit_hours)
-        totals[status]['courses'] += 1
-        totals[status]['credits'] += credits
-        courses_out.append({
-            'course_code': row.course.course_code, 'course_title': row.course.course_title, 'credit_hours': credits,
-            'requirement_type': row.requirement_type, 'recommended_year': row.recommended_year,
-            'recommended_semester': row.recommended_semester, 'status': status, 'attempts': len(attempts),
-            'letter_grade': shown.letter_grade if shown else None})
-    return {
-        'pass_rule_configured': threshold is not None,
-        'curriculum': {'version_name': student.curriculum_version.version_name},
-        'required_credits': float(sum(r.course.credit_hours for r in rows)),
-        'totals': dict(totals), 'courses': courses_out,
-    }
+            state = 'outstanding'
+        shown = done[-1] if done else None
+        totals[state]['courses'] += 1
+        totals[state]['credits'] += row.course.credit_hours
+        out.append({'course_code': row.course.course_code, 'title': row.course.title, 'credit_hours': row.course.credit_hours,
+                    'is_required': row.is_required, 'year_level': row.year_level, 'semester': row.semester, 'status': state,
+                    'repeated': len(done) > 1, 'attempts': len(mine), 'final_grade': shown.final_grade if shown else None})
+    in_curriculum = {r.course_id for r in rows}
+    extra = [{'course_code': es[0].course_offering.course.course_code, 'title': es[0].course_offering.course.title}
+             for cid, es in entries.items() if cid not in in_curriculum]
+    return {**base, 'curriculum': {'version_label': student.curriculum_version.version_label},
+            'required_credits': sum(r.course.credit_hours for r in rows), 'totals': dict(totals), 'courses': out, 'extra_courses': extra}
+
+
+def _cell(value):
+    """A spreadsheet treats a cell that starts with = + - or @ as a formula, so such text is written with a leading apostrophe."""
+    text = '' if value is None else str(value)
+    return "'" + text if text[:1] in ('=', '+', '-', '@') else text
+
+
+def progress_csv(student):
+    data = progress(student)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(['Student-reported progress summary. Not an official record.'])
+    w.writerow(['Student number', _cell(student.student_number)])
+    w.writerow([])
+    w.writerow(['Course code', 'Title', 'Credit hours', 'Planned year', 'Planned semester', 'Required', 'Status', 'Repeated', 'Final grade'])
+    for c in data['courses']:
+        w.writerow([_cell(c['course_code']), _cell(c['title']), c['credit_hours'], c['year_level'], c['semester'],
+                    'yes' if c['is_required'] else 'no', c['status'], 'yes' if c['repeated'] else 'no', _cell(c['final_grade'])])
+    w.writerow([])
+    w.writerow(['Semester', 'Semester GPA', 'CGPA', 'Credits taken'])
+    for t in data['gpa_trend']:
+        w.writerow([_cell(t['label']), t['semester_gpa'], t['cgpa'] if t['cgpa'] is not None else '', t['credits_taken']])
+    return out.getvalue()

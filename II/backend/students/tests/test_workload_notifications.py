@@ -3,7 +3,9 @@ from datetime import date, timedelta
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
-from academic.models import (Assessment, AcademicPeriod, Course, CourseOffering, Registration, Staff, Student, TimetableEvent)
+from django.utils import timezone
+
+from academic.models import AcademicPeriod, AssessmentMark, Course, CourseOffering, ScheduleEvent, StudentCourse, Student
 from accounts.models import AuditLog, Notification, SystemConfiguration, User
 from accounts.tests.helpers import PASSWORD
 from planning.models import StudyPlanItem
@@ -39,7 +41,7 @@ class WorkloadTests(TestCase):
         self.assertEqual(d['credits']['total'], 17.0)
         self.assertEqual(len(d['credits']['courses']), 5)
         self.assertEqual(len(d['timetable_overlaps']), 1)
-        self.assertEqual({d['timetable_overlaps'][0]['course_a'], d['timetable_overlaps'][0]['course_b']}, {'SAMPLE-401 lecture', 'SAMPLE-402 lecture'})
+        self.assertEqual({d['timetable_overlaps'][0]['course_a'], d['timetable_overlaps'][0]['course_b']}, {'SAMPLE-401 class', 'SAMPLE-402 class'})
         self.assertEqual(len(d['exam_conflicts']), 1)
         self.assertGreater(d['scheduled_hours'], 0)
 
@@ -63,9 +65,11 @@ class WorkloadTests(TestCase):
     def test_deadline_concentration_uses_configured_window(self):
         offering = CourseOffering.objects.get(course__course_code='SAMPLE-401')
         base = date.today() + timedelta(days=40)
-        Assessment.objects.filter(offering__registrations__student=self.selam).update(due_date=None)
+        AssessmentMark.objects.filter(student_course__student=self.selam).update(due_at=None)
+        sc = StudentCourse.objects.get(student=self.selam, course_offering=offering)
         for i in range(3):
-            Assessment.objects.create(offering=offering, title=f'Dl {i}', assessment_type='quiz', weight=5, due_date=base + timedelta(days=i))
+            AssessmentMark.objects.create(student_course=sc, assessment_type='test', weight=5,
+                                          due_at=timezone.now() + timedelta(days=40 + i))
         SystemConfiguration.objects.create(configuration_key='deadline_window_days', configuration_value='7')
         d = self.workload()
         self.assertEqual(d['deadline_concentrations'], [])  # window set, maximum not yet
@@ -84,7 +88,7 @@ class WorkloadTests(TestCase):
         self.assertIn('pass mark', ' '.join(d['notes']))
 
     def test_missing_timetable_is_reported_not_guessed(self):
-        TimetableEvent.objects.all().delete()
+        ScheduleEvent.objects.all().delete()
         d = self.workload()
         self.assertEqual((d['timetable_overlaps'], d['exam_conflicts'], d['scheduled_hours']), ([], [], None))
         self.assertIn('No timetable', ' '.join(d['notes']))
@@ -92,9 +96,9 @@ class WorkloadTests(TestCase):
     def test_suggests_a_section_that_does_not_clash(self):
         o2 = CourseOffering.objects.get(course__course_code='SAMPLE-402')
         alt = CourseOffering.objects.create(course=o2.course, academic_period=o2.academic_period, section='B')
-        ev = TimetableEvent.objects.get(offering=o2)
-        TimetableEvent.objects.create(offering=alt, event_type='lecture', start_datetime=ev.start_datetime + timedelta(days=4),
-                                      end_datetime=ev.end_datetime + timedelta(days=4))
+        ev = ScheduleEvent.objects.get(course_offering=o2)
+        ScheduleEvent.objects.create(academic_period=alt.academic_period, course_offering=alt, title='alt', event_type='class',
+                                     starts_at=ev.starts_at + timedelta(days=4), ends_at=ev.ends_at + timedelta(days=4))
         self.assertEqual(self.workload()['suggestions'], ['Section B of SAMPLE-402 does not clash with your other courses.'])
 
     def test_period_choice(self):

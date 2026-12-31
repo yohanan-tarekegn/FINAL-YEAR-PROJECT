@@ -1,0 +1,167 @@
+"""Registrar and department head APIs: permissions, department scoping, all-or-nothing files, prerequisite cycles, assignment end."""
+import datetime
+import io
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase
+from django.utils import timezone
+
+from accounts.models import AuditLog, Role
+from accounts.services import create_staff_account
+from accounts.tests.helpers import PASSWORD, email_of, make_user
+from academic.models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, CurriculumVersion, Department, LecturerAssignment,
+                             Prerequisite, Programme, ScheduleEvent)
+
+R, D = '/api/v1/registrar/', '/api/v1/department/'
+
+
+class Base(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.cs = Department.objects.create(code='CS', name='Computer Science', prediction_enabled=True)
+        cls.it = Department.objects.create(code='IT', name='Information Technology')
+        cls.head = create_staff_account(email_of('head.cs'), 'Head CS', Role.HEAD, PASSWORD, department_code='CS')
+        cls.head_it = create_staff_account(email_of('head.it'), 'Head IT', Role.HEAD, PASSWORD, department_code='IT')
+        cls.lect = create_staff_account(email_of('lect.cs'), 'Lect CS', Role.LECTURER, PASSWORD, department_code='CS')
+        cls.lect_it = create_staff_account(email_of('lect.it'), 'Lect IT', Role.LECTURER, PASSWORD, department_code='IT')
+        cls.reg = create_staff_account(email_of('registrar'), 'Reg', Role.REGISTRAR, PASSWORD)
+        cls.student = make_user('stud', Role.STUDENT)
+        for u in (cls.head, cls.head_it, cls.lect, cls.lect_it, cls.reg):
+            u.account_status = 'active'
+            u.save()
+        cls.prog = Programme.objects.create(department=cls.cs, name='Sample programme')
+        cls.period = AcademicPeriod.objects.create(academic_year='2026/27', semester=1, start_date=datetime.date(2026, 9, 1),
+                                                   end_date=datetime.date(2027, 1, 31))
+
+    def as_user(self, user):
+        c = Client()
+        self.assertTrue(c.login(username=user.email, password=PASSWORD) or c.login(email=user.email, password=PASSWORD))
+        return c
+
+    def post(self, c, url, data=None, **kw):
+        return c.post(url, data or {}, content_type='application/json', **kw)
+
+
+class PermissionTests(Base):
+    def test_each_role_only_reaches_its_own_api(self):
+        pairs = [(R + 'periods/', self.reg, [self.head, self.lect, self.student]),
+                 (D + 'curricula/', self.head, [self.reg, self.lect, self.student])]
+        for url, ok, denied in pairs:
+            self.assertEqual(self.as_user(ok).get(url).status_code, 200)
+            for u in denied:
+                self.assertEqual(self.as_user(u).get(url).status_code, 403, (url, u.email))
+            self.assertEqual(Client().get(url).status_code, 401)
+
+    def test_head_cannot_open_another_departments_curriculum(self):
+        v = CurriculumVersion.objects.create(programme=self.prog, version_label='v1', effective_year=2026)
+        self.assertEqual(self.as_user(self.head).get(f'{D}curricula/{v.pk}/').status_code, 200)
+        self.assertEqual(self.as_user(self.head_it).get(f'{D}curricula/{v.pk}/').status_code, 404)
+
+    def test_head_cannot_assign_lecturer_of_other_department(self):
+        c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
+        v = CurriculumVersion.objects.create(programme=self.prog, version_label='v1', effective_year=2026)
+        CurriculumCourse.objects.create(curriculum_version=v, course=c, year_level=1, semester=1)
+        o = CourseOffering.objects.create(course=c, academic_period=self.period, section='A')
+        cl = self.as_user(self.head)
+        self.assertEqual(self.post(cl, f'{D}offerings/{o.pk}/assignments/', {'staff_id': str(self.lect_it.staff_profile.pk)}).status_code, 400)
+        self.assertEqual(self.post(cl, f'{D}offerings/{o.pk}/assignments/', {'staff_id': str(self.lect.staff_profile.pk)}).status_code, 201)
+        self.assertEqual(self.as_user(self.head_it).delete(f'{D}offerings/{o.pk}/assignments/{self.lect.staff_profile.pk}/').status_code, 404)
+        self.assertTrue(AuditLog.objects.filter(action='lecturer_assigned').exists())
+
+    def test_unassigning_removes_the_link(self):
+        c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
+        v = CurriculumVersion.objects.create(programme=self.prog, version_label='v1', effective_year=2026)
+        CurriculumCourse.objects.create(curriculum_version=v, course=c, year_level=1, semester=1)
+        o = CourseOffering.objects.create(course=c, academic_period=self.period, section='A')
+        LecturerAssignment.objects.create(course_offering=o, staff=self.lect.staff_profile, assigned_by=self.head.staff_profile)
+        self.assertEqual(self.as_user(self.head).delete(f'{D}offerings/{o.pk}/assignments/{self.lect.staff_profile.pk}/').status_code, 200)
+        self.assertFalse(LecturerAssignment.objects.filter(course_offering=o).exists())
+
+
+class CurriculumTests(Base):
+    def upload(self, v, text, mode='check'):
+        f = SimpleUploadedFile('c.csv', text.encode(), content_type='text/csv')
+        return self.as_user(self.head).post(f'{D}curricula/{v.pk}/upload/', {'file': f, 'mode': mode})
+
+    def draft(self):
+        return CurriculumVersion.objects.create(programme=self.prog, version_label='draft', effective_year=2026)
+
+    HEADER = 'course_code,title,credit_hours,year_level,semester,is_required,prerequisites\n'
+
+    def test_file_with_errors_publishes_nothing_and_lists_rows(self):
+        v = self.draft()
+        res = self.upload(v, self.HEADER + 'SAMPLE-1,One,3,1,1,yes,\nSAMPLE-2,Two,x,1,1,yes,SAMPLE-9\n', 'publish')
+        self.assertEqual(res.status_code, 400)
+        rows = {e['row'] for e in res.json()['errors']}
+        self.assertEqual(rows, {3})
+        self.assertEqual(Course.objects.count(), 0)
+        self.assertEqual(CurriculumVersion.objects.get(pk=v.pk).status, 'draft')
+
+    def test_prerequisite_cycle_in_file_is_rejected(self):
+        v = self.draft()
+        res = self.upload(v, self.HEADER + 'A-1,One,3,1,1,yes,A-2\nA-2,Two,3,1,2,yes,A-1\n', 'publish')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('circle', str(res.json()['errors']))
+        self.assertEqual(Course.objects.count(), 0)
+
+    def test_valid_file_publishes_and_audits(self):
+        v = self.draft()
+        res = self.upload(v, self.HEADER + 'A-1,One,3,1,1,yes,\nA-2,Two,3,1,2,no,A-1\n', 'publish')
+        self.assertEqual(res.status_code, 201, res.content)
+        v.refresh_from_db()
+        self.assertEqual((v.status, v.published_by_id), ('published', self.head.pk))
+        self.assertEqual(Prerequisite.objects.count(), 1)
+        self.assertTrue(AuditLog.objects.filter(action='curriculum_published').exists())
+        self.assertEqual(self.as_user(self.head).patch(f'{D}curricula/{v.pk}/courses/{Course.objects.first().pk}/', {'year_level': 2},
+                                                       content_type='application/json').status_code, 400)
+
+    def test_bad_file_types_are_refused(self):
+        v = self.draft()
+        self.assertEqual(self.upload(v, 'nothing here').status_code, 400)
+        self.assertEqual(self.upload(v, 'course_code\nA-1\n').status_code, 400)
+
+    def test_prerequisite_cycle_through_the_form_is_rejected(self):
+        a = Course.objects.create(course_code='A-1', title='A', credit_hours=3)
+        b = Course.objects.create(course_code='A-2', title='B', credit_hours=3)
+        cl = self.as_user(self.head)
+        self.assertEqual(cl.put(f'{D}courses/{a.pk}/prerequisites/', {'prerequisites': ['A-2']}, content_type='application/json').status_code, 200)
+        res = cl.put(f'{D}courses/{b.pk}/prerequisites/', {'prerequisites': ['A-1']}, content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('circle', res.json()['detail'])
+
+
+class ScheduleTests(Base):
+    HEADER = 'course_code,section,event_type,starts_at,ends_at,room\n'
+
+    def setUp(self):
+        c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
+        self.o = CourseOffering.objects.create(course=c, academic_period=self.period, section='A')
+        self.cl = self.as_user(self.reg)
+
+    def upload(self, text, mode='publish'):
+        f = SimpleUploadedFile('s.csv', text.encode(), content_type='text/csv')
+        return self.cl.post(f'{R}periods/{self.period.pk}/upload/', {'file': f, 'mode': mode})
+
+    def test_errors_save_nothing(self):
+        res = self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1\nSAMPLE-1,A,class,2026-10-12 10:30,2026-10-12 09:30,R1\n'
+                          'NOPE-1,A,class,2026-10-13 08:30,2026-10-13 10:30,R1\nSAMPLE-1,A,class,2030-01-01 08:30,2030-01-01 09:30,R1\n')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual({e['row'] for e in res.json()['errors']}, {3, 4, 5})
+        self.assertEqual(ScheduleEvent.objects.count(), 0)
+
+    def test_valid_upload_then_publish(self):
+        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1\n'
+                                     'SAMPLE-1,A,examination,2027-01-20 09:00,2027-01-20 12:00,H2\n').status_code, 201)
+        self.assertEqual(ScheduleEvent.objects.count(), 2)
+        pub = self.cl.post(f'{R}periods/{self.period.pk}/publish/', {}, content_type='application/json')
+        self.assertEqual(pub.status_code, 200, pub.content)
+        self.period.refresh_from_db()
+        self.assertEqual((self.period.status, self.period.published_by_id), ('published', self.reg.pk))
+        self.assertEqual(ScheduleEvent.objects.filter(event_type='semester_date').count(), 2)
+        self.assertTrue(AuditLog.objects.filter(action='schedule_published').exists())
+
+    def test_period_form_validation(self):
+        bad = self.post(self.cl, R + 'periods/', {'academic_year': '2026/30', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
+        self.assertEqual(bad.status_code, 400)
+        dup = self.post(self.cl, R + 'periods/', {'academic_year': '2026/27', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
+        self.assertEqual(dup.status_code, 400)

@@ -44,6 +44,7 @@ Backend (run in `II/backend/`; Python 3.13, `python -m venv .venv && .venv/bin/p
 
 ```
 python manage.py migrate
+python manage.py setup_academic_structure                      # creates the CS, IT and IS departments (CS prediction_enabled); run once
 python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
 python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
 python manage.py create_staff --role registrar --email E --full-name N      # staff accounts at setup; see II/DEPLOYMENT.md

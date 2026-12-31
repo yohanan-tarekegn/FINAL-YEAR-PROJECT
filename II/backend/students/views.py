@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -14,7 +15,7 @@ class DashboardView(APIView):
     permission_classes = [role_required(Role.STUDENT)]
 
     def get(self, request):
-        student = Student.objects.select_related('programme__department').filter(user=request.user).first()
+        student = Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first()
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         return Response(dashboard.build(student))
@@ -26,7 +27,7 @@ class StudentOnlyView(APIView):
     build = None
 
     def get(self, request):
-        student = (Student.objects.select_related('user', 'programme__department', 'curriculum_version')
+        student = (Student.objects.select_related('user', 'curriculum_version__programme__department', 'curriculum_version')
                    .filter(user=request.user).first())
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
@@ -37,23 +38,27 @@ class ProfileView(StudentOnlyView):
     build = staticmethod(records.profile)
 
 
-class RecordsView(StudentOnlyView):
-    build = staticmethod(records.records)
-
-
-class CoursesView(StudentOnlyView):
-    build = staticmethod(records.courses)
-
-
 class ProgressView(StudentOnlyView):
     build = staticmethod(records.progress)
+
+
+class ProgressDownloadView(StudentOnlyView):
+    """FR-54: the student's own progress summary as a CSV file."""
+
+    def get(self, request):
+        student = Student.objects.select_related('curriculum_version').filter(user=request.user).first()
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        res = HttpResponse(records.progress_csv(student), content_type='text/csv; charset=utf-8')
+        res['Content-Disposition'] = 'attachment; filename="my-progress.csv"'
+        return res
 
 
 class WorkloadView(StudentOnlyView):
     """Own workload for one period (`?period=<id>`; the open period by default)."""
 
     def get(self, request):
-        student = (Student.objects.select_related('programme__department').filter(user=request.user).first())
+        student = (Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first())
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         try:

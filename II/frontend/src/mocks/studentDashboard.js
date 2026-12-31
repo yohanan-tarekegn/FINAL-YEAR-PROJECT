@@ -4,7 +4,7 @@ export const studentDashboard = {
     student_number: 'HU/0000/16', programme_name: 'BSc in Computer Science', department_name: 'Computer Science',
     academic_status: 'Good standing', year: 'Year 4',
   },
-  period: { academic_year: '2026/27', semester: 'Semester I' },
+  period: { academic_year: '2026/27', semester: 1 },
   features: { prediction: true, study_plan: true },
   semester_summaries: [
     { label: '2023/24 Semester I', semester_gpa: 3.12 }, { label: '2023/24 Semester II', semester_gpa: 3.28 },

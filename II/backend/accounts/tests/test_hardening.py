@@ -156,7 +156,7 @@ class CreateStaffTests(TestCase):
 
     def setUp(self):
         from academic.models import Department
-        Department.objects.create(department_code='CS', department_name='Computer Science')
+        Department.objects.create(code='CS', name='Computer Science')
 
     def test_creates_a_registrar_who_can_log_in(self):
         self.assertIn('Created registrar', self.run_cmd('--email', 'Reg@Example.test', '--full-name', 'Test Registrar', '--role', 'registrar'))
@@ -171,7 +171,7 @@ class CreateStaffTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_cmd('--email', 'l@example.test', '--full-name', 'L', '--role', 'lecturer')
         self.run_cmd('--email', 'l@example.test', '--full-name', 'L', '--role', 'lecturer', '--department', 'CS')
-        self.assertEqual(User.objects.get(email='l@example.test').staff_profile.department.department_code, 'CS')
+        self.assertEqual(User.objects.get(email='l@example.test').staff_profile.department.code, 'CS')
 
     def test_old_roles_are_not_accepted(self):
         from django.core.management.base import CommandError

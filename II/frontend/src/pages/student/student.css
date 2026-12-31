@@ -71,3 +71,8 @@
 .option-list { list-style: none; padding: 0; display: grid; gap: var(--space-2, 8px); }
 .estimate-box { border: 2px dashed var(--color-border-strong, #8a8a8a); border-radius: 8px; padding: 12px; margin-top: 12px; }
 .form-actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.entry { border-top: 1px solid var(--line, #e3e1ee); padding: 12px 0; display: grid; gap: 8px; }
+.entry:first-of-type { border-top: 0; }
+.entry header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.entry__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.check { display: flex; gap: 8px; align-items: flex-start; }

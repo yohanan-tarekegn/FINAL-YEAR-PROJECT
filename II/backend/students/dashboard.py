@@ -1,22 +1,19 @@
-"""Builds the student dashboard. Official records and predictions are read from separate tables and
+"""Builds the student dashboard. What the student entered and the predictions are read from separate tables and
 returned in separate fields: an estimate is never mixed into GPA, marks or credits."""
 from collections import Counter, defaultdict
 
 from django.utils import timezone
 
-from accounts.config_settings import advanced_departments
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, CurriculumCourse, Registration,
-                             SemesterSummary)
+from academic.models import AcademicPeriod, AssessmentMark, CurriculumCourse, SemesterResult, StudentCourse
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import PredictionModel, PredictionResult, PredictionRun
 
-SHOWN_REGISTRATION_STATUSES = ['registered', 'completed']
 MAX_DEADLINES = 6
 
 
 def advanced_features(student):
     # A student with no programme yet (first-year, Pre-Engineering) has no department, so no advanced features.
-    enabled = student.programme is not None and student.programme.department.department_code in advanced_departments()
+    enabled = student.programme is not None and student.programme.department.prediction_enabled
     return {'prediction': enabled, 'study_plan': enabled}
 
 
@@ -41,8 +38,8 @@ def build(student):
 
     data = {
         'student': {
-            'student_number': student.student_number, 'programme_name': programme.programme_name if programme else None,
-            'department_name': programme.department.department_name if programme else None, 'academic_status': student.academic_status,
+            'student_number': student.student_number, 'programme_name': programme.name if programme else None,
+            'department_name': programme.department.name if programme else None, 'academic_status': student.academic_status,
             'year': _year_of_study(student, period) if period else None,
         },
         'period': {'academic_year': period.academic_year, 'semester': period.semester} if period else None,
@@ -52,15 +49,13 @@ def build(student):
         'registrations': [], 'alerts': [], 'deadlines': [], 'study_plan': [],
     }
 
-    # Official records (SemesterSummary): never filled from predictions.
-    summaries = list(SemesterSummary.objects.filter(student=student).select_related('academic_period')
-                     .order_by('academic_period__start_date'))
-    data['semester_summaries'] = [{'label': s.academic_period.label, 'semester_gpa': float(s.semester_gpa)}
-                                  for s in summaries if s.semester_gpa is not None]
-    graded = [s for s in summaries if s.cumulative_gpa is not None]
-    data['cumulative_gpa'] = float(graded[-1].cumulative_gpa) if graded else None
-    data['progress']['completed_credits'] = float(sum(
-        s.semester_credits for s in summaries if s.academic_period.status == AcademicPeriod.CLOSED))
+    # Student-reported semester results: never filled from predictions.
+    results = list(SemesterResult.objects.filter(student=student).select_related('academic_period')
+                   .order_by('academic_period__start_date'))
+    data['semester_summaries'] = [{'label': r.academic_period.label, 'semester_gpa': float(r.semester_gpa)} for r in results]
+    graded = [r for r in results if r.cgpa is not None]
+    data['cumulative_gpa'] = float(graded[-1].cgpa) if graded else None
+    data['progress']['completed_credits'] = float(sum(r.credits_taken for r in results))
     if student.curriculum_version_id:  # unverified curriculum: required credits stay null
         data['progress']['required_credits'] = float(sum(
             c.course.credit_hours for c in CurriculumCourse.objects.filter(
@@ -68,24 +63,20 @@ def build(student):
     if period is None:
         return data
 
-    regs = list(Registration.objects.filter(
-        student=student, offering__academic_period=period, registration_status__in=SHOWN_REGISTRATION_STATUSES)
-        .select_related('offering__course').order_by('offering__course__course_title'))
-    reg_by_offering = {r.offering_id: r for r in regs}
-    data['progress']['registered_credits'] = float(sum(r.offering.course.credit_hours for r in regs))
-
-    assessments = list(Assessment.objects.filter(offering_id__in=reg_by_offering))
-    scores = {(r.registration_id, r.assessment_id): r.score
-              for r in AssessmentResult.objects.filter(registration__in=regs)}
+    regs = list(StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
+                .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course')
+                .order_by('course_offering__course__title'))
+    data['progress']['registered_credits'] = float(sum(r.course_offering.course.credit_hours for r in regs))
+    marks = list(AssessmentMark.objects.filter(student_course__in=regs))
 
     flagged = {}
     if features['prediction']:
-        rows = (_approved_results(PredictionModel.COURSE).filter(prediction_run__registration__in=regs)
+        rows = (_approved_results(PredictionModel.COURSE).filter(prediction_run__student_course__in=regs)
                 .select_related('prediction_run').order_by('prediction_run__executed_at'))
-        flagged = {row.prediction_run.registration_id: row for row in rows}  # latest run per registration wins
+        flagged = {row.prediction_run.student_course_id: row for row in rows}  # latest run per course entry wins
         estimate = (_approved_results(PredictionModel.SEMESTER)
                     .filter(prediction_run__student=student, prediction_run__academic_period=period,
-                            prediction_run__registration__isnull=True, predicted_value__isnull=False)
+                            prediction_run__student_course__isnull=True, predicted_value__isnull=False)
                     .select_related('prediction_run__model_version').order_by('-prediction_run__executed_at').first())
         if estimate:
             run = estimate.prediction_run
@@ -95,43 +86,43 @@ def build(student):
                 'version_label': run.model_version.version_label, 'explanation_summary': estimate.explanation_summary or '',
             }
 
-    by_offering = defaultdict(list)
-    for a in assessments:
-        by_offering[a.offering_id].append(a)
+    by_course = defaultdict(list)
+    for m in marks:
+        by_course[m.student_course_id].append(m)
     for r in regs:
-        assessed = [a for a in by_offering[r.offering_id] if (r.registration_id, a.assessment_id) in scores]
-        warning = flagged.get(r.registration_id)
+        assessed = [m for m in by_course[r.pk] if m.mark is not None]
+        warning = flagged.get(r.pk)
         data['registrations'].append({
-            'registration_id': str(r.registration_id), 'course_code': r.offering.course.course_code,
-            'course_title': r.offering.course.course_title, 'credit_hours': float(r.offering.course.credit_hours),
-            'assessed': float(sum(a.weight for a in assessed)),
-            'score': float(sum(scores[(r.registration_id, a.assessment_id)] for a in assessed)) if assessed else None,
+            'registration_id': str(r.pk), 'course_code': r.course_offering.course.course_code,
+            'course_title': r.course_offering.course.title, 'credit_hours': float(r.course_offering.course.credit_hours),
+            'assessed': float(sum(m.weight for m in assessed)),
+            'score': float(sum(m.mark for m in assessed)) if assessed else None,
             'is_early_warning': bool(warning and warning.is_early_warning),
         })
 
-    upcoming = sorted(
-        (a for a in assessments if a.due_date and a.due_date >= today
-         and (reg_by_offering[a.offering_id].registration_id, a.assessment_id) not in scores),
-        key=lambda a: (a.due_date, a.title))
-    per_day = Counter(a.due_date for a in upcoming)
-    titles = {r.offering_id: r.offering.course.course_title for r in regs}
-    data['deadlines'] = [{'id': str(a.assessment_id), 'date': a.due_date.isoformat(), 'title': a.title,
-                          'course': titles[a.offering_id], 'clash': per_day[a.due_date] > 1}
-                         for a in upcoming[:MAX_DEADLINES]]
+    course_of = {r.pk: r.course_offering.course.title for r in regs}
+    for m in marks:
+        m.due_day = timezone.localtime(m.due_at).date() if m.due_at else None
+        m.label = m.assessment_type.capitalize()
+    upcoming = sorted((m for m in marks if m.due_day and m.due_day >= today and m.mark is None), key=lambda m: (m.due_day, m.label))
+    per_day = Counter(m.due_day for m in upcoming)
+    data['deadlines'] = [{'id': str(m.pk), 'date': m.due_day.isoformat(), 'title': m.label,
+                          'course': course_of[m.student_course_id], 'clash': per_day[m.due_day] > 1}
+                         for m in upcoming[:MAX_DEADLINES]]
 
     for r in regs:  # advisory wording: a flag suggests a review, it is not a verdict
-        w = flagged.get(r.registration_id)
+        w = flagged.get(r.pk)
         if w and w.is_early_warning:
             data['alerts'].append({
-                'id': f'warn-{r.registration_id}', 'kind': 'warning',
-                'title': f'{r.offering.course.course_title} may need a review',
-                'reason': w.explanation_summary or 'An estimate suggests a review. It is not an official result.',
+                'id': f'warn-{r.pk}', 'kind': 'warning',
+                'title': f'{r.course_offering.course.title} may need a review',
+                'reason': w.explanation_summary or 'An estimate suggests a review. It is not a grade.',
                 'action': 'See the estimate', 'to': '/student/predictions'})
     for day in [d for d, n in sorted(per_day.items()) if n > 1][:3]:
-        same = [a for a in upcoming if a.due_date == day]
+        same = [m for m in upcoming if m.due_day == day]
         data['alerts'].append({
             'id': f'clash-{day.isoformat()}', 'kind': 'conflict', 'title': f'{len(same)} deadlines on {day.day} {day:%B}',
-            'reason': ', '.join(f'{a.title} ({titles[a.offering_id]})' for a in same) + ' are due the same day.',
+            'reason': ', '.join(f'{m.label} ({course_of[m.student_course_id]})' for m in same) + ' are due the same day.',
             'action': 'Open workload', 'to': '/student/workload'})
 
     if features['study_plan']:
@@ -141,6 +132,6 @@ def build(student):
                      .select_related('offering__course').order_by('due_date', 'title'))
             data['study_plan'] = [{
                 'study_plan_item_id': str(i.study_plan_item_id), 'title': i.title,
-                'course': i.offering.course.course_title if i.offering else None,
+                'course': i.offering.course.title if i.offering else None,
                 'estimated_minutes': i.estimated_minutes, 'completion_status': i.completion_status} for i in items]
     return data
