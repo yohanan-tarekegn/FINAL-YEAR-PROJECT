@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Field, LoadError, Loading, Message, PageHead, Pager, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getHistory } from '../../services/studentTools.js'
@@ -48,17 +48,18 @@ function Selection({ r }) {
 export default function HistoryPage() {
   const [type, setType] = useState('predictions')
   const [period, setPeriod] = useState('')
-  const { data, error, loading, reload } = useAsync(useCallback(() => getHistory(type, period), [type, period]))
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(useCallback(() => getHistory(type, period, page), [type, period, page]))
   const Item = { predictions: Prediction, advice: Advice, selection: Selection }[type]
   return (
     <>
       <PageHead title="History" note="Your earlier predictions, course advice and selection advice. Nothing here can be changed." />
       <Panel>
         <div className="form-row">
-          <Field as="select" label="What to show" value={type} onChange={(e) => setType(e.target.value)}>
+          <Field as="select" label="What to show" value={type} onChange={(e) => { setType(e.target.value); setPage(1) }}>
             <option value="predictions">Predictions</option><option value="advice">Course advice</option><option value="selection">Selection advice</option>
           </Field>
-          <Field as="select" label="Semester" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <Field as="select" label="Semester" value={period} onChange={(e) => { setPeriod(e.target.value); setPage(1) }}>
             <option value="">All semesters</option>{data?.periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </Field>
         </div>
@@ -70,6 +71,7 @@ export default function HistoryPage() {
             {data.items.length === 0
               ? <p className="muted">Nothing here yet. {type === 'predictions' ? 'Ask for an estimate on the Predictions page.' : type === 'advice' ? 'Ask for advice on the Advice page.' : 'Ask for selection advice on the Selection Advice page.'}</p>
               : <div className="advice">{data.items.map((r, i) => <Item key={r.id ?? i} r={r} />)}</div>}
+            <Pager paging={data.paging} onPage={setPage} />
           </Panel>
         </>
       )}

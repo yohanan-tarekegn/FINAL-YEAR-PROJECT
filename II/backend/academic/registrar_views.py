@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 from accounts.notifications import notify_schedule
 from accounts.models import AuditLog, Role
+from accounts.paging import paginate
 from accounts.permissions import role_required
 from . import csvio
 from .models import AcademicPeriod, CourseOffering, ScheduleEvent
@@ -246,7 +247,8 @@ class EventsView(APIView):
         offerings = [{'id': str(o.pk), 'label': f'{o.course.course_code} {o.course.title}, section {o.section}',
                       'course_code': o.course.course_code, 'section': o.section}
                      for o in CourseOffering.objects.filter(academic_period=p).select_related('course').order_by('course__course_code', 'section')]
-        return Response({'period': period_data(p), 'events': [event_data(e) for e in events.order_by('starts_at')], 'offerings': offerings})
+        page, paging = paginate(request, events.order_by('starts_at'))
+        return Response({'period': period_data(p), 'events': [event_data(e) for e in page], 'paging': paging, 'offerings': offerings})
 
     def post(self, request, pk):
         p = _period(pk)

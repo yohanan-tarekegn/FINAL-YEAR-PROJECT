@@ -7,7 +7,7 @@ const live = (fn) => (...args) =>
 
 export const getWorkload = live((period) => request(`/students/me/workload/${period ? `?period=${period}` : ''}`))
 export const saveWorkload = live((period) => request('/students/me/workload/', { method: 'POST', body: { period } }))
-export const getNotifications = live(() => request('/notifications/'))
+export const getNotifications = live((page = 1) => request(`/notifications/?page=${page}`))
 export const markRead = live((id) => request(`/notifications/${id}/read/`, { method: 'POST' }))
 export const markAllRead = live(() => request('/notifications/read-all/', { method: 'POST' }))
 
@@ -18,7 +18,7 @@ export const saveAvailability = live((slots) => request('/students/me/study-plan
 
 export const getPredictions = live(() => request('/students/me/predictions/'))
 
-export const getAdvice = live(() => request('/students/me/advice/'))
+export const getAdvice = live((page = 1) => request(`/students/me/advice/?page=${page}`))
 export const requestAdvice = live((body) => request('/students/me/advice/', { method: 'POST', body }))
 export const requestPrediction = live((body) => request('/students/me/predictions/', { method: 'POST', body }))
-export const getHistory = live((type, period) => request(`/students/me/history/?type=${type}${period ? `&period=${period}` : ''}`))
+export const getHistory = live((type, period, page = 1) => request(`/students/me/history/?type=${type}&page=${page}${period ? `&period=${period}` : ''}`))

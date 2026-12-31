@@ -11,7 +11,7 @@ export const editPeriod = live((id, body) => request(`/registrar/periods/${id}/`
 export const closePeriod = live((id) => request(`/registrar/periods/${id}/close/`, { method: 'POST', body: {} }))
 export const getReadiness = live((id) => request(`/registrar/periods/${id}/publish/`))
 export const publishPeriod = live((id) => request(`/registrar/periods/${id}/publish/`, { method: 'POST', body: {} }))
-export const getEvents = live((id, kind) => request(`/registrar/periods/${id}/events/?kind=${kind}`))
+export const getEvents = live((id, kind, page = 1) => request(`/registrar/periods/${id}/events/?kind=${kind}&page=${page}`))
 export const addEvent = live((id, body) => request(`/registrar/periods/${id}/events/`, { method: 'POST', body }))
 export const deleteEvent = live((id) => request(`/registrar/events/${id}/`, { method: 'DELETE' }))
 export const uploadEvents = live((id, file, kind, mode) => {

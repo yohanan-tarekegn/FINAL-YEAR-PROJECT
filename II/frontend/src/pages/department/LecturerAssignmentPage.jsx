@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Button, Field, LoadError, Loading, Message, PageHead, Panel } from '../../components/ui.jsx'
+import { Button, Field, LoadError, Loading, Message, PageHead, Pager, Panel } from '../../components/ui.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { addOffering, assignLecturer, deleteOffering, getOfferings, unassignLecturer } from '../../services/department.js'
 
 function Offerings({ period, onPeriod }) {
-  const load = useCallback(() => getOfferings(period), [period])
+  const [page, setPage] = useState(1)
+  const load = useCallback(() => getOfferings(period, page), [period, page])
   const { data, error, loading, reload } = useAsync(load)
   const [form, setForm] = useState({ course_code: '', section: 'A' })
   const [pick, setPick] = useState({})
@@ -18,7 +19,7 @@ function Offerings({ period, onPeriod }) {
   return (
     <>
       <Panel>
-        <Field as="select" label="Semester" value={data.period ?? ''} onChange={(e) => onPeriod(e.target.value)}>
+        <Field as="select" label="Semester" value={data.period ?? ''} onChange={(e) => { setPage(1); onPeriod(e.target.value) }}>
           {data.periods.map((p) => <option key={p.id} value={p.id}>{p.label} ({p.status})</option>)}
         </Field>
       </Panel>
@@ -56,6 +57,7 @@ function Offerings({ period, onPeriod }) {
                 ))}</tbody>
               </table></div>
             )}
+            <Pager paging={data.paging} onPage={setPage} />
           </Panel>
         </>
       )}

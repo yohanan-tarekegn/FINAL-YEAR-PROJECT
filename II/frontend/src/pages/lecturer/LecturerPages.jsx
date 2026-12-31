@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Button, Field, LoadError, Loading, Message, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Button, Field, LoadError, Loading, Message, PageHead, Pager, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getCourses, getHistory, getStudents } from '../../services/lecturer.js'
@@ -57,13 +57,14 @@ export function LecturerHistoryPage() {
   const courses = useAsync(getCourses)
   const [filters, setFilters] = useState({ course: '', section: '', student: '', risk: '' })
   const [applied, setApplied] = useState(filters)
-  const { data, error, loading, reload } = useAsync(useCallback(() => getHistory(applied), [applied]))
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(useCallback(() => getHistory({ ...applied, page }), [applied, page]))
   const change = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value }))
   return (
     <>
       <PageHead title="Prediction and Advice History" note="Course-level estimates and advice for students in your assigned courses. Each time you open a student's history it is recorded." />
       <Panel>
-        <form className="form-row" onSubmit={(e) => { e.preventDefault(); setApplied(filters) }}>
+        <form className="form-row" onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(filters) }}>
           <Field as="select" label="Course" name="course" value={filters.course} onChange={change}>
             <option value="">All my courses</option>{courses.data?.courses.map((c) => <option key={c.id} value={c.id}>{c.course_code} section {c.section}, {c.period}</option>)}
           </Field>
@@ -100,6 +101,7 @@ export function LecturerHistoryPage() {
                 </article>
               ))}</div>
             )}
+            <Pager paging={data.paging} onPage={setPage} />
           </Panel>
         </>
       ))}

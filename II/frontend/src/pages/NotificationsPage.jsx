@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, LoadError, Loading, PageHead, Panel, Tag } from '../components/ui.jsx'
+import { useCallback, useState } from 'react'
+import { Button, LoadError, Loading, PageHead, Pager, Panel, Tag } from '../components/ui.jsx'
 import { formatDateTime } from '../config/format.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { getNotifications, markAllRead, markRead } from '../services/studentTools.js'
@@ -7,7 +7,8 @@ import { getNotifications, markAllRead, markRead } from '../services/studentTool
 const TYPE = { warning: 'Warning', advice: 'Advice', schedule: 'Schedule', reminder: 'Reminder' }
 
 export default function NotificationsPage() {
-  const { data, error, loading, reload } = useAsync(getNotifications)
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(useCallback(() => getNotifications(page), [page]))
   const [problem, setProblem] = useState(null)
   if (loading) return <Loading label="Loading notifications" />
   if (error) return <LoadError error={error} onRetry={reload} />
@@ -28,6 +29,7 @@ export default function NotificationsPage() {
             ))}
           </ul>
         )}
+        <Pager paging={data.paging} onPage={setPage} />
       </Panel>
     </>
   )

@@ -3,6 +3,8 @@ When the assignment is removed the access ends. Only course-level predictions an
 predictions, selection advice, general advice, or an external factor the student did not share."""
 from django.db.models import Count, Q
 from rest_framework.response import Response
+
+from accounts.paging import paginate
 from rest_framework.views import APIView
 
 from academic.models import CourseOffering, ExternalFactor, StudentCourse
@@ -121,7 +123,7 @@ class HistoryView(APIView):
                 items.append({'kind': 'advice', **who(c), 'created_at': a.created_at, 'topic': a.topic, 'advice_text': text,
                               'rule_basis': a.rule_basis, 'private_reason': private, 'private_note': PRIVATE if private else None})
         items.sort(key=lambda x: x['created_at'], reverse=True)
-        items = items[:200]
+        items, paging = paginate(request, items)
         for sid in {i['student_id'] for i in items}:
             AuditLog.record('lecturer_viewed_history', actor=request.user, resource_type='Student', resource_id=sid)
-        return Response({'items': items, 'note': 'Course-level estimates and advice for students in your assigned courses only.'})
+        return Response({'items': items, 'paging': paging, 'note': 'Course-level estimates and advice for students in your assigned courses only.'})

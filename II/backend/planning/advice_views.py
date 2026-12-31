@@ -1,5 +1,7 @@
 """Academic advice requests (FR-33 to FR-39). Every endpoint works on the signed-in student's own records only."""
 from rest_framework.response import Response
+
+from accounts.paging import paginate
 from rest_framework.views import APIView
 
 from academic.models import AcademicPeriod, Student, StudentCourse
@@ -31,11 +33,12 @@ class AdviceView(APIView):
         period = AcademicPeriod.objects.filter(status=AcademicPeriod.OPEN).order_by('-start_date').first()
         courses = (StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
                    .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course')) if period else []
-        history = AdviceRecord.objects.filter(student=student).select_related('student_course__course_offering__course')[:50]
+        history = AdviceRecord.objects.filter(student=student).select_related('student_course__course_offering__course')
+        history, paging = paginate(request, history)
         return Response({
             'topics': [{'value': v, 'label': l, 'needs_course': n} for v, l, n in TOPICS],
             'courses': [{'student_course_id': str(c.pk), 'label': f'{c.course_offering.course.course_code}, {c.course_offering.course.title}'} for c in courses],
-            'history': [record_payload(r) for r in history],
+            'history': [record_payload(r) for r in history], 'paging': paging,
             'note': 'Advice is prepared from fixed rules and the data you entered. It is not a grade and not a prediction.'})
 
     def post(self, request):
