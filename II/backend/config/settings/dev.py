@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault('USE_SAMPLE_ACADEMIC_RULES', 'true')  # sample academic rules for local testing only
+
 from .base import *  # noqa: F401,F403
 
 DEBUG = True

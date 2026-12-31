@@ -9,7 +9,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from academic.models import AcademicPeriod, AssessmentMark, Prerequisite, ScheduleEvent, StudentCourse
-from accounts import config_settings as cfg
+from accounts import academic_rules as cfg
 from . import records
 
 
@@ -49,11 +49,12 @@ def build(student, period_id=None):
                 .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course')
                 .order_by('course_offering__course__course_code'))
     offering_ids = [r.course_offering_id for r in regs]
-    out = {'eligible': True, 'period': {'id': str(period.pk), 'label': period.label}, 'periods': periods, 'notes': []}
+    out = {'eligible': True, 'period': {'id': str(period.pk), 'label': period.label}, 'periods': periods, 'notes': [],
+           'rules_are_sample': cfg.rules_are_sample()}
 
     # FR-55 credits
     total = sum(float(r.course_offering.course.credit_hours) for r in regs)
-    limit = cfg.number_setting(cfg.WORKLOAD_MAX_CREDITS)
+    limit = cfg.workload_max_credits()
     out['credits'] = {'total': total, 'courses': [{'course_code': r.course_offering.course.course_code, 'course_title': r.course_offering.course.title,
                                                   'credit_hours': float(r.course_offering.course.credit_hours)} for r in regs],
                       'limit': float(limit) if limit is not None else None, 'concern': limit is not None and total > float(limit)}
@@ -87,17 +88,18 @@ def build(student, period_id=None):
     deadlines = [{'course_code': m.student_course.course_offering.course.course_code, 'title': m.assessment_type.capitalize(),
                   'due_date': m.due_date, 'weight': float(m.weight), 'scored': m.mark is not None} for m in marks]
     out['deadlines'] = deadlines
-    days, most = cfg.number_setting(cfg.DEADLINE_WINDOW_DAYS), cfg.number_setting(cfg.DEADLINE_WINDOW_MAX)
+    rule = cfg.deadline_rule()
     out['deadline_concentrations'] = []
-    if days is None or most is None:
+    if rule is None:
         out['notes'].append('The rule for a deadline concentration has not been configured by the team, so deadlines are listed without a warning.')
     else:
-        window = timedelta(days=int(days))
+        days, most = rule
+        window = timedelta(days=days)
         seen = set()
         for i, first in enumerate(marks):
             group = [a for a in marks[i:] if a.due_date < first.due_date + window]
             key = tuple(a.pk for a in group)
-            if len(group) > int(most) and key not in seen and not any(set(key) <= set(s) for s in seen):
+            if len(group) > most and key not in seen and not any(set(key) <= set(s) for s in seen):
                 seen.add(key)
                 out['deadline_concentrations'].append({'from': group[0].due_date, 'to': group[-1].due_date, 'count': len(group),
                                                        'items': [f'{a.student_course.course_offering.course.course_code}: {a.assessment_type.capitalize()}' for a in group]})

@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault('USE_SAMPLE_ACADEMIC_RULES', 'true')  # tests start from the same sample rules as development
+
 from .base import *  # noqa: F401,F403
 
 SECRET_KEY = 'test-only-not-a-secret'

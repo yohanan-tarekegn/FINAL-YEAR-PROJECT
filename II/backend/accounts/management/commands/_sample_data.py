@@ -6,7 +6,6 @@ from django.utils import timezone
 
 from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, CurriculumVersion,
                              ExternalFactor, Prerequisite, SemesterResult, StudentCourse)
-from accounts.models import SystemConfiguration
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult, RiskIndicator
 
@@ -137,9 +136,6 @@ def seed_history(student, version, periods, now):
     ml = Course.objects.get(course_code='SAMPLE-404')
     Prerequisite.objects.create(course=compiler, prerequisite_course=Course.objects.get(course_code='SAMPLE-H21'))
     Prerequisite.objects.create(course=ml, prerequisite_course=Course.objects.get(course_code='SAMPLE-H11'))
-    # Sample value for local development only. The real rule must come from the approved grading scale.
-    SystemConfiguration.objects.get_or_create(configuration_key=SystemConfiguration.PASS_GRADE_POINTS,
-                                              defaults={'configuration_value': '1.00'})
 
 
 def seed_basic_student(student, programme):

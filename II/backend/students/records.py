@@ -4,7 +4,7 @@ import io
 from collections import defaultdict
 
 from academic.models import CurriculumCourse, SemesterResult, StudentCourse
-from accounts.config_settings import pass_threshold
+from accounts.academic_rules import pass_threshold, rules_are_sample
 
 SOURCE = 'student_reported'
 
@@ -30,7 +30,7 @@ def progress(student):
     threshold = pass_threshold()
     trend = [{'label': r.academic_period.label, 'semester_gpa': float(r.semester_gpa), 'cgpa': _f(r.cgpa), 'credits_taken': r.credits_taken}
              for r in SemesterResult.objects.filter(student=student).select_related('academic_period').order_by('academic_period__start_date')]
-    base = {'source': SOURCE, 'pass_rule_configured': threshold is not None, 'gpa_trend': trend}
+    base = {'source': SOURCE, 'pass_rule_configured': threshold is not None, 'rules_are_sample': rules_are_sample(), 'gpa_trend': trend}
     if not student.curriculum_version_id:
         return {**base, 'curriculum': None, 'required_credits': None, 'totals': {}, 'courses': [], 'extra_courses': []}
     rows = list(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id)

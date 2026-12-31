@@ -92,7 +92,7 @@ Settings are `config.settings.dev` (default), `.test`, `.prod`. `.env.example` l
 - Predictions are never written into result tables, never shown as grades, and always carry model version and date.
 - Input is validated on the server; error messages do not leak internals; passwords are salted hashes.
 - Important actions go to the audit log (logins, role and staff creation, schedule and curriculum changes, assignments, record changes, advice, predictions, lecturer views of student history). The log keeps no free-form detail.
-- Academic rules the university has not given are never inferred. Settings that are still missing stay "not configured". Set them with `python manage.py set_configuration` (list with no arguments).
+- Academic rules the university has not given are never inferred. Rules still missing stay "not configured". They are environment variables read in one place (`ACADEMIC_RULES` in `config/settings/base.py`): `MINIMUM_PASS_GRADE_POINTS`, `WORKLOAD_MAX_CREDITS`, `DEADLINE_WINDOW_DAYS`, `DEADLINE_WINDOW_MAX`. Development fills in labelled sample values.
 - No secrets or real student data in the repository.
 
 ## 7. Known limits and open questions

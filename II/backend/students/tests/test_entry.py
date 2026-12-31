@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 
 from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, ExternalFactor, SemesterResult,
                              Student, StudentCourse)
-from accounts.models import AuditLog, SystemConfiguration
+from accounts.models import AuditLog
 from accounts.tests.helpers import PASSWORD, make_user
 from predictions.models import PredictionResult
 
@@ -193,8 +193,9 @@ class ProgressTests(EntryBase):
     def test_failed_and_unconfigured_pass_rule(self):
         StudentCourse.objects.filter(attempt_number=2, course_offering__course__course_code='SAMPLE-HR').update(grade_point='0.00', final_grade='F')
         self.assertEqual({c['course_code']: c['status'] for c in self.get('progress/').json()['courses']}['SAMPLE-HR'], 'failed')
-        SystemConfiguration.objects.filter(configuration_key=SystemConfiguration.PASS_GRADE_POINTS).delete()
-        p = self.get('progress/').json()
+        from django.conf import settings
+        with override_settings(ACADEMIC_RULES={**settings.ACADEMIC_RULES, 'minimum_pass_grade_points': None}):
+            p = self.get('progress/').json()
         self.assertFalse(p['pass_rule_configured'])
         self.assertNotIn('failed', p['totals'])
         self.assertNotIn('completed', p['totals'])

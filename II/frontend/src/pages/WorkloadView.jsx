@@ -13,6 +13,7 @@ export default function WorkloadView({ data, period, onPeriod }) {
           {data.periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
         </Field>
       </div>
+      {data.rules_are_sample && <Message tone="info">Sample data: any pass mark, credit limit or deadline rule used here is a sample value until the university confirms it.</Message>}
       {data.notes.map((n, i) => <Message key={i} tone="info">{n}</Message>)}
       {data.has_concerns ? <Message tone="error">Possible workload concerns were found. Details are below.</Message>
         : <Message tone="success">No workload concern was found with the criteria currently set.</Message>}

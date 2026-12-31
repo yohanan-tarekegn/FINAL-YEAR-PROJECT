@@ -111,18 +111,6 @@ class AuditLog(models.Model):
         return cls.objects.create(user=actor, action=action, entity_type=resource_type, entity_id=resource_id)
 
 
-class SystemConfiguration(models.Model):
-    """Table 4.9: non-secret, configurable academic settings (NFR-30)."""
-
-    PASS_GRADE_POINTS = 'minimum_pass_grade_points'  # unset until the approved grading rule is supplied
-
-    configuration_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    configuration_key = models.CharField(max_length=100, unique=True)
-    configuration_value = models.TextField()
-    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
-    updated_at = models.DateTimeField(auto_now=True)
-
-
 class Notification(models.Model):
     """Table 4.13: an in-application message for one student (FR-72, FR-73). Types: warning, advice, schedule, reminder.
     A message never contains an external factor or a prediction value."""
