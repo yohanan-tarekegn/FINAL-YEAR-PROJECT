@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from academic.models import AcademicPeriod, StudentCourse
+from academic.models import AcademicPeriod
 from accounts.models import AuditLog
 from accounts.notifications import notify
 from . import client, features

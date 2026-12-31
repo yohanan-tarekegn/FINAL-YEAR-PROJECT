@@ -1,12 +1,10 @@
-"""Controlled system settings stored in SystemConfiguration (NFR-30). Only the keys below can be set."""
+"""Controlled system settings stored in SystemConfiguration (NFR-30). Only the keys below can be set, with
+`python manage.py set_configuration` (the team enters values the university has not given yet; until then the UI says 'not configured')."""
 from decimal import Decimal, InvalidOperation
-
-from django.conf import settings
 
 from .models import SystemConfiguration
 
 PASS_POINTS = SystemConfiguration.PASS_GRADE_POINTS
-ADVANCED_DEPARTMENTS = 'advanced_feature_departments'
 WORKLOAD_MAX_CREDITS = 'workload_max_credits'
 DEADLINE_WINDOW_DAYS = 'deadline_window_days'
 DEADLINE_WINDOW_MAX = 'deadline_window_max'
@@ -16,11 +14,6 @@ REGISTRY = {
         'label': 'Minimum passing grade points',
         'description': 'A course counts as passed when its final grade points reach this value. Leave it empty until the approved grading scale is available: until then no course is shown as passed or failed.',
         'kind': 'decimal', 'max': '9.99', 'places': 2,
-    },
-    ADVANCED_DEPARTMENTS: {
-        'label': 'Departments with prediction and study planning',
-        'description': 'Comma-separated department codes that get the advanced services (Table 3.2). Empty means no department. Not set means the built-in default.',
-        'kind': 'departments',
     },
     WORKLOAD_MAX_CREDITS: {
         'label': 'Credit load that counts as a workload concern',
@@ -61,16 +54,8 @@ def number_setting(key):
         return None
 
 
-def advanced_departments():
-    raw = get_value(ADVANCED_DEPARTMENTS)
-    if raw is None:
-        return list(settings.ADVANCED_FEATURE_DEPARTMENTS)
-    return [c for c in raw.split(',') if c]
-
-
 def normalize(key, raw):
-    """Returns the value to store, or raises ValueError with a message for the administrator."""
-    from academic.models import Department
+    """Returns the value to store, or raises ValueError with a message for the team."""
     raw = '' if raw is None else str(raw).strip()
     kind = REGISTRY[key]['kind']
     if kind == 'decimal':
@@ -88,9 +73,3 @@ def normalize(key, raw):
         if not raw.isdigit() or not 1 <= int(raw) <= 1000:
             raise ValueError('Enter a whole number from 1 to 1000.')
         return str(int(raw))
-    codes = sorted({c.strip().upper() for c in raw.split(',') if c.strip()})
-    known = set(Department.objects.values_list('department_code', flat=True))
-    unknown = [c for c in codes if c not in known]
-    if unknown:
-        raise ValueError('Unknown department code: ' + ', '.join(unknown) + '.')
-    return ','.join(codes)

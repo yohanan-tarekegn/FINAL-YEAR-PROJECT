@@ -22,10 +22,9 @@ II/frontend/               React + Vite app (see II/frontend/README.md)
   src/services/            the only files that call the API
   src/mocks/               sample data shaped like the data dictionary
 II/prediction_service/    FastAPI prediction service (own requirements, called only by Django; no trained model yet, sample stub behind PREDICTION_ENABLE_SAMPLE_STUB)
-II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, registration, email verification, audit), academic/ (structure and records),
-                           planning/ (study plans), predictions/ (stored estimates), students/ (student pages). The v6 revision (see the brief) replaces
-                           the old record tables and adds the registrar, department-head and lecturer features phase by phase; advising/ and placement/
-                           are empty tombstones that only drop their old tables, and are deleted in the final clean-up phase
+II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, registration, email verification, audit, notifications),
+                           academic/ (structure, student records, registrar, department-head and lecturer APIs), planning/ (advice, study plans),
+                           predictions/ (requests, results, risk indicators), selection/ (selection advice), students/ (student pages)
 CLAUDE.md
 ```
 
@@ -48,6 +47,7 @@ python manage.py migrate
 python manage.py setup_academic_structure                      # creates the CS, IT and IS departments (CS prediction_enabled); run once
 python manage.py seed_test_accounts --password <dev-only>   # one fictional account per role; DEBUG only
 python manage.py load_selection_options FILE.csv            # fields and Pre-Engineering departments from published sources; --sample for fictional dev data
+python manage.py set_configuration                         # list or set the pass mark and workload/deadline rules the university must supply
 python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
 python manage.py create_staff --role registrar --email E --full-name N      # staff accounts at setup; see II/DEPLOYMENT.md
 python manage.py test                                       # uses config.settings.test automatically

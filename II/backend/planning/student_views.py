@@ -1,7 +1,6 @@
 """The student's own study plan. Every endpoint works on the signed-in student's plan only."""
 from datetime import time
 
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers

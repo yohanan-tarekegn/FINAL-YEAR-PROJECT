@@ -1,8 +1,6 @@
-from datetime import timedelta
 
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
-from django.utils import timezone
 
 from academic.models import AssessmentMark, ExternalFactor, Student, StudentCourse
 from accounts.models import AuditLog

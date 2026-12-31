@@ -1,5 +1,5 @@
 """Creating notifications (FR-86 to FR-88). A notification is addressed to one user and only that user can read it (FR-90)."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 from .models import Notification
 

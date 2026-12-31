@@ -4,8 +4,8 @@ import datetime
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
-from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, CurriculumVersion, ExternalFactor,
-                             Programme, SemesterResult, Student, StudentCourse)
+from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, ExternalFactor, SemesterResult,
+                             Student, StudentCourse)
 from accounts.models import AuditLog, SystemConfiguration
 from accounts.tests.helpers import PASSWORD, make_user
 from predictions.models import PredictionResult

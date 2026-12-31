@@ -5,7 +5,7 @@ from decimal import Decimal as D
 from django.utils import timezone
 
 from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, CurriculumVersion,
-                             ExternalFactor, Prerequisite, SemesterResult, Student, StudentCourse)
+                             ExternalFactor, Prerequisite, SemesterResult, StudentCourse)
 from accounts.models import SystemConfiguration
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult, RiskIndicator
@@ -144,7 +144,7 @@ def seed_history(student, version, periods, now):
 
 def seed_basic_student(student, programme):
     """A student outside the prediction department: student-reported records only."""
-    now = timezone.now()
+    timezone.now()
     periods = ensure_periods()
     if SemesterResult.objects.filter(student=student).exists():
         return

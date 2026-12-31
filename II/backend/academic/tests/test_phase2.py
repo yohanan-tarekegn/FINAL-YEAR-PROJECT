@@ -1,10 +1,8 @@
 """Registrar and department head APIs: permissions, department scoping, all-or-nothing files, prerequisite cycles, assignment end."""
 import datetime
-import io
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
-from django.utils import timezone
 
 from accounts.models import AuditLog, Role
 from accounts.services import create_staff_account

@@ -15,6 +15,7 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
    `python manage.py load_selection_options <file.csv>` (the fields and Pre-Engineering departments with their criteria, from published university sources; columns: stage,name,description,source_note,criterion_type,criterion_value,minimum_score,weight).
    `python manage.py create_staff --role registrar --email <address> --full-name "<full name>"`
    `python manage.py create_staff --role head --department CS --email <address> --full-name "<full name>"` (the department must already exist; roles are `registrar`, `lecturer`, `head`).
+   `python manage.py set_configuration minimum_pass_grade_points <value>` once the university gives the pass mark (also `workload_max_credits`, `deadline_window_days`, `deadline_window_max`); until then the website says "not configured".
    Do not run `seed_test_accounts` there: it refuses unless `DEBUG` is on, and it only makes fictional accounts.
 5. Email: verification links (student registration) and password-reset links are sent with SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`). Production refuses to start without `EMAIL_HOST`. Use an address your university controls.
 
@@ -23,11 +24,11 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
 2. Edit `II/frontend/vercel.json`: replace `YOUR-API-HOST.onrender.com` with the Render host. The `/api` rewrite makes the browser talk to one origin, so the Lax session cookie and the CSRF cookie work without cross-site cookie settings.
 
 ## 4. After deploying
-- Open `/login` and sign in as the registrar or a department head. (The pages for the schedule and the curriculum are built in the next phases of the v6 revision.)
+- Open `/login` and sign in as the registrar or a department head.
 - Optional: set `ALLOWED_REGISTRATION_EMAIL_DOMAINS` to restrict student registration to university addresses.
 - Test registration with email verification and a password reset end to end with a real mailbox.
 
-## Security checklist (reviewed in phase 14)
+## Security checklist
 - `python manage.py check --deploy` with production settings reports only the optional HSTS-preload notice.
 - Session and CSRF cookies are Secure and HttpOnly (CSRF cookie readable by the page by design); sessions end after 12 hours (`SESSION_COOKIE_AGE_SECONDS`).
 - HTTPS redirect and HSTS are on; the app sends `X-Frame-Options: DENY`, `nosniff` and a same-origin referrer policy.
@@ -40,3 +41,6 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
 ## Prediction service
 
 The prediction service (`II/prediction_service`) is a separate small FastAPI app, deployed on its own (for example a second Render web service with `pip install -r requirements.txt` and `uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Set the same long random `PREDICTION_SERVICE_KEY` on it and on the backend, and `PREDICTION_SERVICE_URL` on the backend. Do not set `PREDICTION_ENABLE_SAMPLE_STUB` in production. There is no trained model yet: until one is trained, evaluated, approved (a `ModelVersion` row with `is_approved`) and loaded in the service, students see "no approved prediction model yet". If the service is stopped, prediction requests fail with a clear message and the rest of the system works.
+
+## Upgrading from the earlier (v5) release
+The v6 migrations reshape tables and carry data over; they never need a manual step. The old `advising` and `placement` apps were removed from the code after their migrations had dropped their tables. Deploy the previous release first so those migrations run, then this one. A database that skipped them keeps the old tables unused; nothing reads them. Staff notifications from the old release are removed by `accounts` migration 0006 (notifications are student-only in v6).

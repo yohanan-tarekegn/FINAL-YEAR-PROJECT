@@ -1,5 +1,4 @@
 import re
-from datetime import timedelta
 
 from django.core import mail
 from django.core.cache import cache
@@ -8,7 +7,7 @@ from django.utils import timezone
 
 from academic.models import Student
 from accounts.models import AuditLog, User
-from .helpers import PASSWORD, make_user
+from .helpers import make_user
 
 REG, VERIFY, RESEND, LOGIN, NOTICE = (f'/api/v1/auth/{p}/' for p in
                                       ('register', 'verify-email', 'resend-verification', 'login', 'registration-notice'))

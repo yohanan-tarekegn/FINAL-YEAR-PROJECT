@@ -5,8 +5,8 @@ from django.test import Client, TestCase, override_settings
 
 from django.utils import timezone
 
-from academic.models import AcademicPeriod, AssessmentMark, Course, CourseOffering, ScheduleEvent, StudentCourse, Student
-from accounts.models import AuditLog, Notification, SystemConfiguration, User
+from academic.models import AssessmentMark, CourseOffering, ScheduleEvent, StudentCourse, Student
+from accounts.models import Notification, SystemConfiguration
 from accounts.tests.helpers import PASSWORD
 from planning.models import StudyPlanItem
 
@@ -64,7 +64,6 @@ class WorkloadTests(TestCase):
 
     def test_deadline_concentration_uses_configured_window(self):
         offering = CourseOffering.objects.get(course__course_code='SAMPLE-401')
-        base = date.today() + timedelta(days=40)
         AssessmentMark.objects.filter(student_course__student=self.selam).update(due_at=None)
         sc = StudentCourse.objects.get(student=self.selam, course_offering=offering)
         for i in range(3):
