@@ -475,7 +475,7 @@ def dept_courses(dept):
 
 
 def offering_in_use(o):
-    return o.registrations.exists()
+    return o.student_courses.exists()
 
 
 def offering_data(o):

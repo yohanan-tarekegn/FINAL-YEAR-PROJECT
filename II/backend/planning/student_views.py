@@ -7,7 +7,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from academic.models import AcademicPeriod, Assessment, AssessmentResult, Registration, Student
+from academic.models import AcademicPeriod, AssessmentMark, Student, StudentCourse
 from accounts.models import Role
 from accounts.permissions import role_required
 from students.dashboard import advanced_features
@@ -54,9 +54,9 @@ class ItemSerializer(serializers.Serializer):
         if start and end and end < start:
             raise serializers.ValidationError('The planned end cannot be before the planned start.')
         if attrs.get('offering'):
-            registered = Registration.objects.filter(student=self.context['student'], offering_id=attrs['offering'],
-                                                     offering__academic_period=self.context['period'],
-                                                     registration_status__in=('recorded', 'registered', 'completed')).exists()
+            registered = StudentCourse.objects.filter(student=self.context['student'], course_offering_id=attrs['offering'],
+                                                      course_offering__academic_period=self.context['period']).exclude(
+                                                          course_status=StudentCourse.DROPPED).exists()
             if not registered:
                 raise serializers.ValidationError('Choose one of your registered courses.')
         return attrs
@@ -95,17 +95,15 @@ class StudyPlanView(StudyBase):
         items = list(plan.items.select_related('offering__course').order_by('due_date', 'title')) if plan else []
         availability = list(plan.availability.order_by('day_of_week', 'start_time')) if plan else []
         analysis = scheduler.analyse(items, availability)
-        offerings = (Registration.objects.filter(student=student, offering__academic_period=period,
-                                                 registration_status__in=('recorded', 'registered', 'completed'))
-                     .select_related('offering__course'))
-        scored = set(AssessmentResult.objects.filter(registration__student=student).values_list('assessment_id', flat=True))
-        upcoming = [a for a in Assessment.objects.filter(offering__in=[r.offering for r in offerings]).select_related('offering__course')
-                    if a.pk not in scored]
+        offerings = (StudentCourse.objects.filter(student=student, course_offering__academic_period=period)
+                     .exclude(course_status=StudentCourse.DROPPED).select_related('course_offering__course'))
+        upcoming = list(AssessmentMark.objects.filter(student_course__in=offerings, mark__isnull=True, due_at__isnull=False)
+                        .select_related('student_course__course_offering__course'))
         return Response({
             'eligible': True, 'period': {'id': str(period.pk), 'label': period.label},
             'items': [item_payload(i) for i in items],
             'availability': [{'day_of_week': a.day_of_week, 'start_time': a.start_time.strftime('%H:%M'), 'end_time': a.end_time.strftime('%H:%M')} for a in availability],
-            'courses': [{'offering_id': str(r.offering_id), 'label': f'{r.offering.course.course_code}, {r.offering.course.course_title}'} for r in offerings],
+            'courses': [{'offering_id': str(r.course_offering_id), 'label': f'{r.course_offering.course.course_code}, {r.course_offering.course.title}'} for r in offerings],
             'schedule': analysis['blocks'], 'problems': analysis['problems'], 'overloaded_periods': analysis['overloaded_periods'],
             'outstanding': analysis['outstanding'], 'suggestions': scheduler.study_suggestions(upcoming, items)})
 

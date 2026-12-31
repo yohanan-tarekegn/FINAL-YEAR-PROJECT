@@ -9,7 +9,7 @@ def _results(student, task_type):
         prediction_run__student=student, prediction_run__status=PredictionRun.COMPLETED,
         prediction_run__model_version__is_approved=True, prediction_run__model_version__prediction_model__task_type=task_type)
         .select_related('prediction_run__model_version', 'prediction_run__academic_period',
-                        'prediction_run__registration__offering__course').order_by('-prediction_run__executed_at'))
+                        'prediction_run__student_course__course_offering__course').order_by('-prediction_run__executed_at'))
 
 
 def _meta(r):
@@ -25,13 +25,13 @@ def build(student):
     approved = PredictionModel.objects.filter(versions__is_approved=True).exists()
     semester, course, seen = [], [], set()
     for r in _results(student, PredictionModel.SEMESTER):
-        if r.prediction_run.registration_id is None and r.predicted_value is not None:
+        if r.prediction_run.student_course_id is None and r.predicted_value is not None:
             semester.append({**_meta(r), 'predicted_value': float(r.predicted_value)})
     for r in _results(student, PredictionModel.COURSE):
-        reg = r.prediction_run.registration
+        reg = r.prediction_run.student_course
         if reg is None or reg.pk in seen:
             continue  # the latest run for each registration wins
         seen.add(reg.pk)
-        course.append({**_meta(r), 'course_code': reg.offering.course.course_code, 'course_title': reg.offering.course.course_title,
+        course.append({**_meta(r), 'course_code': reg.course_offering.course.course_code, 'course_title': reg.course_offering.course.title,
                        'is_early_warning': r.is_early_warning, 'category': r.predicted_category})
     return {'eligible': True, 'model_available': approved, 'semester_estimates': semester, 'course_estimates': course}

@@ -6,8 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from academic.models import (AcademicPeriod, Department, Assessment, AssessmentResult, Course, CourseOffering, Registration,
-                             Student)
+from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, Department, Student, StudentCourse)
 from accounts.models import User
 from accounts.tests.helpers import PASSWORD, make_user
 from planning.models import StudyPlanItem
@@ -66,11 +65,11 @@ class DashboardTests(TestCase):
         self.assertTrue(courses['Compiler Design']['is_early_warning'])
         self.assertFalse(courses['Machine Learning']['is_early_warning'])
 
-    def test_estimate_is_separate_from_official_records(self):
+    def test_estimate_is_separate_from_student_entered_records(self):
         d = self.dashboard()
         self.assertEqual((d['estimate']['predicted_value'], d['estimate']['version_label']), (3.4, 'sample-0.1'))
         self.assertNotIn(3.4, [s['semester_gpa'] for s in d['semester_summaries']])
-        self.assertEqual(d['cumulative_gpa'], 3.29)  # the estimate never changes an official figure
+        self.assertEqual(d['cumulative_gpa'], 3.29)  # the estimate never changes a figure the student entered
         self.assertNotIn('estimate', str(d['registrations']))
 
     def test_unapproved_or_unfinished_predictions_are_hidden(self):
@@ -89,8 +88,8 @@ class DashboardTests(TestCase):
         self.assertEqual(kinds, ['warning', 'conflict'])
         self.assertIn('may need a review', d['alerts'][0]['title'])
         clashing = [x for x in d['deadlines'] if x['clash']]
-        self.assertEqual({x['title'] for x in clashing}, {'Assignment 2', 'Group presentation'})
-        self.assertNotIn('Test 1', [x['title'] for x in d['deadlines']])  # past and already graded
+        self.assertEqual({x['title'] for x in clashing}, {'Assignment', 'Project'})
+        self.assertEqual(len([x for x in d['deadlines'] if x['title'] == 'Test']), 1)  # only the test that is still to come; past marked ones are not deadlines
 
     def test_study_plan_items(self):
         d = self.dashboard()
@@ -138,11 +137,9 @@ class DashboardTests(TestCase):
         for i in range(8):
             course = Course.objects.create(course_code=f'X{i}', title=f'Extra {i}', credit_hours=3)
             offering = CourseOffering.objects.create(course=course, academic_period=period, section='A')
-            reg = Registration.objects.create(student=student, offering=offering, registration_status='registered',
-                                              attempt_number=1, registered_at=timezone.now())
-            a = Assessment.objects.create(offering=offering, title='T', assessment_type='t', weight=10,
-                                          due_date=timezone.localdate() + timedelta(days=i + 1))
-            AssessmentResult.objects.create(assessment=a, registration=reg, score=5, recorded_at=timezone.now())
+            reg = StudentCourse.objects.create(student=student, course_offering=offering, course_status='in_progress', attempt_number=1)
+            AssessmentMark.objects.create(student_course=reg, assessment_type='test', weight=10, mark=5,
+                                          due_at=timezone.now() + timedelta(days=i + 1))
         with CaptureQueriesContext(connection) as after:
             client.get(URL)
         self.assertEqual(len(before), len(after))

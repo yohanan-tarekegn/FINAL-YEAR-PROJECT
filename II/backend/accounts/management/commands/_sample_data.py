@@ -4,8 +4,8 @@ from decimal import Decimal as D
 
 from django.utils import timezone
 
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, Course, CourseOffering, CourseResult,
-                             CurriculumCourse, CurriculumVersion, Prerequisite, Registration, SemesterSummary, Student)
+from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, CurriculumVersion,
+                             ExternalFactor, Prerequisite, SemesterResult, Student, StudentCourse)
 from accounts.models import SystemConfiguration
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import ModelVersion, PredictionModel, PredictionResult, PredictionRun
@@ -22,12 +22,12 @@ PERIODS = [  # academic_year, semester (number), start, end, status
 # credits, semester GPA, cumulative GPA for the six closed periods
 HISTORY = [(18, '3.12', '3.12'), (18, '3.28', '3.20'), (18, '3.05', '3.15'),
            (18, '3.41', '3.22'), (17, '3.36', '3.25'), (17, '3.52', '3.29')]
-# code, title, credits, [(assessment title, weight, days from today or None, score or None)]
+# code, title, credits, [(assessment type, weight, days from today, mark or None)]
 CURRENT = [
-    ('SAMPLE-401', 'Compiler Design', 4, [('First test', 15, -40, 8), ('Assignment 1', 20, -25, 11), ('Second test', 25, 13, None)]),
-    ('SAMPLE-402', 'Computer Graphics', 3, [('Quiz', 10, -35, 9), ('Lab 1', 20, -20, 16), ('Group presentation', 20, 6, None)]),
-    ('SAMPLE-403', 'Network Administration', 3, [('Lab report 3', 20, -15, 17), ('Lab report 4', 10, 2, None)]),
-    ('SAMPLE-404', 'Machine Learning', 4, [('Test 1', 30, -30, 23), ('Assignment 2', 15, 6, None)]),
+    ('SAMPLE-401', 'Compiler Design', 4, [('test', 15, -40, 8), ('assignment', 20, -25, 11), ('test', 25, 13, None)]),
+    ('SAMPLE-402', 'Computer Graphics', 3, [('test', 10, -35, 9), ('assignment', 20, -20, 16), ('project', 20, 6, None)]),
+    ('SAMPLE-403', 'Network Administration', 3, [('assignment', 20, -15, 17), ('assignment', 10, 2, None)]),
+    ('SAMPLE-404', 'Machine Learning', 4, [('test', 30, -30, 23), ('assignment', 15, 6, None)]),
     ('SAMPLE-405', 'Final Project I', 3, []),
 ]
 
@@ -39,14 +39,14 @@ def ensure_periods():
 
 
 def seed_cs_student(student, programme):
-    """A fourth-year CS student with official history, current registrations, a plan and sample estimates."""
+    """A fourth-year CS student with sample (student-reported) history, current courses, a plan and sample estimates."""
     now, today = timezone.now(), timezone.localdate()
     periods = ensure_periods()
-    if SemesterSummary.objects.filter(student=student).exists():
+    if SemesterResult.objects.filter(student=student).exists():
         return
     for (y, s, *_), (credits, gpa, cum) in zip(PERIODS[:6], HISTORY):
-        SemesterSummary.objects.create(student=student, academic_period=periods[(y, s)], semester_credits=credits,
-                                       semester_gpa=D(gpa), cumulative_gpa=D(cum), source='official', calculated_at=now)
+        SemesterResult.objects.create(student=student, academic_period=periods[(y, s)], credits_taken=credits,
+                                      semester_gpa=D(gpa), cgpa=D(cum))
 
     # A sample curriculum: the five current courses plus filler courses, 142 credits in total.
     version = CurriculumVersion.objects.create(programme=programme, version_label='Sample curriculum',
@@ -57,14 +57,11 @@ def seed_cs_student(student, programme):
         course = Course.objects.create(course_code=code, title=title, credit_hours=credits)
         CurriculumCourse.objects.create(curriculum_version=version, course=course, year_level=4, semester=1)
         offering = CourseOffering.objects.create(course=course, academic_period=current, section='A')
-        reg = Registration.objects.create(student=student, offering=offering, registration_status='registered',
-                                          attempt_number=1, registered_at=now)
+        reg = StudentCourse.objects.create(student=student, course_offering=offering, course_status='in_progress', attempt_number=1)
         offerings[title] = (offering, reg)
-        for a_title, weight, days, score in assessments:
-            a = Assessment.objects.create(offering=offering, title=a_title, assessment_type='assessment',
-                                          weight=weight, due_date=today + timedelta(days=days))
-            if score is not None:
-                AssessmentResult.objects.create(assessment=a, registration=reg, score=score, recorded_at=now)
+        for a_type, weight, days, score in assessments:
+            due = timezone.make_aware(timezone.datetime.combine(today + timedelta(days=days), timezone.datetime.min.time())) + timedelta(hours=9)
+            AssessmentMark.objects.create(student_course=reg, assessment_type=a_type, weight=weight, mark=score, due_at=due)
     seed_history(student, version, periods, now)
     student.curriculum_version = version
     student.save(update_fields=['curriculum_version'])
@@ -84,7 +81,7 @@ def seed_cs_student(student, programme):
                                                training_data_reference='Fictional sample data',
                                                evaluation_summary={'note': 'fictional sample, not evaluated'})
         run = PredictionRun.objects.create(model_version=version_, student=student, academic_period=current,
-                                           registration=registration, prediction_time=when, executed_at=when, status='completed')
+                                           student_course=registration, prediction_time=when, executed_at=when, status='completed')
         PredictionResult.objects.create(prediction_run=run, predicted_value=value, is_early_warning=warn,
                                         explanation_summary=text)
 
@@ -97,6 +94,10 @@ def seed_cs_student(student, programme):
     ]:
         StudyPlanItem.objects.create(study_plan=plan, title=title, offering=offerings[course][0],
                                      estimated_minutes=minutes, completion_status=status)
+    # Sample external factors (category and level only). The first is not shared with lecturers.
+    ExternalFactor.objects.create(student=student, academic_period=current, category='work', impact_level=2, share_with_lecturer=False)
+    ExternalFactor.objects.create(student=student, academic_period=periods[('2025/26', 2)], category='family', impact_level=1,
+                                  share_with_lecturer=True)
 
 
 # Credits of the three courses taken in each closed period. They add up to the semester credits above.
@@ -105,13 +106,11 @@ OUTSTANDING_CREDITS = [10, 9]  # curriculum courses not taken yet: 106 + 17 + 19
 
 
 def seed_history(student, version, periods, now):
-    """Past courses with official final results, one failed attempt that is repeated, and sample prerequisites."""
+    """Past courses with student-reported final grades, one failed attempt that is repeated, and sample prerequisites."""
     def take(course, period, attempt, letter, points, score):
         offering = CourseOffering.objects.create(course=course, academic_period=period, section='A')
-        reg = Registration.objects.create(student=student, offering=offering, registration_status='completed',
-                                          attempt_number=attempt, registered_at=now)
-        CourseResult.objects.create(registration=reg, total_score=score, letter_grade=letter, grade_points=D(points),
-                                    result_status=CourseResult.FINAL, finalized_at=now)
+        StudentCourse.objects.create(student=student, course_offering=offering, course_status='completed', attempt_number=attempt,
+                                     final_grade=letter, grade_point=D(points))
 
     # A course failed in 2024/25 Semester I (an extra, not counted in that semester's credits), then taken again
     # and passed in 2025/26 Semester I. Both attempts stay in the history.
@@ -141,14 +140,13 @@ def seed_history(student, version, periods, now):
 
 
 def seed_basic_student(student, programme):
-    """A student outside the advanced-feature departments: official records only."""
+    """A student outside the prediction department: student-reported records only."""
     now = timezone.now()
     periods = ensure_periods()
-    if SemesterSummary.objects.filter(student=student).exists():
+    if SemesterResult.objects.filter(student=student).exists():
         return
-    SemesterSummary.objects.create(student=student, academic_period=periods[('2025/26', 2)],
-                                   semester_credits=17, semester_gpa=D('3.10'), cumulative_gpa=D('3.10'),
-                                   source='official', calculated_at=now)
+    SemesterResult.objects.create(student=student, academic_period=periods[('2025/26', 2)], credits_taken=17,
+                                  semester_gpa=D('3.10'), cgpa=D('3.10'))
     version = CurriculumVersion.objects.create(programme=programme, version_label='Sample curriculum',
                                                effective_year=2023, status='published')
     student.curriculum_version = version
@@ -156,5 +154,4 @@ def seed_basic_student(student, programme):
     course = Course.objects.get_or_create(course_code='SAMPLE-IT01', defaults={'title': 'Sample IT course', 'credit_hours': 3})[0]
     CurriculumCourse.objects.get_or_create(curriculum_version=version, course=course, defaults={'year_level': 1, 'semester': 1})
     offering = CourseOffering.objects.create(course=course, academic_period=periods[('2026/27', 1)], section='A')
-    Registration.objects.create(student=student, offering=offering, registration_status='registered',
-                                attempt_number=1, registered_at=now)
+    StudentCourse.objects.create(student=student, course_offering=offering, course_status='in_progress', attempt_number=1)

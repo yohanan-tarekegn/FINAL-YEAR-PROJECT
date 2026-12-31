@@ -3,7 +3,9 @@ from datetime import date, timedelta
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
-from academic.models import (Assessment, AcademicPeriod, Course, CourseOffering, Registration, Staff, Student, ScheduleEvent)
+from django.utils import timezone
+
+from academic.models import AcademicPeriod, AssessmentMark, Course, CourseOffering, ScheduleEvent, StudentCourse, Student
 from accounts.models import AuditLog, Notification, SystemConfiguration, User
 from accounts.tests.helpers import PASSWORD
 from planning.models import StudyPlanItem
@@ -63,9 +65,11 @@ class WorkloadTests(TestCase):
     def test_deadline_concentration_uses_configured_window(self):
         offering = CourseOffering.objects.get(course__course_code='SAMPLE-401')
         base = date.today() + timedelta(days=40)
-        Assessment.objects.filter(offering__registrations__student=self.selam).update(due_date=None)
+        AssessmentMark.objects.filter(student_course__student=self.selam).update(due_at=None)
+        sc = StudentCourse.objects.get(student=self.selam, course_offering=offering)
         for i in range(3):
-            Assessment.objects.create(offering=offering, title=f'Dl {i}', assessment_type='quiz', weight=5, due_date=base + timedelta(days=i))
+            AssessmentMark.objects.create(student_course=sc, assessment_type='test', weight=5,
+                                          due_at=timezone.now() + timedelta(days=40 + i))
         SystemConfiguration.objects.create(configuration_key='deadline_window_days', configuration_value='7')
         d = self.workload()
         self.assertEqual(d['deadline_concentrations'], [])  # window set, maximum not yet

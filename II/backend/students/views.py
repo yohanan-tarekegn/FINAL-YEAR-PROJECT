@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -37,16 +38,20 @@ class ProfileView(StudentOnlyView):
     build = staticmethod(records.profile)
 
 
-class RecordsView(StudentOnlyView):
-    build = staticmethod(records.records)
-
-
-class CoursesView(StudentOnlyView):
-    build = staticmethod(records.courses)
-
-
 class ProgressView(StudentOnlyView):
     build = staticmethod(records.progress)
+
+
+class ProgressDownloadView(StudentOnlyView):
+    """FR-54: the student's own progress summary as a CSV file."""
+
+    def get(self, request):
+        student = Student.objects.select_related('curriculum_version').filter(user=request.user).first()
+        if student is None:
+            return Response({'detail': 'No student profile is linked to this account.'}, status=404)
+        res = HttpResponse(records.progress_csv(student), content_type='text/csv; charset=utf-8')
+        res['Content-Disposition'] = 'attachment; filename="my-progress.csv"'
+        return res
 
 
 class WorkloadView(StudentOnlyView):

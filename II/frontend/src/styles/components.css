@@ -112,3 +112,4 @@
 .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .form-row .field { flex: 1 1 160px; }
 .checks { list-style: none; padding: 0; display: grid; gap: 8px; }
+@media print { .sidebar, .topbar, .no-print, .skip-link { display: none !important; } .panel { break-inside: avoid; box-shadow: none; } }

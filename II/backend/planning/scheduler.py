@@ -98,13 +98,20 @@ def analyse(items, availability, today=None, now=None):
             'outstanding': [str(i.pk) for i in open_items]}
 
 
-def study_suggestions(assessments, existing_items, today=None):
-    """FR-76: an upcoming, not yet scored assessment with no matching study task gets a suggested task."""
+def study_suggestions(marks, existing_items, today=None):
+    """FR-76: an upcoming assessment that the student entered without a mark, and with no matching study task, gets a suggested task.
+    `marks` are AssessmentMark rows with `student_course__course_offering__course` loaded."""
+    from django.utils import timezone
     today = today or date.today()
     covered = {(i.offering_id, i.due_date) for i in existing_items if i.completion_status != 'cancelled'}
     out = []
-    for a in assessments:
-        if a.due_date and today <= a.due_date <= today + timedelta(days=SUGGESTION_DAYS) and (a.offering_id, a.due_date) not in covered:
-            out.append({'title': f'Prepare for {a.title}', 'course_code': a.offering.course.course_code, 'offering_id': str(a.offering_id),
-                        'due_date': a.due_date, 'reason': f'{a.title} ({a.offering.course.course_code}) is due on {a.due_date:%d %b %Y}.'})
+    for m in marks:
+        if m.mark is not None or m.due_at is None:
+            continue
+        due = timezone.localtime(m.due_at).date()
+        offering = m.student_course.course_offering
+        code, name = offering.course.course_code, m.assessment_type.capitalize()
+        if today <= due <= today + timedelta(days=SUGGESTION_DAYS) and (offering.pk, due) not in covered:
+            out.append({'title': f'Prepare for {name.lower()}', 'course_code': code, 'offering_id': str(offering.pk),
+                        'due_date': due, 'reason': f'The {name.lower()} of {code} is due on {due:%d %b %Y}.'})
     return out

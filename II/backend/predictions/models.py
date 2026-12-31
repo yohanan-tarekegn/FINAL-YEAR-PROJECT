@@ -3,7 +3,7 @@ import uuid
 
 from django.db import models
 
-from academic.models import AcademicPeriod, Registration, Student
+from academic.models import AcademicPeriod, Student, StudentCourse
 
 
 class PredictionModel(models.Model):
@@ -31,7 +31,7 @@ class PredictionRun(models.Model):
     model_version = models.ForeignKey(ModelVersion, on_delete=models.PROTECT, related_name='runs')
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='prediction_runs')
     academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT, related_name='prediction_runs')
-    registration = models.ForeignKey(Registration, null=True, blank=True, on_delete=models.PROTECT, related_name='prediction_runs')
+    student_course = models.ForeignKey(StudentCourse, null=True, blank=True, on_delete=models.PROTECT, related_name='prediction_runs')
     prediction_time = models.DateTimeField()
     executed_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20)

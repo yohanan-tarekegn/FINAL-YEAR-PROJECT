@@ -6,6 +6,7 @@ import LoginPage from './pages/auth/LoginPage.jsx'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
+import AcademicDataPage from './pages/student/AcademicDataPage.jsx'
 import ProgressPage from './pages/student/ProgressPage.jsx'
 import WorkloadPage from './pages/student/WorkloadPage.jsx'
 import StudyPlanPage from './pages/student/StudyPlanPage.jsx'
@@ -27,6 +28,7 @@ import { WORKSPACES } from './config/navigation.js'
 // To add a page: build it in src/pages, then add its path here.
 const PAGES = {
   '/student/dashboard': <StudentDashboard />,
+  '/student/academic-data': <AcademicDataPage />,
   '/student/predictions': <PredictionsPage />,
   '/student/progress': <ProgressPage />,
   '/student/workload': <WorkloadPage />,

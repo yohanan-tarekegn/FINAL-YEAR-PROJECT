@@ -184,76 +184,75 @@ class Prerequisite(models.Model):
     prerequisite_course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='required_by')
 
 
-class Registration(models.Model):
-    REGISTERED, COMPLETED = 'registered', 'completed'
-    registration_id = _id()
-    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='registrations')
-    offering = models.ForeignKey(CourseOffering, on_delete=models.PROTECT, related_name='registrations')
-    registration_status = models.CharField(max_length=25)
+class StudentCourse(models.Model):
+    """Table 4.9: a course entry made by the student. Everything in it is student-reported (FR-09, FR-16), never official."""
+
+    PLANNED, IN_PROGRESS, COMPLETED, DROPPED = 'planned', 'in_progress', 'completed', 'dropped'
+    STATUSES = (PLANNED, IN_PROGRESS, COMPLETED, DROPPED)
+    student_course_id = _id()
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='student_courses')
+    course_offering = models.ForeignKey(CourseOffering, on_delete=models.PROTECT, related_name='student_courses')
     attempt_number = models.SmallIntegerField(default=1)
-    registered_at = models.DateTimeField()
+    course_status = models.CharField(max_length=20)
+    final_grade = models.CharField(max_length=3, null=True, blank=True)
+    grade_point = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=models.Q(attempt_number__gt=0), name='registration_attempt_positive'),
-            models.UniqueConstraint(fields=['student', 'offering', 'attempt_number'], name='unique_registration_attempt'),
+            models.CheckConstraint(condition=models.Q(attempt_number__gt=0), name='student_course_attempt_positive'),
+            models.UniqueConstraint(fields=['student', 'course_offering', 'attempt_number'], name='unique_student_course_attempt'),
         ]
 
 
-class Assessment(models.Model):
-    assessment_id = _id()
-    offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name='assessments')
-    title = models.CharField(max_length=120)
-    assessment_type = models.CharField(max_length=40)
+class AssessmentMark(models.Model):
+    """Table 4.9: an assessment of a student's course, with the weight and mark as the student reports them."""
+
+    TYPES = ('test', 'assignment', 'project', 'mid', 'final')
+    assessment_mark_id = _id()
+    student_course = models.ForeignKey(StudentCourse, on_delete=models.CASCADE, related_name='marks')
+    assessment_type = models.CharField(max_length=25)
     weight = models.DecimalField(max_digits=5, decimal_places=2)
-    due_date = models.DateField(null=True, blank=True)
-
-    class Meta:
-        constraints = [models.CheckConstraint(condition=models.Q(weight__gt=0), name='assessment_weight_positive')]
-
-
-class AssessmentResult(models.Model):
-    """Official recorded score, in points toward the assessment's weight."""
-
-    assessment_result_id = _id()
-    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name='results')
-    registration = models.ForeignKey(Registration, on_delete=models.PROTECT, related_name='assessment_results')
-    score = models.DecimalField(max_digits=6, decimal_places=2)
-    recorded_at = models.DateTimeField()
-
-    class Meta:
-        constraints = [models.CheckConstraint(condition=models.Q(score__gte=0), name='assessment_score_not_negative')]
-
-
-class SemesterSummary(models.Model):
-    semester_summary_id = _id()
-    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name='semester_summaries')
-    academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT, related_name='summaries')
-    semester_credits = models.DecimalField(max_digits=5, decimal_places=1)
-    semester_gpa = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
-    cumulative_gpa = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
-    source = models.CharField(max_length=20)
-    calculated_at = models.DateTimeField()
+    mark = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student', 'academic_period'], name='unique_summary_per_period'),
-            models.CheckConstraint(condition=models.Q(semester_credits__gte=0), name='summary_credits_not_negative'),
+            models.CheckConstraint(condition=models.Q(weight__gt=0), name='mark_weight_positive'),
+            models.CheckConstraint(condition=models.Q(mark__isnull=True) | models.Q(mark__gte=0), name='mark_not_negative'),
         ]
 
 
-class CourseResult(models.Model):
-    """Official final result of one registration attempt (Table 4.4). Never holds a prediction."""
+class SemesterResult(models.Model):
+    """Table 4.9: the semester GPA and CGPA that the student reports for a completed semester."""
 
-    FINAL = 'final'
-    course_result_id = _id()
-    registration = models.OneToOneField(Registration, on_delete=models.PROTECT, related_name='course_result')
-    total_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    letter_grade = models.CharField(max_length=5, null=True, blank=True)
-    grade_points = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
-    result_status = models.CharField(max_length=25)
-    finalized_at = models.DateTimeField()
+    semester_result_id = _id()
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='semester_results')
+    academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT, related_name='semester_results')
+    semester_gpa = models.DecimalField(max_digits=3, decimal_places=2)
+    cgpa = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
+    credits_taken = models.SmallIntegerField()
 
     class Meta:
-        constraints = [models.CheckConstraint(
-            condition=models.Q(grade_points__isnull=True) | models.Q(grade_points__gte=0), name='result_points_not_negative')]
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'academic_period'], name='unique_semester_result'),
+            models.CheckConstraint(condition=models.Q(credits_taken__gte=0), name='semester_credits_not_negative'),
+        ]
+
+
+class ExternalFactor(models.Model):
+    """Table 4.9: an optional statement about something that affects study: category and level only, no free text (NFR-17).
+    Hidden from lecturers unless `share_with_lecturer` is true. Never written to logs, errors or notifications."""
+
+    CATEGORIES = ('illness', 'family', 'financial', 'work', 'other')
+    external_factor_id = _id()
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='external_factors')
+    academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT, related_name='external_factors')
+    category = models.CharField(max_length=20)
+    impact_level = models.SmallIntegerField()
+    share_with_lecturer = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'academic_period', 'category'], name='unique_factor_per_category'),
+            models.CheckConstraint(condition=models.Q(impact_level__gte=1, impact_level__lte=3), name='factor_level_1_to_3'),
+        ]
