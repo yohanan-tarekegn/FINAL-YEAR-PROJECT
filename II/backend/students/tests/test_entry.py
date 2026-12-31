@@ -201,8 +201,9 @@ class ProgressTests(EntryBase):
 
     def test_progress_never_contains_estimates(self):
         text = str(self.get('progress/').json()) + self.get('progress/download/').content.decode()
-        for r in PredictionResult.objects.all():
-            self.assertNotIn(r.explanation_summary, text)
+        self.assertTrue(PredictionResult.objects.exists())
+        for word in ('sample-0.1', 'at_risk', 'risk_probability', 'predicted_gpa', 'early_warning'):
+            self.assertNotIn(word, text)
 
     def test_download_is_own_csv_and_safe(self):
         Course.objects.filter(course_code='SAMPLE-401').update(title='=HYPERLINK("x")')

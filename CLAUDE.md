@@ -21,6 +21,7 @@ I/                         documentation (Final_Project_Documentation_v6.md is t
 II/frontend/               React + Vite app (see II/frontend/README.md)
   src/services/            the only files that call the API
   src/mocks/               sample data shaped like the data dictionary
+II/prediction_service/    FastAPI prediction service (own requirements, called only by Django; no trained model yet, sample stub behind PREDICTION_ENABLE_SAMPLE_STUB)
 II/backend/               Django + DRF: config/ (settings), accounts/ (users, roles, registration, email verification, audit), academic/ (structure and records),
                            planning/ (study plans), predictions/ (stored estimates), students/ (student pages). The v6 revision (see the brief) replaces
                            the old record tables and adds the registrar, department-head and lecturer features phase by phase; advising/ and placement/
@@ -50,6 +51,7 @@ python manage.py load_selection_options FILE.csv            # fields and Pre-Eng
 python manage.py runserver                                  # http://localhost:8000 (reset emails print in this console)
 python manage.py create_staff --role registrar --email E --full-name N      # staff accounts at setup; see II/DEPLOYMENT.md
 python manage.py test                                       # uses config.settings.test automatically
+# Prediction service (run in II/prediction_service/): see its README; Django needs PREDICTION_SERVICE_URL and PREDICTION_SERVICE_KEY
 ```
 
 Settings: `config.settings.dev` (default), `.test`, `.prod` (needs `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`; see `.env.example`). Roles are `student, registrar, lecturer, head` (a person may hold several); protect views with `accounts.permissions.role_required(...)`.

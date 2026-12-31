@@ -103,3 +103,9 @@ ALLOWED_REGISTRATION_EMAIL_DOMAINS = [d.strip().lower() for d in os.environ.get(
 
 # Selection advice: an option is ranked only when at least this share of its criteria weight could be checked (a proposal, editable).
 SELECTION_MIN_COVERAGE = os.environ.get('SELECTION_MIN_COVERAGE', '0.5')
+
+# Prediction service (a separate FastAPI app, called only from Django). Empty means "not configured": prediction requests then fail
+# with a clear message and the rest of the system works as usual.
+PREDICTION_SERVICE_URL = os.environ.get('PREDICTION_SERVICE_URL', '')
+PREDICTION_SERVICE_KEY = os.environ.get('PREDICTION_SERVICE_KEY', '')
+PREDICTION_SERVICE_TIMEOUT = float(os.environ.get('PREDICTION_SERVICE_TIMEOUT', '10'))

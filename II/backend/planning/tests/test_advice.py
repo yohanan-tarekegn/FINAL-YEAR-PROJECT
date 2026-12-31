@@ -42,7 +42,7 @@ class AdviceTests(TestCase):
     def test_course_risk_without_a_prediction_sends_the_student_to_the_lecturer_and_names_no_risk_level(self):
         c = self.login('selam.b')
         sc = self.course()
-        sc.prediction_runs.all().delete()
+        sc.prediction_requests.all().delete()
         res = self.ask(c, {'topic': 'course_risk', 'student_course': str(sc.pk)})
         self.assertEqual(res.status_code, 201, res.content)
         d = res.json()
@@ -54,7 +54,7 @@ class AdviceTests(TestCase):
         self.assertTrue(AuditLog.objects.filter(action='advice_created').exists())
 
     def test_course_risk_uses_the_stored_prediction_and_calls_it_an_estimate(self):
-        sc = StudentCourse.objects.filter(student=self.selam, prediction_runs__isnull=False).first()
+        sc = StudentCourse.objects.filter(student=self.selam, prediction_requests__isnull=False).first()
         d = self.ask(self.login('selam.b'), {'topic': 'course_risk', 'student_course': str(sc.pk)}).json()
         self.assertIn('not a result', d['advice_text'])
         self.assertIn('estimate and not a grade', d['rule_basis'])

@@ -8,7 +8,7 @@ from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffer
                              ExternalFactor, Prerequisite, SemesterResult, Student, StudentCourse)
 from accounts.models import SystemConfiguration
 from planning.models import StudyPlan, StudyPlanItem
-from predictions.models import ModelVersion, PredictionModel, PredictionResult, PredictionRun
+from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult, RiskIndicator
 
 PERIODS = [  # academic_year, semester (number), start, end, status
     ('2023/24', 1, date(2023, 9, 4), date(2024, 1, 20), 'closed'),
@@ -66,24 +66,27 @@ def seed_cs_student(student, programme):
     student.curriculum_version = version
     student.save(update_fields=['curriculum_version'])
 
-    # Stored estimates, kept apart from official results. Fictional model, labelled as a sample.
-    sem_model = PredictionModel.objects.create(task_type=PredictionModel.SEMESTER, status='active',
+    # Stored estimates, kept apart from the student's results. Fictional "sample-" model versions and a sample risk threshold,
+    # for development only; the real threshold and model come from the team after training and evaluation.
+    sem_model = PredictionModel.objects.create(task_type=PredictionModel.SEMESTER, learning_type='regression',
                                                target_definition='Sample only: semester GPA of the current semester.')
-    course_model = PredictionModel.objects.create(task_type=PredictionModel.COURSE, status='active',
+    course_model = PredictionModel.objects.create(task_type=PredictionModel.COURSE, learning_type='classification',
                                                   target_definition='Sample only: risk of a weak course outcome.')
     when = now - timedelta(days=8)
-    for model, registration, value, warn, text in [
-        (sem_model, None, D('3.4'), False, 'Sample estimate based on earlier semester results and first-test scores.'),
-        (course_model, offerings['Compiler Design'][1], None, True,
-         'Sample flag: 19 of the first 35 marks, below earlier results in programming courses.'),
+    for model, registration, gpa, prob, warn, indicators in [
+        (sem_model, None, D('3.40'), None, False, [('prior_cgpa', 'lowers', D('0.2000'), False)]),
+        (course_model, offerings['Compiler Design'][1], None, D('0.640'), True,
+         [('scored_fraction', 'raises', D('0.3100'), False), ('prior_cgpa', 'lowers', D('0.1200'), False)]),
     ]:
-        version_ = ModelVersion.objects.create(prediction_model=model, version_label='sample-0.1', is_approved=True,
-                                               training_data_reference='Fictional sample data',
-                                               evaluation_summary={'note': 'fictional sample, not evaluated'})
-        run = PredictionRun.objects.create(model_version=version_, student=student, academic_period=current,
-                                           student_course=registration, prediction_time=when, executed_at=when, status='completed')
-        PredictionResult.objects.create(prediction_run=run, predicted_value=value, is_early_warning=warn,
-                                        explanation_summary=text)
+        version_ = ModelVersion.objects.create(prediction_model=model, version_label='sample-0.1', algorithm='sample stub',
+                                               uses_external_factors=False, risk_threshold=D('0.500') if model is course_model else None,
+                                               is_approved=True, trained_at=when, evaluation_summary={'note': 'fictional sample, not evaluated'})
+        request = PredictionRequest.objects.create(model_version=version_, student=student, academic_period=current, student_course=registration,
+                                                   input_snapshot={'note': 'sample'}, request_status='completed', requested_at=when)
+        result = PredictionResult.objects.create(prediction_request=request, risk_class=('at_risk' if warn else None), risk_probability=prob,
+                                                 predicted_gpa=gpa, is_early_warning=warn, created_at=when)
+        for name, direction, size, external in indicators:
+            RiskIndicator.objects.create(prediction_result=result, feature_name=name, direction=direction, contribution=size, is_external=external)
 
     plan = StudyPlan.objects.create(student=student, academic_period=current, title='Study plan')
     for title, course, minutes, status in [
