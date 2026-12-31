@@ -14,7 +14,7 @@ class DashboardView(APIView):
     permission_classes = [role_required(Role.STUDENT)]
 
     def get(self, request):
-        student = Student.objects.select_related('programme__department').filter(user=request.user).first()
+        student = Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first()
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         return Response(dashboard.build(student))
@@ -26,7 +26,7 @@ class StudentOnlyView(APIView):
     build = None
 
     def get(self, request):
-        student = (Student.objects.select_related('user', 'programme__department', 'curriculum_version')
+        student = (Student.objects.select_related('user', 'curriculum_version__programme__department', 'curriculum_version')
                    .filter(user=request.user).first())
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
@@ -53,7 +53,7 @@ class WorkloadView(StudentOnlyView):
     """Own workload for one period (`?period=<id>`; the open period by default)."""
 
     def get(self, request):
-        student = (Student.objects.select_related('programme__department').filter(user=request.user).first())
+        student = (Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first())
         if student is None:
             return Response({'detail': 'No student profile is linked to this account.'}, status=404)
         try:

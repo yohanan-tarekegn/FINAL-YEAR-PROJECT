@@ -13,6 +13,12 @@ import PredictionsPage from './pages/student/PredictionsPage.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
 import RegisterPage from './pages/auth/RegisterPage.jsx'
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx'
+import AcademicPeriodsPage from './pages/registrar/AcademicPeriodsPage.jsx'
+import TimetablePage from './pages/registrar/TimetablePage.jsx'
+import PublishSchedulePage from './pages/registrar/PublishSchedulePage.jsx'
+import CurriculumPage from './pages/department/CurriculumPage.jsx'
+import CoursesPage from './pages/department/CoursesPage.jsx'
+import LecturerAssignmentPage from './pages/department/LecturerAssignmentPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import { WORKSPACES } from './config/navigation.js'
@@ -26,6 +32,13 @@ const PAGES = {
   '/student/workload': <WorkloadPage />,
   '/student/study-plan': <StudyPlanPage />,
   '/student/notifications': <NotificationsPage />,
+  '/registrar/academic-periods': <AcademicPeriodsPage />,
+  '/registrar/class-timetable': <TimetablePage kind="class" />,
+  '/registrar/exam-timetable': <TimetablePage kind="examination" />,
+  '/registrar/publish': <PublishSchedulePage />,
+  '/department/curriculum': <CurriculumPage />,
+  '/department/courses': <CoursesPage />,
+  '/department/lecturers': <LecturerAssignmentPage />,
 }
 
 export default function App() {

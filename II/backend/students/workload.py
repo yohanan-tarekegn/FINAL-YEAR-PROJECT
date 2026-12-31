@@ -6,7 +6,7 @@ criterion for it has been entered in System Configuration; the criteria are not 
 from collections import defaultdict
 from datetime import timedelta
 
-from academic.models import AcademicPeriod, Assessment, AssessmentResult, Prerequisite, Registration, TimetableEvent
+from academic.models import AcademicPeriod, Assessment, AssessmentResult, Prerequisite, Registration, ScheduleEvent
 from accounts import config_settings as cfg
 from . import records
 from .dashboard import advanced_features
@@ -15,11 +15,11 @@ COUNTED = ('recorded', 'registered', 'completed')
 
 
 def _overlap(a, b):
-    return a.start_datetime < b.end_datetime and b.start_datetime < a.end_datetime
+    return a.starts_at < b.ends_at and b.starts_at < a.ends_at
 
 
 def _label(e):
-    return f'{e.offering.course.course_code} {e.event_type}'
+    return f'{e.course_offering.course.course_code} {e.event_type}'
 
 
 def _suggestions(student, clashes, regs, events_by_offering):
@@ -32,7 +32,7 @@ def _suggestions(student, clashes, regs, events_by_offering):
             offering = next(r.offering for r in regs if r.offering_id == offering_id)
             others = [e for oid, evs in events_by_offering.items() if oid != offering_id for e in evs]
             for alt in CourseOffering.objects.filter(course=offering.course, academic_period=offering.academic_period).exclude(pk__in=mine):
-                alt_events = list(alt.timetable_events.select_related('offering__course'))
+                alt_events = list(alt.schedule_events.select_related('course_offering__course'))
                 if alt_events and not any(_overlap(a, b) for a in alt_events for b in others):
                     out.append(f'Section {alt.section} of {offering.course.course_code} does not clash with your other courses.')
                     break
@@ -63,21 +63,21 @@ def build(student, period_id=None):
         out['notes'].append('The credit load that counts as a concern has not been entered by the administrator, so the total is shown without a warning.')
 
     # FR-52 / FR-53 timetable and examination overlaps
-    events = list(TimetableEvent.objects.filter(offering_id__in=offering_ids).select_related('offering__course').order_by('start_datetime'))
+    events = list(ScheduleEvent.objects.filter(course_offering_id__in=offering_ids).select_related('course_offering__course').order_by('starts_at'))
     by_offering = defaultdict(list)
     for e in events:
-        by_offering[e.offering_id].append(e)
+        by_offering[e.course_offering_id].append(e)
     timetable, exams = [], []
     for i, a in enumerate(events):
         for b in events[i + 1:]:
-            if b.start_datetime >= a.end_datetime:
+            if b.starts_at >= a.ends_at:
                 break
-            if a.offering_id != b.offering_id and _overlap(a, b):
-                row = {'course_a': _label(a), 'course_b': _label(b), 'start': max(a.start_datetime, b.start_datetime),
-                       'end': min(a.end_datetime, b.end_datetime), 'offering_a': a.offering_id, 'offering_b': b.offering_id}
-                (exams if TimetableEvent.EXAMINATION in (a.event_type, b.event_type) else timetable).append(row)
+            if a.course_offering_id != b.course_offering_id and _overlap(a, b):
+                row = {'course_a': _label(a), 'course_b': _label(b), 'start': max(a.starts_at, b.starts_at),
+                       'end': min(a.ends_at, b.ends_at), 'offering_a': a.course_offering_id, 'offering_b': b.course_offering_id}
+                (exams if ScheduleEvent.EXAMINATION in (a.event_type, b.event_type) else timetable).append(row)
     out['timetable_overlaps'], out['exam_conflicts'] = timetable, exams
-    out['scheduled_hours'] = round(sum((e.end_datetime - e.start_datetime).total_seconds() for e in events) / 3600, 2) if events else None
+    out['scheduled_hours'] = round(sum((e.ends_at - e.starts_at).total_seconds() for e in events) / 3600, 2) if events else None
     if not events:
         out['notes'].append('No timetable has been entered for your courses, so overlaps and examination conflicts cannot be checked.')
 
@@ -111,7 +111,7 @@ def build(student, period_id=None):
         passed = {c['course_code'] for c in records.progress(student)['courses'] if c['status'] == 'completed'}
         for r in regs:
             missing = [p.prerequisite_course.course_code for p in
-                       Prerequisite.objects.filter(course=r.offering.course, is_verified=True).select_related('prerequisite_course')
+                       Prerequisite.objects.filter(course=r.offering.course).select_related('prerequisite_course')
                        if p.prerequisite_course.course_code not in passed]
             if missing:
                 out['prerequisite_issues'].append(f"{r.offering.course.course_code} needs {', '.join(missing)}, which you have not completed.")

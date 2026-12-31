@@ -108,7 +108,7 @@ class StudyPlanApiTests(TestCase):
         self.assertTrue(d['suggestions'] is not None)
 
     def test_add_item_and_validation(self):
-        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='open').first().offering_id
+        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='published').first().offering_id
         ok = {'title': 'Read chapter 4', 'estimated_minutes': 90, 'due_date': str(date.today() + timedelta(days=5)), 'offering': str(off)}
         res = self.call(self.c, 'post', P + 'items/', ok)
         self.assertEqual(res.status_code, 201, res.content)
@@ -153,7 +153,7 @@ class StudyPlanApiTests(TestCase):
         self.assertEqual(self.call(self.c, 'put', P + 'availability/', {'slots': []}).json(), {'saved': 0})
 
     def test_study_suggestion_for_upcoming_assessment_and_dedupe(self):
-        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='open').first().offering
+        off = Registration.objects.filter(student=self.selam, offering__academic_period__status='published').first().offering
         due = date.today() + timedelta(days=4)
         Assessment.objects.create(offering=off, title='Midterm X', assessment_type='test', weight=10, due_date=due)
         sugg = [s for s in self.c.get(P).json()['suggestions'] if s['title'] == 'Prepare for Midterm X']

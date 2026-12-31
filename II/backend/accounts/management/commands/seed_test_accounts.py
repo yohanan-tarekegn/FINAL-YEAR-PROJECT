@@ -2,6 +2,7 @@ import os
 import secrets
 
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from academic.models import Department, Programme, Student
@@ -10,7 +11,6 @@ from accounts.models import AccountStatus, Role, User
 from accounts.services import create_staff_account, create_student_account
 
 # Fictional people and placeholder programmes. No real student or staff data.
-DEPARTMENTS = [('CS', 'Computer Science'), ('IT', 'Information Technology'), ('IS', 'Information Systems')]
 PROGRAMMES = [('SAMPLE-CS', 'Sample programme (CS)', 'CS'), ('SAMPLE-IT', 'Sample programme (IT)', 'IT'),
               ('SAMPLE-IS', 'Sample programme (IS)', 'IS')]
 # email, full name, role, department code. All addresses end in .test, which can never be a real mailbox.
@@ -37,10 +37,9 @@ class Command(BaseCommand):
         if generated:
             password = secrets.token_urlsafe(12)
 
-        depts = {c: Department.objects.get_or_create(department_code=c, defaults={'department_name': n})[0]
-                 for c, n in DEPARTMENTS}
-        progs = {d: Programme.objects.get_or_create(
-            programme_code=c, department=depts[d], defaults={'programme_name': n})[0] for c, n, d in PROGRAMMES}
+        call_command('setup_academic_structure', verbosity=0)
+        depts = {d.code: d for d in Department.objects.all()}
+        progs = {d: Programme.objects.get_or_create(department=depts[d], name=n)[0] for _, n, d in PROGRAMMES}
 
         created = 0
         students_made = Student.objects.count()
@@ -51,40 +50,42 @@ class Command(BaseCommand):
                     students_made += 1
                     user = create_student_account(email, full_name, password, f'SAMPLE-{students_made:04d}', 2023,
                                                   Student.PROGRAMME, status=AccountStatus.ACTIVE)
-                    Student.objects.filter(user=user).update(programme=progs[dept])  # removed in phase 2 (curriculum decides)
                 else:
                     create_staff_account(email, full_name, role_name, password=password, department_code=dept,
-                                         staff_number=f'SAMPLE-S-{email.split("@")[0]}')
+                                         actor=None)
                 created += 1
             elif not generated:
                 user.set_password(password)
                 user.save()
 
-        for email, seed in [('selam.b@example.test', seed_cs_student), ('yonas.g@example.test', seed_basic_student)]:
-            seed(Student.objects.get(user__email=email))
+        for email, seed, dept in [('selam.b@example.test', seed_cs_student, 'CS'), ('yonas.g@example.test', seed_basic_student, 'IT')]:
+            seed(Student.objects.get(user__email=email), progs[dept])
 
-        from academic.models import CourseOffering, Staff
-        CourseOffering.objects.filter(academic_period__status='open', instructor_staff__isnull=True).update(
-            instructor_staff=Staff.objects.get(user__email='mulu.t@example.test'))
+        # The sample lecturer teaches this semester's sample courses; the sample head made the assignment.
+        from academic.models import CourseOffering, LecturerAssignment, Staff
+        lecturer, head = Staff.objects.get(user__email='mulu.t@example.test'), Staff.objects.get(user__email='abel.k@example.test')
+        for offering in CourseOffering.objects.filter(academic_period__status='published', lecturer_assignments__isnull=True):
+            LecturerAssignment.objects.create(course_offering=offering, staff=lecturer, assigned_by=head)
 
         # A fictional weekly timetable for the sample CS student's courses, with one deliberate overlap and one exam clash.
         # Phase 2 replaces this with a schedule published by the registrar.
         from datetime import date, datetime, time, timedelta as td
         from django.utils import timezone
-        from academic.models import TimetableEvent
-        if not TimetableEvent.objects.exists():
+        from academic.models import ScheduleEvent
+        if not ScheduleEvent.objects.exists():
             monday = date.today() + td(days=(7 - date.today().weekday()) % 7 or 7)
             slots = {'SAMPLE-401': [('lecture', 0, 8, 10), ('examination', 30, 9, 12)], 'SAMPLE-402': [('lecture', 0, 9, 11)],
                      'SAMPLE-403': [('lecture', 1, 8, 10), ('examination', 30, 11, 13)], 'SAMPLE-404': [('lab', 2, 14, 17)],
                      'SAMPLE-405': [('lecture', 3, 10, 12)]}
             for code, events in slots.items():
-                offering = CourseOffering.objects.filter(course__course_code=code, academic_period__status='open').first()
+                offering = CourseOffering.objects.filter(course__course_code=code, academic_period__status='published').first()
                 for kind, day, h1, h2 in events:
                     day_date = monday + td(days=day)
-                    TimetableEvent.objects.create(
-                        offering=offering, event_type=kind, location='Sample room',
-                        start_datetime=timezone.make_aware(datetime.combine(day_date, time(h1))),
-                        end_datetime=timezone.make_aware(datetime.combine(day_date, time(h2))))
+                    ScheduleEvent.objects.create(
+                        academic_period=offering.academic_period, course_offering=offering, title=f'{code} {kind}',
+                        event_type='examination' if kind == 'examination' else 'class', room='Sample room',
+                        starts_at=timezone.make_aware(datetime.combine(day_date, time(h1))),
+                        ends_at=timezone.make_aware(datetime.combine(day_date, time(h2))))
 
         self.stdout.write(f'{created} new, {len(ACCOUNTS) - created} existing test accounts.')
         self.stdout.write('Emails: ' + ', '.join(a[0] for a in ACCOUNTS))

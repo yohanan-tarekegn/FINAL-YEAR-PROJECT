@@ -18,7 +18,7 @@ DISABLED = 'Study planning is not enabled for your department.'
 
 
 def student_of(request):
-    return Student.objects.select_related('programme__department').filter(user=request.user).first()
+    return Student.objects.select_related('curriculum_version__programme__department').filter(user=request.user).first()
 
 
 def open_period():

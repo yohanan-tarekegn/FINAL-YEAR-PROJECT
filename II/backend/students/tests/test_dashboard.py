@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from academic.models import (AcademicPeriod, Assessment, AssessmentResult, Course, CourseOffering, Registration,
+from academic.models import (AcademicPeriod, Department, Assessment, AssessmentResult, Course, CourseOffering, Registration,
                              Student)
 from accounts.models import User
 from accounts.tests.helpers import PASSWORD, make_user
@@ -56,7 +56,7 @@ class DashboardTests(TestCase):
         d = self.dashboard()
         self.assertEqual(d['features'], {'prediction': True, 'study_plan': True})
         self.assertEqual((d['student']['year'], d['student']['department_name']), ('Year 4', 'Computer Science'))
-        self.assertEqual(d['period'], {'academic_year': '2026/27', 'semester': 'Semester I'})
+        self.assertEqual(d['period'], {'academic_year': '2026/27', 'semester': 1})
         self.assertEqual(len(d['semester_summaries']), 6)
         self.assertEqual(d['cumulative_gpa'], 3.29)
         self.assertEqual(d['progress'], {'completed_credits': 106.0, 'registered_credits': 17.0, 'required_credits': 142.0})
@@ -134,9 +134,9 @@ class DashboardTests(TestCase):
         with CaptureQueriesContext(connection) as before:
             client.get(URL)
         student = Student.objects.get(user__email='selam.b@example.test')
-        period = AcademicPeriod.objects.get(status='open')
+        period = AcademicPeriod.objects.get(status='published')
         for i in range(8):
-            course = Course.objects.create(course_code=f'X{i}', course_title=f'Extra {i}', credit_hours=3, status='active')
+            course = Course.objects.create(course_code=f'X{i}', title=f'Extra {i}', credit_hours=3)
             offering = CourseOffering.objects.create(course=course, academic_period=period, section='A')
             reg = Registration.objects.create(student=student, offering=offering, registration_status='registered',
                                               attempt_number=1, registered_at=timezone.now())
@@ -169,8 +169,7 @@ class DashboardTests(TestCase):
         other = self.item('not_started')
         make_user('rival', role='student')
         rival = Student.objects.create(user=User.objects.get(email='rival@example.test'), student_number='R-1', admission_year=2023,
-                                       academic_status='Active', programme=Student.objects.first().programme,
-                                       visibility_accepted_at=timezone.now())
+                                       academic_status='Active', visibility_accepted_at=timezone.now())
         self.assertEqual(self.patch(self.login('rival'), other.pk, 'in_progress').status_code, 404)
         other.refresh_from_db()
         self.assertEqual(other.completion_status, 'not_started')
@@ -187,7 +186,8 @@ class DashboardTests(TestCase):
 
     def test_study_planning_disabled_outside_advanced_departments(self):
         item = self.item('not_started')
-        with self.settings(ADVANCED_FEATURE_DEPARTMENTS=[]):
+        Department.objects.filter(code='CS').update(prediction_enabled=False)
+        if True:
             self.assertEqual(self.patch(self.login('selam.b'), item.pk, 'in_progress').status_code, 403)
 
 

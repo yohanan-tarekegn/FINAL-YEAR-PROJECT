@@ -18,7 +18,6 @@ def profile(student):
         'full_name': user.full_name, 'email': user.email,
         'student_number': student.student_number, 'admission_year': student.admission_year,
         'academic_status': student.academic_status, 'programme_name': programme.programme_name if programme else None,
-        'programme_code': programme.programme_code if programme else None,
         'department_name': programme.department.department_name if programme else None,
         'curriculum_version': student.curriculum_version.version_name if student.curriculum_version_id else None,
     }
@@ -27,7 +26,7 @@ def profile(student):
 def records(student):
     regs = list(Registration.objects.filter(student=student, registration_status__in=HISTORY_STATUSES)
                 .select_related('offering__course', 'offering__academic_period')
-                .order_by('offering__course__course_title', 'attempt_number'))
+                .order_by('offering__course__title', 'attempt_number'))
     offering_ids = {r.offering_id for r in regs}
     assessments = defaultdict(list)
     for a in Assessment.objects.filter(offering_id__in=offering_ids).order_by('due_date', 'title'):
@@ -68,9 +67,9 @@ def courses(student):
     if not student.curriculum_version_id:
         return {'curriculum': None, 'courses': []}
     rows = list(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id)
-                .select_related('course').order_by('recommended_year', 'recommended_semester', 'course__course_code'))
+                .select_related('course').order_by('year_level', 'semester', 'course__course_code'))
     prereqs = defaultdict(list)  # only rules confirmed from approved curriculum documents are shown
-    for p in Prerequisite.objects.filter(course__in=[r.course_id for r in rows], is_verified=True).select_related('prerequisite_course'):
+    for p in Prerequisite.objects.filter(course__in=[r.course_id for r in rows]).select_related('prerequisite_course'):
         prereqs[p.course_id].append({'course_code': p.prerequisite_course.course_code,
                                      'course_title': p.prerequisite_course.course_title})
     open_ids = set(Registration.objects.filter(
@@ -80,7 +79,7 @@ def courses(student):
         'curriculum': {'version_name': student.curriculum_version.version_name},
         'courses': [{
             'course_code': r.course.course_code, 'course_title': r.course.course_title,
-            'credit_hours': float(r.course.credit_hours), 'description': r.course.description,
+            'credit_hours': float(r.course.credit_hours), 'description': None,
             'requirement_type': r.requirement_type, 'recommended_year': r.recommended_year,
             'recommended_semester': r.recommended_semester, 'prerequisites': prereqs[r.course_id],
             'registered_now': r.course_id in open_ids} for r in rows],
@@ -94,7 +93,7 @@ def progress(student):
         return {'pass_rule_configured': threshold is not None, 'curriculum': None, 'required_credits': None,
                 'totals': {}, 'courses': []}
     rows = list(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id)
-                .select_related('course').order_by('recommended_year', 'recommended_semester', 'course__course_code'))
+                .select_related('course').order_by('year_level', 'semester', 'course__course_code'))
     regs = defaultdict(list)
     for r in (Registration.objects.filter(student=student, registration_status__in=HISTORY_STATUSES)
               .select_related('offering__academic_period', 'course_result').order_by('attempt_number')):

@@ -14,7 +14,8 @@ const cookie = (name) =>
 // Django session authentication: the cookie is HttpOnly, so no token is stored in JavaScript.
 export async function request(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData  // the browser sets the multipart boundary itself
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') headers['X-CSRFToken'] = cookie('csrftoken') ?? ''
 
   let res
@@ -23,7 +24,7 @@ export async function request(path, { method = 'GET', body } = {}) {
       method,
       headers,
       credentials: 'include',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError('The server could not be reached. Check your connection and try again.', 0)

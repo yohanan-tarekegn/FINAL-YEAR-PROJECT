@@ -16,7 +16,7 @@ MAX_DEADLINES = 6
 
 def advanced_features(student):
     # A student with no programme yet (first-year, Pre-Engineering) has no department, so no advanced features.
-    enabled = student.programme is not None and student.programme.department.department_code in advanced_departments()
+    enabled = student.programme is not None and student.programme.department.prediction_enabled
     return {'prediction': enabled, 'study_plan': enabled}
 
 
@@ -70,7 +70,7 @@ def build(student):
 
     regs = list(Registration.objects.filter(
         student=student, offering__academic_period=period, registration_status__in=SHOWN_REGISTRATION_STATUSES)
-        .select_related('offering__course').order_by('offering__course__course_title'))
+        .select_related('offering__course').order_by('offering__course__title'))
     reg_by_offering = {r.offering_id: r for r in regs}
     data['progress']['registered_credits'] = float(sum(r.offering.course.credit_hours for r in regs))
 

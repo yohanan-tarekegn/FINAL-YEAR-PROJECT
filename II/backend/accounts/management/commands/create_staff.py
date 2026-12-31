@@ -25,7 +25,7 @@ class Command(BaseCommand):
         email = o['email'].strip().lower()
         if User.objects.filter(email=email).exists():
             raise CommandError('An account with this email address already exists.')
-        if o['role'] in DEPARTMENT_ROLES and not Department.objects.filter(department_code=o['department']).exists():
+        if o['role'] in DEPARTMENT_ROLES and not Department.objects.filter(code=o['department']).exists():
             raise CommandError('Give an existing --department code (run the seed or add the department first).')
         password = o['password'] or getpass.getpass('Password: ')
         try:

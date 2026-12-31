@@ -94,7 +94,7 @@ LOGIN_MAX_FAILURES = 5
 LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
 
 LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Addis_Ababa'  # naive times in uploaded schedules are read as local time
 USE_TZ = True
 
 # Student registration: leave empty to accept any valid email address, or list the allowed domains (comma separated).
