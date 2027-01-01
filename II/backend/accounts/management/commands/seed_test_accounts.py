@@ -61,11 +61,11 @@ class Command(BaseCommand):
         for email, seed, dept in [('selam.b@example.test', seed_cs_student, 'CS'), ('yonas.g@example.test', seed_basic_student, 'IT')]:
             seed(Student.objects.get(user__email=email), progs[dept])
 
-        # The sample lecturer teaches this semester's sample courses; the sample head made the assignment.
+        # The sample lecturer teaches this semester's sample courses (in v9 the published class timetable creates this link).
         from academic.models import CourseOffering, LecturerAssignment, Staff
-        lecturer, head = Staff.objects.get(user__email='mulu.t@example.test'), Staff.objects.get(user__email='abel.k@example.test')
+        lecturer = Staff.objects.get(user__email='mulu.t@example.test')
         for offering in CourseOffering.objects.filter(academic_period__status='published', lecturer_assignments__isnull=True):
-            LecturerAssignment.objects.create(course_offering=offering, staff=lecturer, assigned_by=head)
+            LecturerAssignment.objects.create(course_offering=offering, staff=lecturer)
 
         # A fictional weekly timetable for the sample CS student's courses, with one deliberate overlap and one exam clash.
         # Phase 2 replaces this with a schedule published by the registrar.
@@ -84,6 +84,7 @@ class Command(BaseCommand):
                     ScheduleEvent.objects.create(
                         academic_period=offering.academic_period, course_offering=offering, title=f'{code} {kind}',
                         event_type='examination' if kind == 'examination' else 'class', room='Sample room',
+                        lecturer_email='mulu.t@example.test' if kind != 'examination' else '',
                         starts_at=timezone.make_aware(datetime.combine(day_date, time(h1))),
                         ends_at=timezone.make_aware(datetime.combine(day_date, time(h2))))
 

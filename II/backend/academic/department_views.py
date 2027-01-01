@@ -16,7 +16,7 @@ from accounts.paging import paginate
 from accounts.models import AuditLog, Role
 from accounts.permissions import role_required
 from . import csvio
-from .models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, CurriculumVersion, LecturerAssignment, Prerequisite,
+from .models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, CurriculumVersion, Prerequisite,
                      Programme, Staff)
 
 HEAD = [role_required(Role.HEAD)]
@@ -469,107 +469,3 @@ class PrerequisitesView(APIView):
         c.prerequisites.all().delete()
         Prerequisite.objects.bulk_create([Prerequisite(course=c, prerequisite_course=found[x]) for x in codes])
         return Response(course_data(Course.objects.prefetch_related('prerequisites__prerequisite_course').get(pk=c.pk), dept))
-
-
-# ---- offerings and lecturer assignment ----------------------------------------------------------------------------
-
-def dept_courses(dept):
-    return Course.objects.filter(curriculum_rows__curriculum_version__programme__department=dept).distinct()
-
-
-def offering_in_use(o):
-    return o.student_courses.exists()
-
-
-def offering_data(o):
-    return {'id': str(o.pk), 'course_code': o.course.course_code, 'title': o.course.title, 'section': o.section,
-            'period_id': str(o.academic_period_id), 'in_use': offering_in_use(o),
-            'lecturers': [{'staff_id': str(a.staff_id), 'name': a.staff.user.full_name, 'email': a.staff.user.email}
-                          for a in o.lecturer_assignments.all()]}
-
-
-def lecturers_of(dept):
-    return Staff.objects.filter(department=dept, user__role_assignments__role__role_name=Role.LECTURER,
-                                user__account_status='active').select_related('user').distinct().order_by('user__full_name')
-
-
-def _own_offering(request, pk):
-    dept = department_of(request)
-    return get_object_or_404(CourseOffering.objects.select_related('course', 'academic_period'), pk=pk, course__in=dept_courses(dept))
-
-
-class OfferingsView(APIView):
-    permission_classes = HEAD
-
-    def get(self, request):
-        dept = department_of(request)
-        periods = AcademicPeriod.objects.exclude(status=AcademicPeriod.CLOSED).order_by('-start_date')
-        period = periods.filter(pk=request.query_params['period']).first() if request.query_params.get('period') else periods.first()
-        offerings, paging = [], None
-        if period:
-            qs = (CourseOffering.objects.filter(academic_period=period, course__in=dept_courses(dept)).select_related('course')
-                  .prefetch_related('lecturer_assignments__staff__user').order_by('course__course_code', 'section'))
-            qs, paging = paginate(request, qs)
-            offerings = [offering_data(o) for o in qs]
-        return Response({'periods': [{'id': str(p.pk), 'label': p.label, 'status': p.status} for p in periods],
-                         'period': str(period.pk) if period else None, 'offerings': offerings, 'paging': paging,
-                         'lecturers': [{'staff_id': str(s.pk), 'name': s.user.full_name, 'email': s.user.email} for s in lecturers_of(dept)],
-                         'courses': [{'course_code': c.course_code, 'title': c.title} for c in dept_courses(dept).order_by('course_code')]})
-
-    def post(self, request):
-        dept = department_of(request)
-        course = dept_courses(dept).filter(course_code__iexact=str(request.data.get('course_code', '')).strip()).first()
-        period = AcademicPeriod.objects.exclude(status=AcademicPeriod.CLOSED).filter(pk=request.data.get('period')).first() \
-            if request.data.get('period') else None
-        section = str(request.data.get('section', '')).strip().upper()
-        if course is None:
-            return _bad('Choose a course from the curricula of your department.')
-        if period is None:
-            return _bad('Choose a semester that is not closed.')
-        if not section or len(section) > 10:
-            return _bad('Enter a section (up to 10 characters).')
-        if CourseOffering.objects.filter(course=course, academic_period=period, section=section).exists():
-            return _bad('This offering already exists.')
-        o = CourseOffering.objects.create(course=course, academic_period=period, section=section)
-        AuditLog.record('offering_created', actor=request.user, resource_type='CourseOffering', resource_id=o.pk)
-        return Response(offering_data(o), status=status.HTTP_201_CREATED)
-
-
-class OfferingView(APIView):
-    permission_classes = HEAD
-
-    def delete(self, request, pk):
-        o = _own_offering(request, pk)
-        if offering_in_use(o):
-            return Response({'detail': 'Students have entered this offering, so it cannot be removed.'}, status=status.HTTP_409_CONFLICT)
-        o.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class AssignmentsView(APIView):
-    permission_classes = HEAD
-
-    @transaction.atomic
-    def post(self, request, pk):
-        o = _own_offering(request, pk)
-        lecturer = lecturers_of(department_of(request)).filter(pk=request.data.get('staff_id')).first() if request.data.get('staff_id') else None
-        if lecturer is None:
-            return _bad('Choose an active lecturer of your department.')
-        _, created = LecturerAssignment.objects.get_or_create(course_offering=o, staff=lecturer,
-                                                              defaults={'assigned_by': request.user.staff_profile})
-        if created:
-            AuditLog.record('lecturer_assigned', actor=request.user, resource_type='CourseOffering', resource_id=o.pk)
-        return Response(offering_data(CourseOffering.objects.select_related('course').prefetch_related('lecturer_assignments__staff__user').get(pk=o.pk)),
-                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
-
-
-class AssignmentView(APIView):
-    permission_classes = HEAD
-
-    @transaction.atomic
-    def delete(self, request, pk, staff_id):
-        o = _own_offering(request, pk)
-        a = get_object_or_404(LecturerAssignment, course_offering=o, staff_id=staff_id)
-        a.delete()  # the lecturer's access to this offering's students ends with the link
-        AuditLog.record('lecturer_unassigned', actor=request.user, resource_type='CourseOffering', resource_id=o.pk)
-        return Response(offering_data(CourseOffering.objects.select_related('course').prefetch_related('lecturer_assignments__staff__user').get(pk=o.pk)))

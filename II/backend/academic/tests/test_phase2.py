@@ -3,6 +3,7 @@ import datetime
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
+from django.utils import timezone
 
 from accounts.models import AuditLog, Role
 from accounts.services import create_staff_account
@@ -55,25 +56,11 @@ class PermissionTests(Base):
         self.assertEqual(self.as_user(self.head).get(f'{D}curricula/{v.pk}/').status_code, 200)
         self.assertEqual(self.as_user(self.head_it).get(f'{D}curricula/{v.pk}/').status_code, 404)
 
-    def test_head_cannot_assign_lecturer_of_other_department(self):
-        c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
-        v = CurriculumVersion.objects.create(programme=self.prog, version_label='v1', effective_year=2026)
-        CurriculumCourse.objects.create(curriculum_version=v, course=c, year_level=1, semester=1)
-        o = CourseOffering.objects.create(course=c, academic_period=self.period, section='A')
+    def test_lecturer_assignment_endpoints_are_gone(self):
+        """Version 9: the department head no longer assigns lecturers or creates offerings."""
         cl = self.as_user(self.head)
-        self.assertEqual(self.post(cl, f'{D}offerings/{o.pk}/assignments/', {'staff_id': str(self.lect_it.staff_profile.pk)}).status_code, 400)
-        self.assertEqual(self.post(cl, f'{D}offerings/{o.pk}/assignments/', {'staff_id': str(self.lect.staff_profile.pk)}).status_code, 201)
-        self.assertEqual(self.as_user(self.head_it).delete(f'{D}offerings/{o.pk}/assignments/{self.lect.staff_profile.pk}/').status_code, 404)
-        self.assertTrue(AuditLog.objects.filter(action='lecturer_assigned').exists())
-
-    def test_unassigning_removes_the_link(self):
-        c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
-        v = CurriculumVersion.objects.create(programme=self.prog, version_label='v1', effective_year=2026)
-        CurriculumCourse.objects.create(curriculum_version=v, course=c, year_level=1, semester=1)
-        o = CourseOffering.objects.create(course=c, academic_period=self.period, section='A')
-        LecturerAssignment.objects.create(course_offering=o, staff=self.lect.staff_profile, assigned_by=self.head.staff_profile)
-        self.assertEqual(self.as_user(self.head).delete(f'{D}offerings/{o.pk}/assignments/{self.lect.staff_profile.pk}/').status_code, 200)
-        self.assertFalse(LecturerAssignment.objects.filter(course_offering=o).exists())
+        for url in (f'{D}offerings/', f'{D}offerings/{self.period.pk}/assignments/'):
+            self.assertEqual(cl.get(url).status_code, 404, url)
 
 
 class CurriculumTests(Base):
@@ -129,7 +116,7 @@ class CurriculumTests(Base):
 
 
 class ScheduleTests(Base):
-    HEADER = 'course_code,section,event_type,starts_at,ends_at,room\n'
+    HEADER = 'course_code,section,event_type,starts_at,ends_at,room,lecturer_email\n'
 
     def setUp(self):
         c = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
@@ -141,15 +128,15 @@ class ScheduleTests(Base):
         return self.cl.post(f'{R}periods/{self.period.pk}/upload/', {'file': f, 'mode': mode})
 
     def test_errors_save_nothing(self):
-        res = self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1\nSAMPLE-1,A,class,2026-10-12 10:30,2026-10-12 09:30,R1\n'
-                          'NOPE-1,A,class,2026-10-13 08:30,2026-10-13 10:30,R1\nSAMPLE-1,A,class,2030-01-01 08:30,2030-01-01 09:30,R1\n')
+        res = self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1,'+self.lect.email+'\nSAMPLE-1,A,class,2026-10-12 10:30,2026-10-12 09:30,R1,'+self.lect.email+'\n'
+                          'NOPE-1,A,class,2026-10-13 08:30,2026-10-13 10:30,R1\nSAMPLE-1,A,class,2030-01-01 08:30,2030-01-01 09:30,R1,'+self.lect.email+'\n')
         self.assertEqual(res.status_code, 400)
         self.assertEqual({e['row'] for e in res.json()['errors']}, {3, 4, 5})
         self.assertEqual(ScheduleEvent.objects.count(), 0)
 
     def test_valid_upload_then_publish(self):
-        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1\n'
-                                     'SAMPLE-1,A,examination,2027-01-20 09:00,2027-01-20 12:00,H2\n').status_code, 201)
+        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:30,2026-10-12 10:30,R1,'+self.lect.email+'\n'
+                                     'SAMPLE-1,A,examination,2027-01-20 09:00,2027-01-20 12:00,H2,\n').status_code, 201)
         self.assertEqual(ScheduleEvent.objects.count(), 2)
         pub = self.cl.post(f'{R}periods/{self.period.pk}/publish/', {}, content_type='application/json')
         self.assertEqual(pub.status_code, 200, pub.content)
@@ -162,17 +149,17 @@ class ScheduleTests(Base):
         c2 = Course.objects.create(course_code='SAMPLE-2', title='Two', credit_hours=3)
         CourseOffering.objects.create(course=c2, academic_period=self.period, section='A')
         # a long event first, a short one inside it, and a third overlapping the long one: neighbours alone would miss it
-        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 12:00,R1\n'
-                                     'SAMPLE-1,A,class,2026-10-13 08:00,2026-10-13 09:00,R2\n'
-                                     'SAMPLE-2,A,class,2026-10-12 09:00,2026-10-12 09:30,R1\n'
-                                     'SAMPLE-2,A,class,2026-10-12 11:00,2026-10-12 11:30,R1\n', mode='publish').status_code, 201)
+        self.assertEqual(self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 12:00,R1,'+self.lect.email+'\n'
+                                     'SAMPLE-1,A,class,2026-10-13 08:00,2026-10-13 09:00,R2,'+self.lect.email+'\n'
+                                     'SAMPLE-2,A,class,2026-10-12 09:00,2026-10-12 09:30,R1,'+self.lect.email+'\n'
+                                     'SAMPLE-2,A,class,2026-10-12 11:00,2026-10-12 11:30,R1,'+self.lect.email+'\n', mode='publish').status_code, 201)
         checks = self.cl.get(f'{R}periods/{self.period.pk}/publish/').json()
         text = ' '.join(c['text'] for c in checks['checks'] if not c['ok'])
         self.assertIn('Room clashes', text)
         self.assertFalse(checks['can_publish'])
         self.assertEqual(self.cl.post(f'{R}periods/{self.period.pk}/publish/', {}, content_type='application/json').status_code, 400)
         ScheduleEvent.objects.all().delete()
-        self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 10:00,R1\nSAMPLE-1,A,examination,2026-10-12 09:00,2026-10-12 11:00,R2\n', mode='publish')
+        self.upload(self.HEADER + 'SAMPLE-1,A,class,2026-10-12 08:00,2026-10-12 10:00,R1,'+self.lect.email+'\nSAMPLE-1,A,examination,2026-10-12 09:00,2026-10-12 11:00,R2,\n', mode='publish')
         checks = self.cl.get(f'{R}periods/{self.period.pk}/publish/').json()
         self.assertIn('Section clashes', ' '.join(c['text'] for c in checks['checks'] if not c['ok']))
         self.assertFalse(checks['can_publish'])
@@ -182,3 +169,52 @@ class ScheduleTests(Base):
         self.assertEqual(bad.status_code, 400)
         dup = self.post(self.cl, R + 'periods/', {'academic_year': '2026/27', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
         self.assertEqual(dup.status_code, 400)
+
+
+class TimetableLecturerTests(Base):
+    """Version 9: the class timetable names the lecturer of each section; publishing creates the offerings' lecturer links."""
+
+    def setUp(self):
+        self.course = Course.objects.create(course_code='SAMPLE-1', title='One', credit_hours=3)
+        self.cl = self.as_user(self.reg)
+
+    def row(self, **kw):
+        row = {'course_code': 'SAMPLE-1', 'section': 'A', 'event_type': 'class', 'starts_at': '2026-10-12 08:30', 'ends_at': '2026-10-12 10:30',
+               'lecturer_email': self.lect.email}
+        row.update(kw)
+        return self.post(self.cl, f'{R}periods/{self.period.pk}/events/', row)
+
+    def test_class_row_creates_offering_but_no_link_until_publish(self):
+        self.assertEqual(self.row().status_code, 201)
+        o = CourseOffering.objects.get(course=self.course, academic_period=self.period, section='A')
+        self.assertFalse(LecturerAssignment.objects.filter(course_offering=o).exists())
+        self.assertEqual(self.post(self.cl, f'{R}periods/{self.period.pk}/publish/').status_code, 200)
+        self.assertTrue(LecturerAssignment.objects.filter(course_offering=o, staff=self.lect.staff_profile).exists())
+
+    def test_unknown_lecturer_or_course_is_an_error_row(self):
+        self.assertEqual(self.row(lecturer_email='nobody@example.test').status_code, 400)
+        self.assertEqual(self.row(lecturer_email='').status_code, 400)
+        self.assertEqual(self.row(course_code='NOPE-1').status_code, 400)
+        self.assertFalse(CourseOffering.objects.exists())
+
+    def test_examination_needs_a_class_section_first(self):
+        res = self.row(event_type='examination', lecturer_email='')
+        self.assertEqual(res.status_code, 400)
+        self.row()
+        self.assertEqual(self.row(event_type='examination', lecturer_email='', starts_at='2027-01-20 09:00', ends_at='2027-01-20 12:00').status_code, 201)
+
+    def test_corrected_timetable_moves_the_link(self):
+        self.row()
+        self.post(self.cl, f'{R}periods/{self.period.pk}/publish/')
+        old = self.cl.get(f'{R}periods/{self.period.pk}/events/').json()['events'][0]
+        self.assertEqual(self.cl.delete(f'{R}events/{old["id"]}/').status_code, 204)
+        self.row(lecturer_email=self.lect_it.email)
+        o = CourseOffering.objects.get(course=self.course)
+        self.assertEqual({a.staff_id for a in LecturerAssignment.objects.filter(course_offering=o)}, {self.lect_it.staff_profile.pk})
+
+    def test_publish_is_blocked_when_a_class_row_has_no_lecturer(self):
+        from academic.models import ScheduleEvent
+        o = CourseOffering.objects.create(course=self.course, academic_period=self.period, section='A')
+        ScheduleEvent.objects.create(academic_period=self.period, course_offering=o, event_type='class', title='x',
+                                     starts_at=timezone.make_aware(datetime.datetime(2026, 10, 12, 8)), ends_at=timezone.make_aware(datetime.datetime(2026, 10, 12, 9)))
+        self.assertEqual(self.post(self.cl, f'{R}periods/{self.period.pk}/publish/').status_code, 400)

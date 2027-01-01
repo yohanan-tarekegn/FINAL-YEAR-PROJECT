@@ -15,8 +15,4 @@ urlpatterns = [
     path('courses/', v.CoursesView.as_view()),
     path('courses/<uuid:pk>/', v.CourseView.as_view()),
     path('courses/<uuid:pk>/prerequisites/', v.PrerequisitesView.as_view()),
-    path('offerings/', v.OfferingsView.as_view()),
-    path('offerings/<uuid:pk>/', v.OfferingView.as_view()),
-    path('offerings/<uuid:pk>/assignments/', v.AssignmentsView.as_view()),
-    path('offerings/<uuid:pk>/assignments/<uuid:staff_id>/', v.AssignmentView.as_view()),
 ]

@@ -23,7 +23,6 @@ import TimetablePage from './pages/registrar/TimetablePage.jsx'
 import PublishSchedulePage from './pages/registrar/PublishSchedulePage.jsx'
 import CurriculumPage from './pages/department/CurriculumPage.jsx'
 import CoursesPage from './pages/department/CoursesPage.jsx'
-import LecturerAssignmentPage from './pages/department/LecturerAssignmentPage.jsx'
 import NotBuiltPage from './pages/NotBuiltPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import { WORKSPACES } from './config/navigation.js'
@@ -50,7 +49,6 @@ const PAGES = {
   '/registrar/publish': <PublishSchedulePage />,
   '/department/curriculum': <CurriculumPage />,
   '/department/courses': <CoursesPage />,
-  '/department/lecturers': <LecturerAssignmentPage />,
 }
 
 export default function App() {

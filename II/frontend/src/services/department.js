@@ -29,8 +29,3 @@ export const addCourse = live((body) => send('/courses/', 'POST', body))
 export const editCourse = live((id, body) => send(`/courses/${id}/`, 'PATCH', body))
 export const setPrerequisites = live((id, prerequisites) => send(`/courses/${id}/prerequisites/`, 'PUT', { prerequisites }))
 
-export const getOfferings = live((period, page = 1) => request(`/department/offerings/?page=${page}${period ? `&period=${period}` : ''}`))
-export const addOffering = live((body) => send('/offerings/', 'POST', body))
-export const deleteOffering = live((id) => request(`/department/offerings/${id}/`, { method: 'DELETE' }))
-export const assignLecturer = live((id, staff_id) => send(`/offerings/${id}/assignments/`, 'POST', { staff_id }))
-export const unassignLecturer = live((id, staff) => request(`/department/offerings/${id}/assignments/${staff}/`, { method: 'DELETE' }))
