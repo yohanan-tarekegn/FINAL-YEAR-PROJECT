@@ -5,6 +5,14 @@ import { ApiError, request } from './http.js'
 const live = (fn) => (...args) =>
   USE_MOCK ? Promise.reject(new ApiError('This page needs the Django backend. Set VITE_USE_MOCK=false in .env.', 0)) : fn(...args)
 
+export const getEntryPoints = live((option, page = 1) => request(`/registrar/entry-points/?page=${page}${option ? `&option=${option}` : ''}`))
+export const addEntryPoint = live((body) => request('/registrar/entry-points/', { method: 'POST', body }))
+export const deleteEntryPoint = live((id) => request(`/registrar/entry-points/${id}/`, { method: 'DELETE' }))
+export const uploadEntryPoints = live((file, mode) => {
+  const body = new FormData()
+  body.append('file', file); body.append('mode', mode)
+  return request('/registrar/entry-points/upload/', { method: 'POST', body })
+})
 export const getPeriods = live(() => request('/registrar/periods/'))
 export const createPeriod = live((body) => request('/registrar/periods/', { method: 'POST', body }))
 export const editPeriod = live((id, body) => request(`/registrar/periods/${id}/`, { method: 'PATCH', body }))

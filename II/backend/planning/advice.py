@@ -13,8 +13,9 @@ from students import records, workload
 
 FACTOR_MARKER = '\n\n[External factors] '
 SPEAK = 'Please speak with the lecturer of this course or with your department about it.'
-CATEGORY = {'illness': 'illness', 'family': 'a family matter', 'financial': 'a financial matter', 'work': 'work', 'other': 'another matter'}
-LEVEL = {1: 'low', 2: 'medium', 3: 'high'}
+CATEGORY = {'illness': 'illness', 'family': 'a family matter', 'financial': 'a financial matter', 'work': 'work', 'housing': 'housing',
+            'internet_power': 'internet or power', 'other': 'another matter'}
+LEVEL = {0: 'none', 1: 'a little', 2: 'a lot', 3: 'very serious'}
 
 
 class AdviceError(Exception):
@@ -31,9 +32,10 @@ def _factors(student, period):
 
 def _factor_paragraph(factors):
     """FR-36. Only category and level are known. A high level also points to a trusted or responsible person (SUC-007)."""
+    factors = [f for f in factors if f.impact_level > 0]
     if not factors:
         return ''
-    said = ', '.join(f'{CATEGORY[f.category]} (level {LEVEL[f.impact_level]})' for f in factors)
+    said = '; '.join(', '.join(CATEGORY[c] for c in f.category_list) + f' (effect: {LEVEL[f.impact_level]})' for f in factors)
     text = f'You told the system that {said} affects your studies this period. This is taken into account by suggesting that you plan the load with care and talk to your lecturers early.'
     if any(f.impact_level == 3 for f in factors):
         text += ' Because the effect is high, please also speak with a person you trust or a responsible person at the university, such as a lecturer or the department head.'

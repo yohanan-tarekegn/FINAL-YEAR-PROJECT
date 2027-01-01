@@ -17,6 +17,7 @@ class SelectionOption(models.Model):
     stage = models.SmallIntegerField()
     name = models.CharField(max_length=150)
     description = models.TextField()
+    required_stream = models.CharField(max_length=10, blank=True, default='')  # natural, social, or empty for both
     source_note = models.CharField(max_length=255)  # published source and date
     is_active = models.BooleanField(default=True)
 
@@ -39,6 +40,22 @@ class OptionCriterion(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(weight__gt=0), name='criterion_weight_positive')]
 
 
+class EntryPoint(models.Model):
+    """Table 4.17: the lowest points accepted in a past year, provided by the registrar. Real values come from the registrar; none are invented."""
+
+    entry_point_id = _id()
+    selection_option = models.ForeignKey(SelectionOption, on_delete=models.CASCADE, related_name='entry_points')
+    provided_by = models.ForeignKey('academic.Staff', on_delete=models.PROTECT, related_name='+')
+    entry_year = models.SmallIntegerField()
+    points = models.DecimalField(max_digits=6, decimal_places=2)
+    maximum_points = models.DecimalField(max_digits=6, decimal_places=2)
+    measurement = models.CharField(max_length=40)  # for example Grade 12 total or CGPA
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(maximum_points__gt=0, points__gte=0), name='entry_point_range'),
+                       models.UniqueConstraint(fields=['selection_option', 'entry_year', 'measurement'], name='unique_entry_point_per_year')]
+
+
 class SelectionRequest(models.Model):
     """Lifecycle of Figure 4.5."""
 
@@ -47,6 +64,8 @@ class SelectionRequest(models.Model):
     selection_request_id = _id()
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='selection_requests')
     stage = models.SmallIntegerField()
+    stream = models.CharField(max_length=10, blank=True, default='')  # natural or social; first-year requests only
+    student_points = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)  # same scale as the entry points
     request_status = models.CharField(max_length=25, default=DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -80,6 +99,10 @@ class SelectionAdvice(models.Model):
     selection_option = models.ForeignKey(SelectionOption, on_delete=models.PROTECT, related_name='advice')
     rank_order = models.SmallIntegerField()
     match_score = models.DecimalField(max_digits=4, decimal_places=3)
+    entry_estimate_low = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    entry_estimate_high = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    entry_result = models.CharField(max_length=15, default='not_estimated')  # above, within, below or not_estimated
+    rule_version = models.CharField(max_length=30, blank=True, default='')
     reasons = models.TextField()  # JSON text: {"for": [...], "against": [...], "coverage": 0.7}
 
     class Meta:

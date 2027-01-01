@@ -49,7 +49,7 @@ class OwnershipTests(EntryBase):
         theirs = StudentCourse.objects.filter(student=self.yonas).first()
         mark = AssessmentMark.objects.create(student_course=theirs, assessment_type='test', weight=10)
         result = SemesterResult.objects.filter(student=self.yonas).first()
-        factor = ExternalFactor.objects.create(student=self.yonas, academic_period=self.period(), category='other', impact_level=1)
+        factor = ExternalFactor.objects.create(student=self.yonas, academic_period=self.period(), impact_level=1)
         for method, path, body in [('patch', f'courses/{theirs.pk}/', {'course_status': 'dropped'}), ('delete', f'courses/{theirs.pk}/', None),
                                    ('post', f'courses/{theirs.pk}/marks/', {'assessment_type': 'test', 'weight': 5}),
                                    ('patch', f'marks/{mark.pk}/', {'mark': 1}), ('delete', f'marks/{mark.pk}/', None),
@@ -152,23 +152,28 @@ class MarkAndResultTests(EntryBase):
 
 
 class ExternalFactorTests(EntryBase):
-    def test_only_category_level_and_sharing_can_be_stored(self):
+    def test_only_categories_level_and_sharing_can_be_stored(self):
         c = self.login('yonas.g')
         p = str(self.period().pk)
-        ok = self.call(c, 'post', 'external-factors/', {'academic_period': p, 'category': 'illness', 'impact_level': 2})
+        ok = self.call(c, 'post', 'external-factors/', {'academic_period': p, 'categories': ['illness', 'internet_power'], 'impact_level': 2})
         self.assertEqual(ok.status_code, 201, ok.content)
         self.assertFalse(ok.json()['share_with_lecturer'])  # private by default
-        self.assertEqual(set(ok.json()), {'id', 'period', 'category', 'impact_level', 'share_with_lecturer'})
-        for bad in [{'note': 'I was in hospital'}, {'category': 'travel'}, {'impact_level': 4}, {'impact_level': 0}, {'description': 'x'}]:
-            self.assertEqual(self.call(c, 'post', 'external-factors/', {'academic_period': p, 'category': 'family', 'impact_level': 1, **bad}).status_code, 400, bad)
-        self.assertEqual(self.call(c, 'post', 'external-factors/', {'academic_period': p, 'category': 'illness', 'impact_level': 1}).status_code, 400)
-        self.assertEqual(self.call(c, 'patch', f"external-factors/{ok.json()['id']}/", {'category': 'work'}).status_code, 400)
-        shared = self.call(c, 'patch', f"external-factors/{ok.json()['id']}/", {'share_with_lecturer': True, 'impact_level': 3})
-        self.assertEqual((shared.json()['share_with_lecturer'], shared.json()['impact_level']), (True, 3))
+        self.assertEqual(set(ok.json()), {'id', 'period', 'categories', 'impact_level', 'share_with_lecturer'})
+        self.assertEqual(ok.json()['categories'], ['illness', 'internet_power'])
+        for bad in [{'note': 'I was in hospital'}, {'categories': ['travel']}, {'impact_level': 4}, {'impact_level': -1}, {'description': 'x'}]:
+            self.assertEqual(self.call(c, 'post', 'external-factors/', {'academic_period': p, 'categories': ['family'], 'impact_level': 1, **bad}).status_code, 400, bad)
+        self.assertEqual(self.call(c, 'post', 'external-factors/', {'academic_period': p, 'categories': ['work'], 'impact_level': 1}).status_code, 400)  # one statement a semester
+        shared = self.call(c, 'patch', f"external-factors/{ok.json()['id']}/", {'share_with_lecturer': True, 'impact_level': 3, 'categories': ['work']})
+        self.assertEqual((shared.json()['share_with_lecturer'], shared.json()['impact_level'], shared.json()['categories']), (True, 3, ['work']))
+
+    def test_level_zero_means_none(self):
+        c = self.login('yonas.g')
+        ok = self.call(c, 'post', 'external-factors/', {'academic_period': str(self.period().pk), 'categories': [], 'impact_level': 0})
+        self.assertEqual(ok.status_code, 201, ok.content)
 
     def test_audit_log_never_holds_factor_values(self):
         c = self.login('yonas.g')
-        self.call(c, 'post', 'external-factors/', {'academic_period': str(self.period().pk), 'category': 'financial', 'impact_level': 3})
+        self.call(c, 'post', 'external-factors/', {'academic_period': str(self.period().pk), 'categories': ['financial'], 'impact_level': 3})
         entries = AuditLog.objects.filter(action='external_factor_added')
         self.assertEqual(entries.count(), 1)
         self.assertNotIn('financial', str(list(entries.values())))

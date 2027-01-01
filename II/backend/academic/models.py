@@ -81,6 +81,8 @@ class AcademicPeriod(models.Model):
     semester = models.SmallIntegerField()
     start_date = models.DateField()
     end_date = models.DateField()
+    # Last day to add or drop a course. Empty until the registrar enters it; workload advice then gives no course change.
+    add_drop_deadline = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUSES, default=DRAFT)
 
     class Meta:
@@ -171,6 +173,8 @@ class CurriculumCourse(models.Model):
     year_level = models.SmallIntegerField()
     semester = models.SmallIntegerField()
     is_required = models.BooleanField(default=True)
+    # Easy, medium or hard, set by the department head. Empty until set; nothing is guessed.
+    difficulty_label = models.CharField(max_length=10, blank=True, default='')
 
     recommended_year = property(lambda self: self.year_level)
     recommended_semester = property(lambda self: self.semester)
@@ -194,6 +198,8 @@ class StudentCourse(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='student_courses')
     course_offering = models.ForeignKey(CourseOffering, on_delete=models.PROTECT, related_name='student_courses')
     attempt_number = models.SmallIntegerField(default=1)
+    study_hours_range = models.CharField(max_length=10, blank=True, default='')  # 0-2, 3-5, 6-10 or more than 10 hours each week
+    attendance_range = models.CharField(max_length=10, blank=True, default='')  # below 50, 50-74, 75-89 or 90 and above, in percent
     course_status = models.CharField(max_length=20)
     final_grade = models.CharField(max_length=3, null=True, blank=True)
     grade_point = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
@@ -241,19 +247,31 @@ class SemesterResult(models.Model):
 
 
 class ExternalFactor(models.Model):
-    """Table 4.9: an optional statement about something that affects study: category and level only, no free text (NFR-17).
-    Hidden from lecturers unless `share_with_lecturer` is true. Never written to logs, errors or notifications."""
+    """Table 4.14: one optional statement for a period: the ticked categories (ExternalFactorCategory) and ONE level from 0 to 3. No free text (NFR-17).
+    Hidden from lecturers unless `share_with_lecturer` is true. Never written to logs, errors or notifications.
+    Only the level goes to the prediction; the categories go to the advice component only."""
 
-    CATEGORIES = ('illness', 'family', 'financial', 'work', 'other')
+    CATEGORIES = ('illness', 'family', 'financial', 'work', 'housing', 'internet_power', 'other')
     external_factor_id = _id()
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='external_factors')
     academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT, related_name='external_factors')
-    category = models.CharField(max_length=20)
-    impact_level = models.SmallIntegerField()
+    impact_level = models.SmallIntegerField()  # 0 none, 1 a little, 2 a lot, 3 very serious
     share_with_lecturer = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['student', 'academic_period', 'category'], name='unique_factor_per_category'),
-            models.CheckConstraint(condition=models.Q(impact_level__gte=1, impact_level__lte=3), name='factor_level_1_to_3'),
+            models.UniqueConstraint(fields=['student', 'academic_period'], name='unique_factor_per_period'),
+            models.CheckConstraint(condition=models.Q(impact_level__gte=0, impact_level__lte=3), name='factor_level_0_to_3'),
         ]
+
+    @property
+    def category_list(self):
+        return sorted(self.categories.values_list('category', flat=True))
+
+
+class ExternalFactorCategory(models.Model):
+    """Table 4.14: one row for each ticked category of an external factor statement."""
+
+    pk = models.CompositePrimaryKey('external_factor', 'category')
+    external_factor = models.ForeignKey(ExternalFactor, on_delete=models.CASCADE, related_name='categories')
+    category = models.CharField(max_length=20)

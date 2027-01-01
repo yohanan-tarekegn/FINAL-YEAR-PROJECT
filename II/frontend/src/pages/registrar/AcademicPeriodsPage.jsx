@@ -9,13 +9,13 @@ const TONE = { draft: 'neutral', published: 'good', closed: 'neutral' }
 
 function PeriodForm({ period, onClose, onSaved }) {
   const [form, setForm] = useState({ academic_year: period?.academic_year ?? '', semester: period?.semester ?? 1,
-    start_date: period?.start_date ?? '', end_date: period?.end_date ?? '' })
+    start_date: period?.start_date ?? '', end_date: period?.end_date ?? '', add_drop_deadline: period?.add_drop_deadline ?? '' })
   const [error, setError] = useState(null)
   const change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
   const submit = async (e) => {
     e.preventDefault()
     try {
-      if (period) await editPeriod(period.id, { start_date: form.start_date, end_date: form.end_date })
+      if (period) await editPeriod(period.id, { start_date: form.start_date, end_date: form.end_date, add_drop_deadline: form.add_drop_deadline || null })
       else await createPeriod({ ...form, semester: Number(form.semester) })
       await onSaved(period ? 'Dates saved.' : 'Semester added as a draft.')
     } catch (err) { setError(err.details?.academic_year?.[0] ?? err.details?.non_field_errors?.[0] ?? err.message) }
@@ -32,6 +32,7 @@ function PeriodForm({ period, onClose, onSaved }) {
         </>}
         <Field label="First day" name="start_date" type="date" required value={form.start_date} onChange={change} />
         <Field label="Last day" name="end_date" type="date" required value={form.end_date} onChange={change} />
+        <Field label="Last day to add or drop a course" name="add_drop_deadline" type="date" required={!period} value={form.add_drop_deadline} onChange={change} />
         <div className="dialog__actions"><Button variant="outline" onClick={onClose}>Cancel</Button><Button type="submit">Save</Button></div>
       </form>
     </Dialog>
@@ -49,17 +50,17 @@ export default function AcademicPeriodsPage() {
   const close = async (p) => { try { await closePeriod(p.id); await done(`${p.label} is closed.`) } catch (e) { setProblem(e.message) } }
   return (
     <>
-      <PageHead title="Academic Periods" note="Semester start and end dates. Students see a semester only after you publish it."
+      <PageHead title="Academic Periods" note="Semester dates and the last day to add or drop a course. Students see a semester only after you publish it."
         action={<Button icon={Plus} onClick={() => setDialog({})}>Add semester</Button>} />
       {notice && <Message tone="success">{notice}</Message>}
       {problem && <Message>{problem}</Message>}
       <Panel>
         {data.periods.length === 0 ? <p className="muted">No semesters yet. Add the first one.</p> : (
           <div className="table-scroll"><table className="table">
-            <thead><tr><th>Semester</th><th>First day</th><th>Last day</th><th>Status</th><th>Sessions and exams</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th>Semester</th><th>First day</th><th>Last day</th><th>Add or drop until</th><th>Status</th><th>Sessions and exams</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{data.periods.map((p) => (
               <tr key={p.id}>
-                <td><strong>{p.label}</strong></td><td>{formatDate(p.start_date)}</td><td>{formatDate(p.end_date)}</td>
+                <td><strong>{p.label}</strong></td><td>{formatDate(p.start_date)}</td><td>{formatDate(p.end_date)}</td><td>{p.add_drop_deadline ? formatDate(p.add_drop_deadline) : <span className="muted">Not entered</span>}</td>
                 <td><Tag tone={TONE[p.status]}>{p.status}</Tag></td><td className="num">{p.event_count}</td>
                 <td>
                   {p.status !== 'closed' && <Button variant="quiet" size="sm" onClick={() => setDialog({ period: p })}>Change dates</Button>}

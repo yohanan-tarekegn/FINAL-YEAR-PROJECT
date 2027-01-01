@@ -2,7 +2,7 @@
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
-from academic.models import AssessmentMark, ExternalFactor, Student, StudentCourse
+from academic.models import AssessmentMark, ExternalFactor, ExternalFactorCategory, Student, StudentCourse
 from accounts.models import AuditLog
 from accounts.tests.helpers import PASSWORD
 from planning import advice
@@ -61,7 +61,7 @@ class AdviceTests(TestCase):
     def test_external_factor_is_considered_and_flagged_with_the_marker(self):
         ExternalFactor.objects.filter(student=self.selam).delete()
         period = self.course().course_offering.academic_period
-        ExternalFactor.objects.create(student=self.selam, academic_period=period, category='illness', impact_level=3)
+        ExternalFactorCategory.objects.create(external_factor=ExternalFactor.objects.create(student=self.selam, academic_period=period, impact_level=3), category='illness')
         d = self.ask(self.login('selam.b'), {'topic': 'course_risk', 'student_course': str(self.course().pk)}).json()
         self.assertTrue(d['uses_external_factor'])
         before, after = d['advice_text'].split(advice.FACTOR_MARKER)
