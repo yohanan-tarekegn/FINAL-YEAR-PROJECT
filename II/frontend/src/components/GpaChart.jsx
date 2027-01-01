@@ -7,10 +7,13 @@ Chart.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 // Solid line = results entered by the student. Dashed line and hollow point = estimate.
-export default function GpaChart({ summaries, estimate }) {
+// compact: short labels (23/24 I), flat axis text and a lower plot, for small spaces such as the dashboard.
+const short = (l) => l.replace(/^\d{2}(\d{2})\/(\d{2}) Semester (I+)$/, '$1/$2 $3')
+
+export default function GpaChart({ summaries, estimate, compact = false }) {
   const { data, options } = useMemo(() => {
     const entered = css('--chart-entered'), est = css('--chart-estimate'), ink = css('--ink-soft'), surface = css('--surface')
-    const labels = [...summaries.map((s) => s.label), ...(estimate ? [estimate.label] : [])]
+    const labels = [...summaries.map((s) => s.label), ...(estimate ? [estimate.label] : [])].map((l) => (compact ? short(l) : l))
     const values = summaries.map((s) => s.semester_gpa)
     const base = { borderWidth: 2.5, pointRadius: 5, pointHoverRadius: 7, pointHitRadius: 18, pointBorderWidth: 2, tension: 0 }
     const datasets = [{ ...base, label: 'Entered by you', data: values, borderColor: entered, pointBackgroundColor: entered, pointBorderColor: surface }]
@@ -30,7 +33,7 @@ export default function GpaChart({ summaries, estimate }) {
         layout: { padding: { top: 8, right: 14 } },
         interaction: { mode: 'nearest', intersect: true },
         scales: {
-          x: { grid: { display: false }, border: { color: css('--line') }, ticks: { color: ink, font } },
+          x: { grid: { display: false }, border: { color: css('--line') }, ticks: { color: ink, font, ...(compact ? { maxRotation: 0, autoSkip: false } : {}) } },
           y: { min: 2, max: 4, grid: { color: css('--line-soft') }, border: { display: false }, ticks: { stepSize: 0.5, color: ink, font, callback: (v) => v.toFixed(1) } },
         },
         plugins: {
@@ -41,7 +44,7 @@ export default function GpaChart({ summaries, estimate }) {
         },
       },
     }
-  }, [summaries, estimate])
+  }, [summaries, estimate, compact])
 
   return (
     <div className="gpa-chart">
@@ -49,7 +52,7 @@ export default function GpaChart({ summaries, estimate }) {
         <li><span className="legend__line" />Entered by you</li>
         {estimate && <li><span className="legend__line legend__line--estimate" />Estimate, not a grade</li>}
       </ul>
-      <div className="gpa-chart__plot"><Line data={data} options={options} role="img" aria-label="Semester GPA by semester. The same values are listed in the table below." /></div>
+      <div className={`gpa-chart__plot${compact ? ' gpa-chart__plot--compact' : ''}`}><Line data={data} options={options} role="img" aria-label="Semester GPA by semester. The same values are listed in the table below." /></div>
       <details className="as-table">
         <summary>View as a table</summary>
         <table className="table table--compact">

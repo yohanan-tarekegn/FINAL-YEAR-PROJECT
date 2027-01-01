@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock, MessagesSquare, TriangleAlert } from 'lucide-react'
 import GpaChart from '../../components/GpaChart.jsx'
-import { Button, LoadError, Loading, Meter, PageHead, Panel, Tag } from '../../components/ui.jsx'
+import { Button, LoadError, Loading, Meter, Panel, Tag } from '../../components/ui.jsx'
 import { formatDate, formatDay } from '../../config/format.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import { getStudentDashboard, setStudyTaskStatus } from '../../services/student.js'
 import './student.css'
 
 const ALERT_ICON = { warning: TriangleAlert, conflict: CalendarClock, info: MessagesSquare }
+const ROMAN = { 1: 'I', 2: 'II', 3: 'III' }
 
 export default function StudentDashboard() {
   const { data, error, loading, reload } = useAsync(getStudentDashboard)
@@ -18,13 +19,14 @@ export default function StudentDashboard() {
 
   return (
     <>
-      <PageHead title="Dashboard" note={period ? `Semester ${period.semester}, ${period.academic_year}` : 'No academic period is open right now.'} />
+      <header className="dash-head"><h1>Dashboard</h1>{!period && <p>No academic period is open right now.</p>}</header>
 
-      <dl className="facts">
+      <dl className="facts facts--tight">
         <div><dt>Programme</dt><dd>{student.programme_name}</dd></div>
         <div><dt>Department</dt><dd>{student.department_name}</dd></div>
         <div><dt>Year</dt><dd>{student.year ?? 'Not available'}</dd></div>
-        <div><dt>Student number</dt><dd>{student.student_number}</dd></div>
+        <div><dt>Semester</dt><dd>{period ? `Semester ${ROMAN[period.semester] ?? period.semester}, ${period.academic_year}` : 'Not available'}</dd></div>
+        <div><dt>Last data update</dt><dd>{student.last_updated ? formatDate(student.last_updated) : 'Not recorded'}</dd></div>
       </dl>
 
       <div className="dash">
@@ -47,14 +49,14 @@ function Performance({ data }) {
   const { estimate } = data
   return (
     <Panel title="Performance" action={<Link to="/student/academic-data">My academic data</Link>}>
-      <div className="perf">
+      <div className="perf perf--wide">
         <div className="perf__numbers">
           <div className="figure"><span>Cumulative GPA</span><strong>{data.cumulative_gpa === null ? 'None yet' : data.cumulative_gpa.toFixed(2)}</strong><small>{data.cumulative_gpa === null ? 'No results entered yet.' : `Entered by you, after ${data.semester_summaries.length} semesters`}</small></div>
           {estimate && (
             <div className="figure figure--estimate"><span>This semester, estimated</span><strong>about {estimate.predicted_value.toFixed(1)}</strong><small>{estimate.explanation_summary} Made {formatDate(estimate.prediction_time)}, model {estimate.version_label}.</small></div>
           )}
         </div>
-        <GpaChart summaries={data.semester_summaries} estimate={estimate} />
+        <GpaChart summaries={data.semester_summaries} estimate={estimate} compact />
       </div>
     </Panel>
   )
@@ -67,7 +69,13 @@ function Attention({ alerts }) {
         <ul className="alerts">
           {alerts.map((a) => {
             const Icon = ALERT_ICON[a.kind]
-            return <li key={a.id} className={`alerts__item alerts__item--${a.kind}`}><Icon size={20} aria-hidden="true" /><div><h3>{a.title}</h3><p>{a.reason}</p><Link to={a.to}>{a.action}</Link></div></li>
+            const isEstimate = a.estimate ?? a.kind === 'warning'
+            return (
+              <li key={a.id} className={`alerts__item alerts__item--${a.kind}${isEstimate ? ' alerts__item--estimate' : ''}`}>
+                <Icon size={22} aria-hidden="true" />
+                <div><h3>{a.title} {isEstimate && <Tag tone="estimate">Estimate</Tag>}</h3><p>{a.reason}</p><Link to={a.to}>{a.action}</Link></div>
+              </li>
+            )
           })}
         </ul>
       )}

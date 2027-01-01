@@ -43,7 +43,6 @@ export const WORKSPACES = [
     items: [
       { path: '/department/curriculum', label: 'Curriculum', icon: GraduationCap, about: 'Curriculum versions of your department: draft, upload, publish.' },
       { path: '/department/courses', label: 'Courses and Prerequisites', icon: Network, about: 'Courses of the curriculum and the courses they depend on.' },
-      { path: '/department/lecturers', label: 'Lecturer Assignment', icon: Link2, about: 'Create course offerings and assign lecturers to them.' },
     ],
   },
 ]

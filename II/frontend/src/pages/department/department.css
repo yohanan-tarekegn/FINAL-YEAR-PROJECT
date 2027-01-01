@@ -1,0 +1,8 @@
+
+/* Curriculum page (Figure 4.13) */
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.difficulty { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.difficulty__dots { letter-spacing: 2px; color: var(--ink); }
+.curriculum-table { padding-block: 14px 8px; }
+.curriculum-table .panel__head { margin-bottom: 4px; }
+.curriculum-table .table th, .curriculum-table .table td { padding-block: 7px; }
