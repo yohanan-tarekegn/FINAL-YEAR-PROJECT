@@ -20,6 +20,7 @@ from .models import (AcademicPeriod, Course, CourseOffering, CurriculumCourse, C
                      Programme, Staff)
 
 HEAD = [role_required(Role.HEAD)]
+DIFFICULTIES = ('easy', 'medium', 'hard')
 LOCKED = 'A published curriculum cannot be changed. Create a new version instead.'
 
 
@@ -98,10 +99,12 @@ def version_detail(v):
     prereqs = {}
     for pre in Prerequisite.objects.filter(course__in=[r.course_id for r in rows]).select_related('prerequisite_course'):
         prereqs.setdefault(pre.course_id, []).append(pre.prerequisite_course.course_code)
-    return {**version_summary(v), 'total_credits': sum(r.course.credit_hours for r in rows),
+    return {**version_summary(v), 'total_credits': sum(r.course.credit_hours for r in rows), 'course_count': len(rows),
+            'prerequisite_count': sum(len(x) for x in prereqs.values()), 'unlabelled_count': sum(1 for r in rows if not r.difficulty_label),
             'courses': [{'course_id': str(r.course_id), 'course_code': r.course.course_code, 'title': r.course.title,
                          'credit_hours': r.course.credit_hours, 'year_level': r.year_level, 'semester': r.semester,
-                         'is_required': r.is_required, 'prerequisites': sorted(prereqs.get(r.course_id, []))} for r in rows]}
+                         'is_required': r.is_required, 'difficulty_label': r.difficulty_label,
+                         'prerequisites': sorted(prereqs.get(r.course_id, []))} for r in rows]}
 
 
 class VersionSerializer(serializers.Serializer):
@@ -136,7 +139,7 @@ class CurriculaView(APIView):
         if d.get('copy_from'):
             source = get_object_or_404(CurriculumVersion, pk=d['copy_from'], programme__department=dept)
             CurriculumCourse.objects.bulk_create([CurriculumCourse(curriculum_version=v, course_id=r.course_id, year_level=r.year_level,
-                                                                   semester=r.semester, is_required=r.is_required) for r in source.courses.all()])
+                                                                   semester=r.semester, is_required=r.is_required, difficulty_label=r.difficulty_label) for r in source.courses.all()])
         return Response(version_detail(v), status=status.HTTP_201_CREATED)
 
 
@@ -161,6 +164,7 @@ class RowSerializer(serializers.Serializer):
     year_level = serializers.IntegerField(min_value=1, max_value=6)
     semester = serializers.IntegerField(min_value=1, max_value=3)
     is_required = serializers.BooleanField(default=True)
+    difficulty_label = serializers.ChoiceField(choices=[*DIFFICULTIES, ''], required=False, allow_blank=True, default='')
     title = serializers.CharField(max_length=150, required=False, allow_blank=True)
     credit_hours = serializers.IntegerField(min_value=1, max_value=30, required=False)
 
@@ -187,7 +191,7 @@ class CurriculumRowsView(APIView):
         if v.courses.filter(course=course).exists():
             return _bad('This course is already in the curriculum.')
         CurriculumCourse.objects.create(curriculum_version=v, course=course, year_level=d['year_level'], semester=d['semester'],
-                                        is_required=d['is_required'])
+                                        is_required=d['is_required'], difficulty_label=d.get('difficulty_label', ''))
         return Response(version_detail(v), status=status.HTTP_201_CREATED)
 
 
@@ -202,7 +206,7 @@ class CurriculumRowView(APIView):
         form = RowSerializer(data={'course_code': 'x', 'year_level': row.year_level, 'semester': row.semester,
                                    'is_required': row.is_required, **request.data}, partial=True)
         form.is_valid(raise_exception=True)
-        for field in ('year_level', 'semester', 'is_required'):
+        for field in ('year_level', 'semester', 'is_required', 'difficulty_label'):
             if field in form.validated_data and field in request.data:
                 setattr(row, field, form.validated_data[field])
         row.save()
@@ -225,6 +229,10 @@ def publish_problems(v):
     cycle = csvio.find_cycle(prerequisite_edges())
     if cycle:
         blocking.append(cycle_message(cycle))
+    unlabelled = [r.course.course_code for r in rows if not r.difficulty_label]
+    if unlabelled:
+        warnings.append(f'{len(unlabelled)} course(s) have no difficulty label (easy, medium or hard): ' + ', '.join(sorted(unlabelled)[:8]) +
+                        ('...' if len(unlabelled) > 8 else '') + '. Advice that needs the difficulty cannot use them until you label them.')
     where = {r.course.course_code: (r.year_level, r.semester) for r in rows}
     for pre in Prerequisite.objects.filter(course__in=[r.course_id for r in rows]).select_related('course', 'prerequisite_course'):
         a, b = pre.course.course_code, pre.prerequisite_course.course_code
@@ -280,7 +288,7 @@ YES, NO = {'yes', 'y', 'true', '1', 'required'}, {'no', 'n', 'false', '0', 'elec
 
 def read_curriculum_file(upload, dept):
     """Returns (rows, problems). Every row is checked against the file and the database; nothing is saved here."""
-    raw = csvio.read_rows(upload, UPLOAD_COLUMNS, ['prerequisites'])
+    raw = csvio.read_rows(upload, UPLOAD_COLUMNS, ['prerequisites', 'difficulty'])
     problems, rows, seen = [], [], {}
     for number, r in raw:
         errs = []
@@ -304,10 +312,13 @@ def read_curriculum_file(upload, dept):
         flag = r['is_required'].lower()
         if flag not in YES | NO:
             errs.append('is_required must be yes or no.')
+        difficulty = r.get('difficulty', '').strip().lower()
+        if difficulty and difficulty not in DIFFICULTIES:
+            errs.append('difficulty must be easy, medium or hard, or left empty.')
         prereqs = [c.strip().upper() for c in r.get('prerequisites', '').replace(',', ';').split(';') if c.strip()]
         if code in prereqs:
             errs.append('A course cannot be its own prerequisite.')
-        rows.append({'row': number, 'course_code': code, 'title': title, 'prerequisites': prereqs, 'is_required': flag in YES, **values})
+        rows.append({'row': number, 'course_code': code, 'title': title, 'prerequisites': prereqs, 'difficulty_label': difficulty, 'is_required': flag in YES, **values})
         problems.extend({'row': number, 'message': m} for m in errs)
     codes = {r['course_code'] for r in rows}
     existing = {c.course_code.upper(): c for c in Course.objects.filter(course_code__in=codes | {p for r in rows for p in r['prerequisites']})}
@@ -349,7 +360,7 @@ class CurriculumUploadView(APIView):
         if problems:
             return Response({'detail': f'{len(problems)} problem(s) found. Nothing was saved.', 'ok': False, 'errors': problems},
                             status=status.HTTP_400_BAD_REQUEST)
-        preview = [{k: r[k] for k in ('row', 'course_code', 'title', 'credit_hours', 'year_level', 'semester', 'is_required', 'prerequisites')}
+        preview = [{k: r[k] for k in ('row', 'course_code', 'title', 'credit_hours', 'year_level', 'semester', 'is_required', 'difficulty_label', 'prerequisites')}
                    for r in rows]
         if mode == 'check':
             return Response({'ok': True, 'saved': False, 'count': len(rows), 'preview': preview})
@@ -360,7 +371,7 @@ class CurriculumUploadView(APIView):
                 course_code=r['course_code'], title=r['title'], credit_hours=r['credit_hours'])
             by_code[r['course_code']] = course
             CurriculumCourse.objects.create(curriculum_version=v, course=course, year_level=r['year_level'], semester=r['semester'],
-                                            is_required=r['is_required'])
+                                            is_required=r['is_required'], difficulty_label=r['difficulty_label'])
         for r in rows:
             Prerequisite.objects.filter(course=by_code[r['course_code']]).delete()
             for p in r['prerequisites']:
@@ -374,9 +385,9 @@ class CurriculumTemplateView(APIView):
     permission_classes = HEAD
 
     def get(self, request):
-        text = ('course_code,title,credit_hours,year_level,semester,is_required,prerequisites\n'
-                'SAMPLE-101,Sample introduction,4,1,1,yes,\n'
-                'SAMPLE-201,Sample second course,4,1,2,yes,SAMPLE-101\n')
+        text = ('course_code,title,credit_hours,year_level,semester,is_required,prerequisites,difficulty\n'
+                'SAMPLE-101,Sample introduction,4,1,1,yes,,easy\n'
+                'SAMPLE-201,Sample second course,4,1,2,yes,SAMPLE-101,hard\n')
         res = HttpResponse(text, content_type='text/csv')
         res['Content-Disposition'] = 'attachment; filename="curriculum-template.csv"'
         return res

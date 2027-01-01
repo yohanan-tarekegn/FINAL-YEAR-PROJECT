@@ -165,9 +165,9 @@ class ScheduleTests(Base):
         self.assertFalse(checks['can_publish'])
 
     def test_period_form_validation(self):
-        bad = self.post(self.cl, R + 'periods/', {'academic_year': '2026/30', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
+        bad = self.post(self.cl, R + 'periods/', {'academic_year': '2026/30', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01', 'add_drop_deadline': '2026-09-15'})
         self.assertEqual(bad.status_code, 400)
-        dup = self.post(self.cl, R + 'periods/', {'academic_year': '2026/27', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01'})
+        dup = self.post(self.cl, R + 'periods/', {'academic_year': '2026/27', 'semester': 1, 'start_date': '2026-09-01', 'end_date': '2027-01-01', 'add_drop_deadline': '2026-09-15'})
         self.assertEqual(dup.status_code, 400)
 
 
@@ -218,3 +218,51 @@ class TimetableLecturerTests(Base):
         ScheduleEvent.objects.create(academic_period=self.period, course_offering=o, event_type='class', title='x',
                                      starts_at=timezone.make_aware(datetime.datetime(2026, 10, 12, 8)), ends_at=timezone.make_aware(datetime.datetime(2026, 10, 12, 9)))
         self.assertEqual(self.post(self.cl, f'{R}periods/{self.period.pk}/publish/').status_code, 400)
+
+
+class DifficultyAndDeadlineTests(Base):
+    """Version 9: difficulty labels on curriculum courses, and the add and drop deadline of a semester."""
+    HEADER = 'course_code,title,credit_hours,year_level,semester,is_required,prerequisites,difficulty\n'
+
+    def draft(self):
+        return CurriculumVersion.objects.create(programme=self.prog, version_label='d', effective_year=2026)
+
+    def upload(self, v, text, mode='check'):
+        f = SimpleUploadedFile('c.csv', text.encode(), content_type='text/csv')
+        return self.as_user(self.head).post(f'{D}curricula/{v.pk}/upload/', {'file': f, 'mode': mode})
+
+    def test_file_sets_labels_and_a_wrong_label_is_a_row_error(self):
+        v = self.draft()
+        self.assertEqual(self.upload(v, self.HEADER + 'A-1,One,3,1,1,yes,,impossible\n').status_code, 400)
+        self.assertEqual(self.upload(v, self.HEADER + 'A-1,One,3,1,1,yes,,Hard\nA-2,Two,3,1,2,yes,,\n', 'publish').status_code, 201)
+        labels = dict(CurriculumCourse.objects.filter(curriculum_version=v).values_list('course__course_code', 'difficulty_label'))
+        self.assertEqual(labels, {'A-1': 'hard', 'A-2': ''})
+
+    def test_head_labels_a_course_and_publish_warns_about_the_rest(self):
+        v = self.draft()
+        c1, c2 = (Course.objects.create(course_code=f'B-{i}', title='t', credit_hours=3) for i in (1, 2))
+        for c in (c1, c2):
+            CurriculumCourse.objects.create(curriculum_version=v, course=c, year_level=1, semester=1)
+        cl = self.as_user(self.head)
+        self.assertEqual(cl.patch(f'{D}curricula/{v.pk}/courses/{c1.pk}/', {'difficulty_label': 'medium'}, content_type='application/json').status_code, 200)
+        self.assertEqual(cl.patch(f'{D}curricula/{v.pk}/courses/{c1.pk}/', {'difficulty_label': 'extreme'}, content_type='application/json').status_code, 400)
+        ready = cl.get(f'{D}curricula/{v.pk}/publish/').json()
+        self.assertTrue(ready['can_publish'])
+        self.assertTrue(any('no difficulty label' in w and 'B-2' in w for w in ready['warnings']))
+        detail = cl.get(f'{D}curricula/{v.pk}/').json()
+        self.assertEqual((detail['course_count'], detail['unlabelled_count']), (2, 1))
+
+    def test_period_needs_a_deadline_within_the_semester(self):
+        cl = self.as_user(self.reg)
+        base = {'academic_year': '2027/28', 'semester': 1, 'start_date': '2027-09-01', 'end_date': '2028-01-15'}
+        self.assertEqual(self.post(cl, R + 'periods/', base).status_code, 400)
+        self.assertEqual(self.post(cl, R + 'periods/', {**base, 'add_drop_deadline': '2028-03-01'}).status_code, 400)
+        ok = self.post(cl, R + 'periods/', {**base, 'add_drop_deadline': '2027-09-15'})
+        self.assertEqual((ok.status_code, ok.json()['add_drop_deadline']), (201, '2027-09-15'))
+        changed = cl.patch(f"{R}periods/{ok.json()['id']}/", {'add_drop_deadline': '2027-09-20'}, content_type='application/json')
+        self.assertEqual(changed.json()['add_drop_deadline'], '2027-09-20')
+
+    def test_old_period_without_a_deadline_warns_but_can_still_be_published(self):
+        cl = self.as_user(self.reg)
+        checks = cl.get(f'{R}periods/{self.period.pk}/publish/').json()['checks']
+        self.assertTrue(any('add or drop' in c['text'] and not c['ok'] and not c['blocking'] for c in checks))

@@ -1,6 +1,7 @@
 import {
   Bell, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Compass, FileText, GraduationCap, History, LayoutDashboard,
   LineChart, ListChecks, Lightbulb, Link2, Network, Send, TrendingUp, Users, Table2,
+  ListOrdered,
 } from 'lucide-react'
 
 // One entry per role, in the order of the v6 documentation (Chapter 4, Figure 4.13).
@@ -24,9 +25,10 @@ export const WORKSPACES = [
   {
     role: 'registrar', label: 'Registrar', plural: 'Registrars', base: '/registrar',
     items: [
-      { path: '/registrar/academic-periods', label: 'Academic Periods', icon: CalendarDays, about: 'Semester start and end dates.' },
-      { path: '/registrar/class-timetable', label: 'Class Timetable', icon: Table2, about: 'Class sessions for each course offering.' },
+      { path: '/registrar/academic-periods', label: 'Academic Periods', icon: CalendarDays, about: 'Semester dates and the last day to add or drop a course.' },
+      { path: '/registrar/class-timetable', label: 'Class Timetable', icon: Table2, about: 'Class sessions, with the lecturer of each course and section.' },
       { path: '/registrar/exam-timetable', label: 'Examination Timetable', icon: ClipboardCheck, about: 'Examination dates and rooms.' },
+      { path: '/registrar/entry-points', label: 'Past Entry Points', icon: ListOrdered, about: 'Lowest accepted points of earlier years for fields and departments.' },
       { path: '/registrar/publish', label: 'Publish Schedule', icon: Send, about: 'Check a schedule, preview it and publish it to students.' },
     ],
   },

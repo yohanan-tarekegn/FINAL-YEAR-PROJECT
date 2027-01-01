@@ -29,7 +29,7 @@ OPTIONAL = ['room', 'title', 'lecturer_email']
 
 def period_data(p):
     return {'id': str(p.pk), 'academic_year': p.academic_year, 'semester': p.semester, 'label': p.label, 'start_date': p.start_date,
-            'end_date': p.end_date, 'status': p.status, 'event_count': p.schedule_events.exclude(event_type='semester_date').count()}
+            'end_date': p.end_date, 'add_drop_deadline': p.add_drop_deadline, 'status': p.status, 'event_count': p.schedule_events.exclude(event_type='semester_date').count()}
 
 
 class PeriodSerializer(serializers.Serializer):
@@ -37,6 +37,7 @@ class PeriodSerializer(serializers.Serializer):
     semester = serializers.IntegerField(min_value=1, max_value=3)
     start_date = serializers.DateField()
     end_date = serializers.DateField()
+    add_drop_deadline = serializers.DateField(required=False, allow_null=True)
 
     def validate_academic_year(self, value):
         m = YEAR.match(value)
@@ -47,6 +48,9 @@ class PeriodSerializer(serializers.Serializer):
     def validate(self, data):
         if data['end_date'] < data['start_date']:
             raise serializers.ValidationError('The last day cannot be before the first day.')
+        deadline = data.get('add_drop_deadline')
+        if deadline and not data['start_date'] <= deadline <= data['end_date']:
+            raise serializers.ValidationError('The last day to add or drop must be within the semester.')
         return data
 
 
@@ -61,6 +65,8 @@ class PeriodsView(APIView):
         form = PeriodSerializer(data=request.data)
         form.is_valid(raise_exception=True)
         d = form.validated_data
+        if not d.get('add_drop_deadline'):
+            return Response({'detail': 'Enter the last day to add or drop a course.'}, status=status.HTTP_400_BAD_REQUEST)
         if AcademicPeriod.objects.filter(academic_year=d['academic_year'], semester=d['semester']).exists():
             return Response({'detail': 'This semester already exists.'}, status=status.HTTP_400_BAD_REQUEST)
         p = AcademicPeriod.objects.create(**d, status=AcademicPeriod.DRAFT)
@@ -80,10 +86,12 @@ class PeriodView(APIView):
         if p.status == AcademicPeriod.CLOSED:
             return Response({'detail': 'A closed semester cannot be changed.'}, status=status.HTTP_400_BAD_REQUEST)
         form = PeriodSerializer(data={'academic_year': p.academic_year, 'semester': p.semester, 'start_date': str(p.start_date),
-                                      'end_date': str(p.end_date), **{k: v for k, v in request.data.items() if k in ('start_date', 'end_date')}})
+                                      'end_date': str(p.end_date), 'add_drop_deadline': str(p.add_drop_deadline) if p.add_drop_deadline else None,
+                                      **{k: v for k, v in request.data.items() if k in ('start_date', 'end_date', 'add_drop_deadline')}})
         form.is_valid(raise_exception=True)
         p.start_date, p.end_date = form.validated_data['start_date'], form.validated_data['end_date']
-        p.save(update_fields=['start_date', 'end_date'])
+        p.add_drop_deadline = form.validated_data.get('add_drop_deadline')
+        p.save(update_fields=['start_date', 'end_date', 'add_drop_deadline'])
         if p.status == AcademicPeriod.PUBLISHED:
             _sync_semester_dates(p)
             AuditLog.record('semester_dates_changed', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
@@ -110,6 +118,9 @@ def readiness(period):
     checks.append({'ok': AcademicPeriod.objects.exclude(pk=period.pk).filter(
         status=AcademicPeriod.PUBLISHED, start_date__lte=period.end_date, end_date__gte=period.start_date).count() == 0,
         'blocking': False, 'text': 'No other published semester overlaps these dates.'})
+    checks.append({'ok': period.add_drop_deadline is not None, 'blocking': False,
+                   'text': 'The last day to add or drop a course is entered.' if period.add_drop_deadline else
+                   'The last day to add or drop a course is not entered. Workload advice will then suggest no course change.'})
     checks.append({'ok': classes > 0, 'blocking': False, 'text': f'Class timetable: {classes} session(s).'})
     checks.append({'ok': exams > 0, 'blocking': False, 'text': f'Examination timetable: {exams} examination(s).'})
     unnamed = events.filter(event_type=ScheduleEvent.CLASS, lecturer_email='').count()

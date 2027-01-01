@@ -31,9 +31,13 @@ CURRENT = [
 ]
 
 
+SAMPLE_DIFFICULTY = {'SAMPLE-401': 'hard', 'SAMPLE-402': 'medium', 'SAMPLE-403': 'hard', 'SAMPLE-404': 'easy', 'SAMPLE-405': 'medium'}
+
+
 def ensure_periods():
     return {(y, s): AcademicPeriod.objects.get_or_create(
-        academic_year=y, semester=s, defaults={'start_date': a, 'end_date': b, 'status': st})[0]
+        academic_year=y, semester=s, defaults={'start_date': a, 'end_date': b, 'status': st,
+                                               'add_drop_deadline': a + timedelta(days=14)})[0]
         for y, s, a, b, st in PERIODS}
 
 
@@ -54,7 +58,8 @@ def seed_cs_student(student, programme):
     offerings = {}
     for code, title, credits, assessments in CURRENT:
         course = Course.objects.create(course_code=code, title=title, credit_hours=credits)
-        CurriculumCourse.objects.create(curriculum_version=version, course=course, year_level=4, semester=1)
+        CurriculumCourse.objects.create(curriculum_version=version, course=course, year_level=4, semester=1,
+                                        difficulty_label=SAMPLE_DIFFICULTY.get(code, 'medium'))  # fictional labels
         offering = CourseOffering.objects.create(course=course, academic_period=current, section='A')
         reg = StudentCourse.objects.create(student=student, course_offering=offering, course_status='in_progress', attempt_number=1)
         offerings[title] = (offering, reg)

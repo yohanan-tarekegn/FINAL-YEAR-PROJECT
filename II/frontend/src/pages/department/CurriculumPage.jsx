@@ -6,7 +6,7 @@ import { API_BASE, USE_MOCK } from '../../config/env.js'
 import { curriculumPreview } from '../../mocks/curriculum.js'
 import { useAsync } from '../../hooks/useAsync.js'
 import {
-  addCurriculumCourse, addProgramme, createCurriculum, deleteCurriculum, getCurricula, getCurriculum, getCurriculumReadiness, getProgrammes,
+  addCurriculumCourse, addProgramme, createCurriculum, deleteCurriculum, editCurriculumCourse, getCurricula, getCurriculum, getCurriculumReadiness, getProgrammes,
   publishCurriculum, removeCurriculumCourse, retireCurriculum, uploadCurriculum,
 } from '../../services/department.js'
 
@@ -39,13 +39,13 @@ function NewVersion({ programmes, versions, onClose, onSaved }) {
 }
 
 function AddCourse({ version, onSaved }) {
-  const blank = { course_code: '', year_level: 1, semester: 1, is_required: 'true', title: '', credit_hours: '' }
+  const blank = { course_code: '', year_level: 1, semester: 1, is_required: 'true', difficulty_label: '', title: '', credit_hours: '' }
   const [form, setForm] = useState(blank)
   const [error, setError] = useState(null)
   const change = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
   const submit = async (e) => {
     e.preventDefault()
-    const body = { course_code: form.course_code, year_level: Number(form.year_level), semester: Number(form.semester), is_required: form.is_required === 'true' }
+    const body = { course_code: form.course_code, year_level: Number(form.year_level), semester: Number(form.semester), is_required: form.is_required === 'true', difficulty_label: form.difficulty_label }
     if (form.title) { body.title = form.title; body.credit_hours = Number(form.credit_hours) }
     try { await addCurriculumCourse(version.id, body); setForm(blank); setError(null); await onSaved() } catch (err) { setError(err.message) }
   }
@@ -57,6 +57,7 @@ function AddCourse({ version, onSaved }) {
         <Field label="Year" name="year_level" type="number" min="1" max="6" required value={form.year_level} onChange={change} />
         <Field label="Semester" name="semester" type="number" min="1" max="3" required value={form.semester} onChange={change} />
         <Field as="select" label="Type" name="is_required" value={form.is_required} onChange={change}><option value="true">Required</option><option value="false">Elective</option></Field>
+        <Field as="select" label="Difficulty" name="difficulty_label" value={form.difficulty_label} onChange={change}><option value="">Not set</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></Field>
         <Field label="Title (new course)" name="title" maxLength={150} value={form.title} onChange={change} />
         <Field label="Credit hours (new course)" name="credit_hours" type="number" min="1" max="30" value={form.credit_hours} onChange={change} />
         <Button type="submit" icon={Plus}>Add</Button>
@@ -76,7 +77,7 @@ function Difficulty({ value }) {
 }
 
 // The page as in Figure 4.13: the facts of one curriculum version and its courses, one table for each semester.
-function Summary({ department, version: v, actions, children }) {
+function Summary({ department, version: v, actions, onLabel, children }) {
   const courses = v.courses
   const rules = v.prerequisite_count ?? courses.reduce((n, c) => n + c.prerequisites.length, 0)
   const grouped = courses.reduce((acc, c) => { (acc[`Year ${c.year_level}, Semester ${ROMAN[c.semester] ?? c.semester}`] ||= []).push(c); return acc }, {})
@@ -100,7 +101,11 @@ function Summary({ department, version: v, actions, children }) {
               <tr key={c.course_id}>
                 <td><strong>{c.title}</strong> <span className="sub" style={{ display: 'inline', marginLeft: 6 }}>({c.course_code})</span></td>
                 <td className="num">{c.credit_hours}</td>
-                <td><Difficulty value={c.difficulty_label} /></td>
+                <td>{onLabel ? (
+                  <select aria-label={`Difficulty of ${c.title}`} value={c.difficulty_label ?? ''} onChange={(e) => onLabel(c, e.target.value)}>
+                    <option value="">Not set</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+                  </select>
+                ) : <Difficulty value={c.difficulty_label} />}</td>
                 <td>{c.prerequisites.join(', ') || 'None'}</td>
               </tr>
             ))}</tbody>
@@ -142,7 +147,8 @@ function Version({ id, department, onChanged, onGone }) {
   )
   return (
     <>
-      <Summary department={department} version={v} actions={actions}>
+      <Summary department={department} version={v} actions={actions}
+        onLabel={draft ? async (c, value) => { try { await editCurriculumCourse(id, c.course_id, { difficulty_label: value }); await refresh() } catch (e) { setProblem(e.message) } } : null}>
         {msg && <Message tone="success">{msg}</Message>}
         {problem && <Message>{problem}</Message>}
         {panel === 'check' && ready.data && (
@@ -159,7 +165,7 @@ function Version({ id, department, onChanged, onGone }) {
         {panel === 'upload' && (
           <UploadPanel title="Upload courses" note="A CSV file replaces the courses of this draft and publishes it. A file with any error changes nothing."
             templateHref={`${API_BASE}/department/curriculum-template/`} send={(file, mode) => uploadCurriculum(id, file, mode)} confirmLabel="Load and publish"
-            columns={[['course_code', 'Code'], ['title', 'Title'], ['credit_hours', 'Credits'], ['year_level', 'Year'], ['semester', 'Semester'], ['is_required', 'Required'], ['prerequisites', 'Prerequisites']]}
+            columns={[['course_code', 'Code'], ['title', 'Title'], ['credit_hours', 'Credits'], ['year_level', 'Year'], ['semester', 'Semester'], ['is_required', 'Required'], ['difficulty_label', 'Difficulty'], ['prerequisites', 'Prerequisites']]}
             onDone={() => { setPanel(null); return refresh('The curriculum was loaded and published.') }} />
         )}
         {v.status === 'published' && <Panel><Button variant="outline" onClick={act(() => retireCurriculum(id), 'Retired.')}>Retire this version</Button></Panel>}
