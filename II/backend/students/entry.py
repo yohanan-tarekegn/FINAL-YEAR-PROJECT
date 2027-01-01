@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 from accounts.models import AuditLog, Role
 from accounts.permissions import role_required
 from accounts.registration import NOTICE
-from academic.models import (AcademicPeriod, AssessmentMark, CourseOffering, CurriculumCourse, CurriculumVersion, ExternalFactor,
+from academic.models import (AcademicPeriod, AssessmentMark, CourseOffering, CurriculumCourse, CurriculumVersion, ExternalFactor, ExternalFactorCategory,
                              Programme, SemesterResult, Student, StudentCourse)
 
 MAX_GRADE_POINT = Decimal('4.00')  # upper bound of the grade-point scale used for range checks only; no grade-to-point table is assumed
@@ -80,7 +80,7 @@ def result_data(r):
 
 
 def factor_data(f):
-    return {'id': str(f.pk), 'period': {'id': str(f.academic_period_id), 'label': f.academic_period.label}, 'category': f.category,
+    return {'id': str(f.pk), 'period': {'id': str(f.academic_period_id), 'label': f.academic_period.label}, 'categories': f.category_list,
             'impact_level': f.impact_level, 'share_with_lecturer': f.share_with_lecturer}
 
 
@@ -129,7 +129,7 @@ class AcademicDataView(StudentView):
             'semester_results': [result_data(r) for r in SemesterResult.objects.filter(student=s).select_related('academic_period')
                                  .order_by('academic_period__start_date')],
             'external_factors': [factor_data(f) for f in ExternalFactor.objects.filter(student=s).select_related('academic_period')
-                                 .order_by('academic_period__start_date', 'category')],
+                                 .prefetch_related('categories').order_by('academic_period__start_date')],
             'assessment_types': list(AssessmentMark.TYPES), 'factor_categories': list(ExternalFactor.CATEGORIES),
         })
 
@@ -352,14 +352,14 @@ class FactorForm(serializers.Serializer):
     """Only these fields exist: no free text can be sent (NFR-17). Anything else is refused."""
 
     academic_period = serializers.UUIDField()
-    category = serializers.ChoiceField(choices=list(ExternalFactor.CATEGORIES))
-    impact_level = serializers.IntegerField(min_value=1, max_value=3)
+    categories = serializers.ListField(child=serializers.ChoiceField(choices=list(ExternalFactor.CATEGORIES)), allow_empty=True, max_length=len(ExternalFactor.CATEGORIES))
+    impact_level = serializers.IntegerField(min_value=0, max_value=3)
     share_with_lecturer = serializers.BooleanField(required=False, default=False)
 
     def to_internal_value(self, data):
         extra = set(data) - set(self.fields)
         if extra:
-            raise serializers.ValidationError({'detail': 'Only the category, the level and the sharing choice can be entered.'})
+            raise serializers.ValidationError({'detail': 'Only the ticked categories, the level and the sharing choice can be entered.'})
         return super().to_internal_value(data)
 
 
@@ -372,9 +372,11 @@ class FactorsView(StudentView):
         period = AcademicPeriod.objects.filter(pk=d.pop('academic_period')).exclude(status=AcademicPeriod.DRAFT).first()
         if period is None:
             return bad('Choose a semester from the list.')
-        if ExternalFactor.objects.filter(student=s, academic_period=period, category=d['category']).exists():
-            return bad('You already stated this category for this semester. Edit it instead.')
+        if ExternalFactor.objects.filter(student=s, academic_period=period).exists():
+            return bad('You already made a statement for this semester. Edit it instead.')
+        categories = sorted(set(d.pop('categories')))
         f = ExternalFactor.objects.create(student=s, academic_period=period, **d)
+        ExternalFactorCategory.objects.bulk_create([ExternalFactorCategory(external_factor=f, category=c) for c in categories])
         audit(request, 'external_factor_added', f)
         return Response(factor_data(f), status=status.HTTP_201_CREATED)
 
@@ -384,13 +386,15 @@ class FactorView(StudentView):
         s = self.student(request)
         f = get_object_or_404(ExternalFactor.objects.select_related('academic_period'), pk=pk, student=s)
         incoming = dict(request.data)
-        if set(incoming) - {'impact_level', 'share_with_lecturer'}:
-            return bad('Only the level and the sharing choice can be changed. Delete the entry to change its category.')
-        form = FactorForm(data={'academic_period': str(f.academic_period_id), 'category': f.category, 'impact_level': f.impact_level,
+        if set(incoming) - {'categories', 'impact_level', 'share_with_lecturer'}:
+            return bad('Only the ticked categories, the level and the sharing choice can be changed.')
+        form = FactorForm(data={'academic_period': str(f.academic_period_id), 'categories': f.category_list, 'impact_level': f.impact_level,
                                 'share_with_lecturer': f.share_with_lecturer, **incoming})
         form.is_valid(raise_exception=True)
         f.impact_level, f.share_with_lecturer = form.validated_data['impact_level'], form.validated_data['share_with_lecturer']
         f.save()
+        f.categories.all().delete()
+        ExternalFactorCategory.objects.bulk_create([ExternalFactorCategory(external_factor=f, category=c) for c in sorted(set(form.validated_data['categories']))])
         audit(request, 'external_factor_changed', f)
         return Response(factor_data(f))
 

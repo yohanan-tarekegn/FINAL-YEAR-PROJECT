@@ -21,7 +21,13 @@ class ModelVersion(models.Model):
     prediction_model = models.ForeignKey(PredictionModel, on_delete=models.PROTECT, related_name='versions')
     version_label = models.CharField(max_length=30)
     algorithm = models.CharField(max_length=50)
-    uses_external_factors = models.BooleanField(default=False)
+    # Records-only uses inputs 1 to 6 of Table 4.4; full uses all ten. The approved version says which one is active.
+    RECORDS_ONLY, FULL = 'records_only', 'full'
+    feature_set = models.CharField(max_length=15, default=RECORDS_ONLY)
+
+    @property
+    def uses_external_factors(self):
+        return self.feature_set == self.FULL
     risk_threshold = models.DecimalField(max_digits=4, decimal_places=3, null=True, blank=True)
     evaluation_summary = models.JSONField(default=dict)
     is_approved = models.BooleanField(default=False)

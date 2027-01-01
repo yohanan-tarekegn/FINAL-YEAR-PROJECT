@@ -67,7 +67,7 @@ class RequestTests(TestCase):
 
     @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
     def test_external_factor_is_sent_only_when_the_model_uses_it(self, predict):
-        ModelVersion.objects.update(uses_external_factors=True)
+        ModelVersion.objects.update(feature_set='full')
         self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(self.course().pk)})
         self.assertIn('external_factor_level', predict.call_args.args[1])
         self.assertTrue(ExternalFactor.objects.filter(student=self.selam).exists())

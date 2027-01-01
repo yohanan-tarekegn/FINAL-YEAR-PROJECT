@@ -8,8 +8,8 @@ import './student.css'
 
 const STATUS = { planned: 'Planned', in_progress: 'In progress', completed: 'Completed', dropped: 'Dropped' }
 const NEXT_LABEL = { in_progress: 'Start', completed: 'Complete', dropped: 'Drop' }
-const CATEGORY = { illness: 'Illness', family: 'Family', financial: 'Financial', work: 'Work', other: 'Other' }
-const LEVEL = { 1: 'Low', 2: 'Medium', 3: 'High' }
+const CATEGORY = { illness: 'Illness', family: 'Family', financial: 'Financial', work: 'Work', housing: 'Housing', internet_power: 'Internet or power', other: 'Other' }
+const LEVEL = { 0: '0 None', 1: '1 A little', 2: '2 A lot', 3: '3 Very serious' }
 const toLocalInput = (iso) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
 const errorOf = (err) => err.details?.detail ?? Object.values(err.details ?? {}).flat()[0] ?? err.message
 
@@ -98,20 +98,22 @@ function ResultForm({ periods, result, onClose, onSaved }) {
 }
 
 function FactorForm({ periods, factor, onClose, onSaved }) {
-  const [f, setF] = useState({ academic_period: factor?.period.id ?? '', category: factor?.category ?? 'illness', impact_level: factor?.impact_level ?? 1, share_with_lecturer: factor?.share_with_lecturer ?? false })
+  const [f, setF] = useState({ academic_period: factor?.period.id ?? '', categories: factor?.categories ?? [], impact_level: factor?.impact_level ?? 1, share_with_lecturer: factor?.share_with_lecturer ?? false })
   const change = (e) => setF((x) => ({ ...x, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
+  const tick = (k) => setF((x) => ({ ...x, categories: x.categories.includes(k) ? x.categories.filter((c) => c !== k) : [...x.categories, k] }))
   return (
-    <Form title={factor ? 'Edit external factor' : 'State an external factor'} onClose={onClose} onSubmit={async () => {
-      if (factor) await api.editFactor(factor.id, { impact_level: Number(f.impact_level), share_with_lecturer: f.share_with_lecturer })
+    <Form title={factor ? 'Edit external factors' : 'State an external factor'} onClose={onClose} onSubmit={async () => {
+      if (factor) await api.editFactor(factor.id, { categories: f.categories, impact_level: Number(f.impact_level), share_with_lecturer: f.share_with_lecturer })
       else await api.addFactor({ ...f, impact_level: Number(f.impact_level) })
       await onSaved('Saved.')
     }}>
-      <p className="muted">Optional. Only a category and a level are stored. Do not write details anywhere: nothing else is asked or kept.</p>
+      <p className="muted">Optional. Tick what affects your study and give one level for all of it. Only the ticked categories and the level are stored. Do not write details anywhere: nothing else is asked or kept.</p>
       {!factor && <>
         <Field as="select" label="Semester" name="academic_period" required value={f.academic_period} onChange={change}><option value="">Choose…</option>{periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</Field>
-        <Field as="select" label="Category" name="category" value={f.category} onChange={change}>{Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Field>
       </>}
-      <Field as="select" label="Effect on your study" name="impact_level" value={f.impact_level} onChange={change}>{Object.entries(LEVEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Field>
+      <fieldset className="checks"><legend>What affects your study</legend>{Object.entries(CATEGORY).map(([k, v]) => (
+        <label key={k} className="check"><input type="checkbox" checked={f.categories.includes(k)} onChange={() => tick(k)} /> {v}</label>))}</fieldset>
+      <Field as="select" label="Overall effect on your study" name="impact_level" value={f.impact_level} onChange={change}>{Object.entries(LEVEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Field>
       <label className="check"><input type="checkbox" name="share_with_lecturer" checked={f.share_with_lecturer} onChange={change} /> Share this with the lecturers of my courses. If not shared, they see only that a private reason exists.</label>
     </Form>
   )
@@ -189,11 +191,11 @@ export default function AcademicDataPage() {
       </Panel>
 
       <Panel title="External factors (optional)" action={<Button icon={Plus} onClick={() => setDialog({ type: 'factor' })}>Add</Button>}
-        note="Things outside your studies that affect them: only a category and a level. Lecturers do not see these unless you share them.">
+        note="Things outside your studies that affect them: ticked categories and one level. Lecturers do not see these unless you share them.">
         {data.external_factors.length === 0 ? <p className="muted">None stated.</p> : (
-          <table className="table"><thead><tr><th>Semester</th><th>Category</th><th>Effect</th><th>Shared with lecturers</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="table"><thead><tr><th>Semester</th><th>Affects</th><th>Effect</th><th>Shared with lecturers</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{data.external_factors.map((x) => (
-              <tr key={x.id}><td>{x.period.label}</td><td>{CATEGORY[x.category]}</td><td>{LEVEL[x.impact_level]}</td><td>{x.share_with_lecturer ? 'Yes' : 'No, private'}</td>
+              <tr key={x.id}><td>{x.period.label}</td><td>{x.categories.length ? x.categories.map((c) => CATEGORY[c]).join(', ') : 'Nothing ticked'}</td><td>{LEVEL[x.impact_level]}</td><td>{x.share_with_lecturer ? 'Yes' : 'No, private'}</td>
                 <td><Button variant="quiet" size="sm" onClick={() => setDialog({ type: 'factor', factor: x })}>Edit</Button><Button variant="quiet" size="sm" onClick={act(() => api.deleteFactor(x.id), 'Deleted.')}>Delete</Button></td></tr>
             ))}</tbody></table>
         )}

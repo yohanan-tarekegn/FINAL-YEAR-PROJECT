@@ -5,7 +5,7 @@ from decimal import Decimal as D
 from django.utils import timezone
 
 from academic.models import (AcademicPeriod, AssessmentMark, Course, CourseOffering, CurriculumCourse, CurriculumVersion,
-                             ExternalFactor, Prerequisite, SemesterResult, StudentCourse)
+                             ExternalFactor, ExternalFactorCategory, Prerequisite, SemesterResult, StudentCourse)
 from planning.models import StudyPlan, StudyPlanItem
 from predictions.models import ModelVersion, PredictionModel, PredictionRequest, PredictionResult, RiskIndicator
 
@@ -78,7 +78,7 @@ def seed_cs_student(student, programme):
          [('scored_fraction', 'raises', D('0.3100'), False), ('prior_cgpa', 'lowers', D('0.1200'), False)]),
     ]:
         version_ = ModelVersion.objects.create(prediction_model=model, version_label='sample-0.1', algorithm='sample stub',
-                                               uses_external_factors=False, risk_threshold=D('0.500') if model is course_model else None,
+                                               feature_set='records_only', risk_threshold=D('0.500') if model is course_model else None,
                                                is_approved=True, trained_at=when, evaluation_summary={'note': 'fictional sample, not evaluated'})
         request = PredictionRequest.objects.create(model_version=version_, student=student, academic_period=current, student_course=registration,
                                                    input_snapshot={'note': 'sample'}, request_status='completed', requested_at=when)
@@ -96,10 +96,11 @@ def seed_cs_student(student, programme):
     ]:
         StudyPlanItem.objects.create(study_plan=plan, task=title, student_course=StudentCourse.objects.get(student=student, course_offering=offerings[course][0]),
                                      planned_start=timezone.now(), duration_minutes=minutes, item_status=status)
-    # Sample external factors (category and level only). The first is not shared with lecturers.
-    ExternalFactor.objects.create(student=student, academic_period=current, category='work', impact_level=2, share_with_lecturer=False)
-    ExternalFactor.objects.create(student=student, academic_period=periods[('2025/26', 2)], category='family', impact_level=1,
-                                  share_with_lecturer=True)
+    # Sample external factors (ticked categories and one level). The first is not shared with lecturers.
+    for period, categories, level, shared in [(current, ['work', 'internet_power'], 2, False), (periods[('2025/26', 2)], ['family'], 1, True)]:
+        factor = ExternalFactor.objects.create(student=student, academic_period=period, impact_level=level, share_with_lecturer=shared)
+        for category in categories:
+            ExternalFactorCategory.objects.create(external_factor=factor, category=category)
 
 
 # Credits of the three courses taken in each closed period. They add up to the semester credits above.
