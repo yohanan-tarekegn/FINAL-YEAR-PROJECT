@@ -18,6 +18,14 @@ def workload_max_credits():
     return _rules().get('workload_max_credits')
 
 
+def workload_min_credits():
+    return _rules().get('workload_min_credits')
+
+
+def difficult_courses_max():
+    return _rules().get('difficult_courses_max')
+
+
 def deadline_rule():
     """(days, most) or None when either half is missing."""
     days, most = _rules().get('deadline_window_days'), _rules().get('deadline_window_max')

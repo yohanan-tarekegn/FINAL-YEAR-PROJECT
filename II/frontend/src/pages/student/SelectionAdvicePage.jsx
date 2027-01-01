@@ -9,6 +9,21 @@ import './student.css'
 const SOURCE = { grade_12: 'Grade 12', first_semester: 'First semester', second_semester: 'Second semester' }
 const TYPE = { interest: 'Interest', strength: 'Strength', weakness: 'Weakness' }
 
+const RESULT = { above: 'Above the estimated range', within: 'Within the estimated range', below: 'Below the estimated range', not_estimated: 'Not estimated' }
+
+/** The entry level is shown beside the match, never mixed into it (Tables 4.8 and 4.9). */
+function EntryLevel({ entry }) {
+  if (!entry) return null
+  return (
+    <div className="entry-level">
+      <strong>Entry level</strong> <Tag tone={entry.result === 'not_estimated' ? 'neutral' : 'estimate'}>{RESULT[entry.result]}</Tag>
+      {entry.estimate != null
+        ? <p className="sub">Estimated lowest points accepted: {entry.estimate} (range {entry.low} to {entry.high}, {entry.measurement}, out of {entry.maximum}). {entry.estimate_is_an_estimate}</p>
+        : <p className="sub">{entry.years?.length ? `Fewer than three comparable years are available, so no estimate is made. Past entry points (${entry.measurement}, out of ${entry.maximum}): ${entry.years.map((y) => `${y.year}: ${y.points}`).join(', ')}.` : 'No past entry points have been provided for this option.'}</p>}
+    </div>
+  )
+}
+
 function Advice({ request, kind }) {
   return (
     <Panel title={`Advice from ${formatDate(request.created_at)}`} note={`The most suitable ${kind}, best match first.`}>
@@ -19,6 +34,8 @@ function Advice({ request, kind }) {
             <header><h3>{a.rank}. {a.option.name}</h3><Tag tone="neutral">Match {Math.round(a.match_score * 100)}%</Tag></header>
             <div className="meter" role="img" aria-label={`Match ${Math.round(a.match_score * 100)} percent`}><span className="meter__part meter__part--done" style={{ width: `${a.match_score * 100}%` }} /></div>
             <p>{a.option.description}</p>
+            {a.parts && <p className="sub">Results {a.parts.results}, interests {a.parts.interests}, strengths {a.parts.strengths}{a.parts.weakness !== 0 && <>, important weakness {a.parts.weakness}</>} (points of 100).</p>}
+            <EntryLevel entry={a.entry} />
             {a.reasons_for.length > 0 && <><strong>For</strong><ul>{a.reasons_for.map((r) => <li key={r}>{r}</li>)}</ul></>}
             {a.reasons_against.length > 0 && <><strong>Against</strong><ul>{a.reasons_against.map((r) => <li key={r}>{r}</li>)}</ul></>}
             <p className="sub">
@@ -35,6 +52,8 @@ function Form({ data, onDone }) {
   const open = data.open_request
   const [results, setResults] = useState(open?.results ?? [])
   const [profile, setProfile] = useState(open?.profile ?? [])
+  const [stream, setStream] = useState(open?.stream ?? '')
+  const [points, setPoints] = useState(open?.student_points ?? '')
   const [problem, setProblem] = useState(null)
   const [missing, setMissing] = useState([])
   const [busy, setBusy] = useState(false)
@@ -46,7 +65,7 @@ function Form({ data, onDone }) {
     setBusy(true); setProblem(null); setMissing([])
     try {
       const req = open ?? await startRequest()
-      await saveRequest(req.id, { results: results.map((r) => ({ ...r, score: r.score, maximum_score: r.maximum_score })), profile })
+      await saveRequest(req.id, { results: results.map((r) => ({ ...r, score: r.score, maximum_score: r.maximum_score })), profile, stream, student_points: points === '' ? null : points })
       if (submit) await submitRequest(req.id)
       await onDone(submit ? 'Advice prepared.' : 'Saved as a draft.')
     } catch (e) {
@@ -69,6 +88,15 @@ function Form({ data, onDone }) {
         </div>
       ))}
       <Button variant="outline" icon={Plus} onClick={() => setResults((r) => [...r, { result_source: data.sources[0], subject: '', score: '', maximum_score: 100 }])}>Add a result</Button>
+      {(data.streams ?? []).length > 0 && (
+        <Field as="select" label="Your stream" value={stream} onChange={(e) => setStream(e.target.value)} hint="Fields that are not open to your stream are left out.">
+          <option value="">Choose…</option>{(data.streams ?? []).map((s) => <option key={s} value={s}>{s === 'natural' ? 'Natural science' : 'Social science'}</option>)}
+        </Field>
+      )}
+      {(data.entry_scales ?? []).length > 0 && (
+        <Field label={`Your points (${data.entry_scales.map(([m, mx]) => `${m}, out of ${mx}`).join('; ')})`} type="number" min="0" step="0.01" value={points} onChange={(e) => setPoints(e.target.value)}
+          hint="Optional. Used only to compare you with the entry points of earlier years." />
+      )}
       <h3>Your profile</h3>
       {['interest', 'strength', 'weakness'].map((type) => (
         <fieldset key={type} className="choices"><legend>{TYPE[type]}</legend>

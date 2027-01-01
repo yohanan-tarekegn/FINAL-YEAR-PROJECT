@@ -6,6 +6,9 @@ export default function WorkloadView({ data, period, onPeriod }) {
   if (!data.eligible) return <Panel><p className="muted">Workload analysis is not available for this account.</p></Panel>
   if (!data.period) return <Panel><p className="muted">There is no open academic period.</p></Panel>
   const c = data.credits
+  const load = data.course_load
+  const ACTION = { keep: 'Keep', drop: 'Drop and take when next offered', add: 'Add' }
+  const LEVEL = { acceptable: 'Acceptable', heavy: 'Heavy', too_heavy: 'Too heavy' }
   return (
     <>
       <div className="course-pick">
@@ -17,6 +20,22 @@ export default function WorkloadView({ data, period, onPeriod }) {
       {data.notes.map((n, i) => <Message key={i} tone="info">{n}</Message>)}
       {data.has_concerns ? <Message tone="error">Possible workload concerns were found. Details are below.</Message>
         : <Message tone="success">No workload concern was found with the criteria currently set.</Message>}
+      {load && (
+        <Panel title="Which courses to keep, drop or add" note={`Rule version ${load.rule_version}. Courses are suggested from the difficulty labels of the department, your earlier results and the published timetable.`}>
+          <p>Load of this semester: <Tag tone={load.load_level === 'acceptable' ? 'good' : 'warning'}>{LEVEL[load.load_level]}</Tag>{' '}
+            {load.difficult_limit != null && <>{load.difficult_count} difficult course(s), limit {load.difficult_limit}.</>}
+            {load.add_drop_deadline && <> You can add or drop a course until {formatDate(load.add_drop_deadline)}.</>}</p>
+          {load.notes.map((n) => <p key={n} className="muted">{n}</p>)}
+          {load.suggestions.length > 0 && (
+            <table className="table table--stack"><thead><tr><th>Course</th><th>Difficulty</th><th>Suggestion</th><th>Reason</th></tr></thead>
+              <tbody>{load.suggestions.map((s) => <tr key={s.offering_id}><td data-label="Course">{s.course_code}, {s.title}</td><td data-label="Difficulty">{s.difficulty}</td>
+                <td data-label="Suggestion"><Tag tone={s.action === 'keep' ? 'neutral' : 'warning'}>{ACTION[s.action]}</Tag></td><td data-label="Reason">{s.reason}</td></tr>)}</tbody></table>
+          )}
+          {load.warnings.map((w) => <Message key={w} tone="error">{w}</Message>)}
+          {load.advice && <p>{load.advice}</p>}
+          <Message tone="info">{load.notice}</Message>
+        </Panel>
+      )}
       <Panel title="Credit load">
         <p><b>{c.total}</b> registered credits{c.limit != null && <> (limit {c.limit})</>} {c.concern && <Tag tone="danger">Above the limit</Tag>}</p>
         {c.courses.length === 0 ? <p className="muted">No registered courses in this period.</p> : (

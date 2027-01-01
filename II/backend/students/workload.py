@@ -10,7 +10,19 @@ from django.utils import timezone
 
 from academic.models import AcademicPeriod, AssessmentMark, Prerequisite, ScheduleEvent, StudentCourse
 from accounts import academic_rules as cfg
+from planning import load_advice
+from predictions.features import busiest_week as features_busiest_week
+from predictions.models import PredictionResult
 from . import records
+
+
+def _at_risk(regs):
+    """Course ids that the latest stored estimate of the student marks as at risk (none until a model is approved)."""
+    latest = {}
+    for r in PredictionResult.objects.filter(prediction_request__student_course__in=regs, prediction_request__request_status='completed',
+                                             prediction_request__model_version__is_approved=True).select_related('prediction_request__student_course__course_offering').order_by('created_at'):
+        latest[r.prediction_request.student_course.course_offering.course_id] = r.is_early_warning
+    return {k for k, v in latest.items() if v}
 
 
 def _overlap(a, b):
@@ -118,8 +130,10 @@ def build(student, period_id=None):
             if missing:
                 out['prerequisite_issues'].append(f"{r.course_offering.course.course_code} needs {', '.join(missing)}, which you have not completed.")
 
+    out['busiest_week_items'] = features_busiest_week(student, period)
+    out['course_load'] = load_advice.analyse(student, period, timezone.localdate(), at_risk_courses=_at_risk(regs))
     out['suggestions'] = _suggestions(student, timetable + exams, regs, by_offering)
-    out['has_concerns'] = bool(out['credits']['concern'] or timetable or exams or out['deadline_concentrations']
+    out['has_concerns'] = bool(out['course_load']['load_level'] != 'acceptable' or out['credits']['concern'] or timetable or exams or out['deadline_concentrations']
                                or out['prerequisite_issues'])
     # JSON-safe ids
     for rows in (timetable, exams):

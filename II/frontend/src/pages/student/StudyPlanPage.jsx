@@ -46,18 +46,20 @@ function ItemForm({ item, courses, preset, onClose, onSaved }) {
   )
 }
 
-function AvailabilityForm({ slots, onClose, onSaved }) {
+function AvailabilityForm({ slots, resting, onClose, onSaved }) {
   const [rows, setRows] = useState(slots.length ? slots : [])
+  const [rest, setRest] = useState(resting ?? '')
   const [error, setError] = useState(null)
   const set = (i, key, v) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [key]: v } : x)))
   const submit = async (e) => {
     e.preventDefault()
-    try { await saveAvailability(rows.map((r) => ({ ...r, day_of_week: Number(r.day_of_week) }))); await onSaved('Available study time saved.') } catch (err) { setError(err.message) }
+    try { await saveAvailability(rows.map((r) => ({ ...r, day_of_week: Number(r.day_of_week) })), rest === '' ? null : rest); await onSaved('Available study time saved.') } catch (err) { setError(err.message) }
   }
   return (
     <Dialog title="Available study time" onClose={onClose}>
       <form onSubmit={submit} className="dialog__form">
         {error && <Message>{error}</Message>}
+        <Field label="Hours of rest you need each day" type="number" min="0" max="12" step="0.5" value={rest} onChange={(e) => setRest(e.target.value)} hint="Kept free in the plan. It is never used for predictions." />
         {rows.length === 0 && <p className="muted">No slots yet. Add the weekly times when you can study.</p>}
         {rows.map((r, i) => (
           <div key={i} className="slot-row">
@@ -128,6 +130,8 @@ export default function StudyPlanPage() {
         )}
       </Panel>
       <Panel title="Available study time" action={<Button variant="outline" size="sm" onClick={() => setDialog({ type: 'availability' })}>Edit</Button>}>
+        {data.resting_hours != null && <p>Rest kept free: {data.resting_hours} hours a day.</p>}
+        {(data.rest_warnings ?? []).map((w) => <Message key={w} tone="error">{w}</Message>)}
         {data.availability.length === 0 ? <p className="muted">No study time entered yet.</p> : <ul>{data.availability.map((a, i) => <li key={i}>{DAYS[a.day_of_week - 1]}, {a.start_time} to {a.end_time}</li>)}</ul>}
       </Panel>
       <Panel title="Suggested schedule" note="Built from your open tasks (earliest assessment first) and available time. It is a suggestion; you can change it.">
@@ -139,7 +143,7 @@ export default function StudyPlanPage() {
         )}
       </Panel>
       {dialog?.type === 'item' && <ItemForm item={dialog.item} preset={dialog.preset} courses={data.courses} onClose={() => setDialog(null)} onSaved={done} />}
-      {dialog?.type === 'availability' && <AvailabilityForm slots={data.availability} onClose={() => setDialog(null)} onSaved={done} />}
+      {dialog?.type === 'availability' && <AvailabilityForm slots={data.availability} resting={data.resting_hours} onClose={() => setDialog(null)} onSaved={done} />}
     </>
   )
 }

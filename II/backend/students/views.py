@@ -85,5 +85,11 @@ class WorkloadView(StudentOnlyView):
         record = WorkloadRecord.objects.create(
             student=student, academic_period_id=data['period']['id'], total_credits=round(data['credits']['total']),
             findings=json.loads(json.dumps(findings, cls=DjangoJSONEncoder)))
+        load = data['course_load']
+        record.busiest_week_items, record.load_level, record.rule_version = data['busiest_week_items'], load['load_level'], load['rule_version']
+        record.save(update_fields=['busiest_week_items', 'load_level', 'rule_version'])
+        from planning.models import CourseLoadSuggestion
+        CourseLoadSuggestion.objects.bulk_create([CourseLoadSuggestion(workload_record=record, course_offering_id=x['offering_id'], action=x['action'],
+                                                                      reason=x['reason']) for x in load['suggestions']])
         return Response({'saved': True, 'created_at': record.created_at}, status=201)
 

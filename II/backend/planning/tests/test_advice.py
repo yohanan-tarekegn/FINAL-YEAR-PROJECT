@@ -58,6 +58,16 @@ class AdviceTests(TestCase):
         self.assertIn('estimate and not a grade', d['rule_basis'])
         self.assertIsNotNone(AdviceRecord.objects.get(pk=d['id']).prediction_result_id)
 
+    def test_low_attendance_on_an_at_risk_course_and_the_rule_version_are_kept(self):
+        sc = StudentCourse.objects.filter(student=self.selam, prediction_requests__isnull=False).first()
+        d = self.ask(self.login('selam.b'), {'topic': 'course_risk', 'student_course': str(sc.pk)}).json()
+        self.assertNotIn('attendance', d['advice_text'])
+        self.assertEqual(d['rule_version'], 'advice-rules-1')  # FR-35
+        StudentCourse.objects.filter(pk=sc.pk).update(attendance_range='below-50')
+        d = self.ask(self.login('selam.b'), {'topic': 'course_risk', 'student_course': str(sc.pk)}).json()
+        self.assertIn('Attend the remaining classes', d['advice_text'])
+        self.assertEqual(AdviceRecord.objects.get(pk=d['id']).rule_version, 'advice-rules-1')
+
     def test_external_factor_is_considered_and_flagged_with_the_marker(self):
         ExternalFactor.objects.filter(student=self.selam).delete()
         period = self.course().course_offering.academic_period

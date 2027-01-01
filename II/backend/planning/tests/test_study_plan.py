@@ -96,11 +96,25 @@ class StudyPlanApiTests(TestCase):
             self.assertEqual(self.call(c, 'put', P + 'availability/', {}).status_code, 403, u)
         self.assertEqual(Client().get(P).status_code, 401)
 
-    def test_ineligible_department(self):
+    def test_it_students_have_a_study_plan_and_students_without_a_programme_do_not(self):
+        self.assertTrue(self.login('yonas.g').get(P).json()['eligible'])  # v9: study planning for CS, IT and IS
+        from academic.models import Student
+        Student.objects.filter(user__email='yonas.g@example.test').update(curriculum_version=None)
         c = self.login('yonas.g')
         self.assertEqual(c.get(P).json(), {'eligible': False})
         self.assertEqual(self.call(c, 'post', P + 'items/', {'task': 'x'}).status_code, 403)
         self.assertEqual(self.call(c, 'put', P + 'availability/', {'slots': []}).status_code, 403)
+
+    def test_resting_hours_are_kept_and_a_short_rest_is_warned_about(self):
+        res = self.call(self.c, 'put', P + 'availability/', {'resting_hours': 9, 'slots': [{'day_of_week': 1, 'start_time': '06:00', 'end_time': '22:00'}]})
+        self.assertEqual(res.status_code, 200, res.content)
+        d = self.c.get(P).json()
+        self.assertEqual(d['resting_hours'], 9.0)
+        self.assertTrue(any('Monday' in w and 'less than the 9 hours of rest' in w for w in d['rest_warnings']))
+        self.assertEqual(self.call(self.c, 'put', P + 'availability/', {'resting_hours': 20, 'slots': []}).status_code, 400)
+        self.assertEqual(self.call(self.c, 'put', P + 'availability/', {'resting_hours': 'x', 'slots': []}).status_code, 400)
+        self.call(self.c, 'put', P + 'availability/', {'resting_hours': 7, 'slots': [{'day_of_week': 1, 'start_time': '08:00', 'end_time': '12:00'}]})
+        self.assertEqual(self.c.get(P).json()['rest_warnings'], [])
 
     def test_overview_of_seeded_plan(self):
         d = self.c.get(P).json()

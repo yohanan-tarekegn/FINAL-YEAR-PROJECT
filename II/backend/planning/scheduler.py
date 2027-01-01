@@ -42,12 +42,27 @@ def _advance(t, minutes):
     return d.time()
 
 
-def analyse(items, availability, deadlines=None, at_risk=(), today=None, now=None):
+def rest_warnings(availability, resting_hours, class_minutes):
+    """Days on which the class time and the study slots leave less than the resting time the student stated (FR-71)."""
+    if resting_hours is None:
+        return []
+    names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+    out = []
+    for day in range(1, 8):
+        busy = sum(_minutes(a.start_time, a.end_time) for a in availability if a.day_of_week == day) + class_minutes.get(day, 0)
+        free = 24 * 60 - busy
+        if busy and free < float(resting_hours) * 60:
+            out.append(f'On {names[day - 1]} your classes and study times leave {free / 60:.1f} hours, less than the {float(resting_hours):g} hours of rest you stated.')
+    return out
+
+
+def analyse(items, availability, deadlines=None, at_risk=(), today=None, now=None, difficulty=None):
     """`deadlines` maps a student course id to its nearest upcoming student-entered assessment date. `at_risk` holds course ids
     that a stored prediction marks as at risk; they go first among tasks with the same deadline (none until a model is approved)."""
     now = now or timezone.localtime()
     today = today or now.date()
     deadlines = deadlines or {}
+    difficulty = difficulty or {}
     open_items = [i for i in items if i.item_status in OPEN]
     problems, blocks = [], []
 
@@ -63,7 +78,7 @@ def analyse(items, availability, deadlines=None, at_risk=(), today=None, now=Non
 
     slots = slots_from(availability, today, now)
     order = sorted(open_items, key=lambda i: (due_of(i) is None, due_of(i) or date.max, i.student_course_id not in at_risk,
-                                              i.planned_start, i.task))
+                                              -difficulty.get(i.student_course_id, 0), i.planned_start, i.task))
     for item in order:
         remaining, late, due = item.duration_minutes, False, due_of(item)
         not_before = timezone.localtime(item.planned_start).date()
