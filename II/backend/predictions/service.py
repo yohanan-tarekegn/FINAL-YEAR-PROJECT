@@ -55,7 +55,7 @@ def _check(body, task, version):
     return prob, gpa, out[:10]
 
 
-def submit(student, kind, student_course=None):
+def submit(student, kind, student_course=None, confirmed_attempt=None):
     period = AcademicPeriod.objects.filter(status=AcademicPeriod.OPEN).order_by('-start_date').first()
     if period is None:
         return Outcome('rejected', detail='There is no open academic period.')
@@ -69,6 +69,8 @@ def submit(student, kind, student_course=None):
         return Outcome('completed' if status == PredictionRequest.COMPLETED else status, req, detail)
 
     PredictionRequest.objects.filter(pk=req.pk).update(request_status=PredictionRequest.VALIDATING)
+    if kind == 'course' and confirmed_attempt != student_course.attempt_number:  # FR-20: the student confirms the counted attempt
+        return finish(PredictionRequest.REJECTED, 'Confirm the attempt number of this course before asking for an estimate.')
     version = approved_version(task)
     if version is None:
         return finish(PredictionRequest.REJECTED, NO_MODEL)

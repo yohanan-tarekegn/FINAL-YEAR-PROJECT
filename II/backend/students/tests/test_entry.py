@@ -86,6 +86,17 @@ class CourseTests(EntryBase):
         self.assertEqual(self.call(c, 'delete', f"courses/{sc['id']}/").status_code, 204)
         self.assertTrue(AuditLog.objects.filter(action='student_course_added').exists())
 
+    def test_study_hours_attendance_and_attempt_correction(self):
+        c = self.login('selam.b')
+        res = self.call(c, 'post', 'courses/', {'course_offering': str(self.new_offering('SAMPLE-N5').pk), 'course_status': 'in_progress',
+                                                'study_hours_range': '3-5', 'attendance_range': '75-89'}).json()
+        self.assertEqual((res['study_hours_range'], res['attendance_range'], res['attempt_number']), ('3-5', '75-89', 1))
+        got = self.call(c, 'patch', f"courses/{res['id']}/", {'study_hours_range': 'over-10', 'attendance_range': '90-up', 'attempt_number': 2})
+        self.assertEqual((got.json()['study_hours_range'], got.json()['attendance_range'], got.json()['attempt_number']), ('over-10', '90-up', 2))
+        for bad in ({'study_hours_range': '4-6'}, {'attendance_range': '100'}, {'attempt_number': 0}, {'attempt_number': 'x'}):
+            self.assertEqual(self.call(c, 'patch', f"courses/{res['id']}/", bad).status_code, 400, bad)
+        self.assertEqual(self.call(c, 'patch', f"courses/{res['id']}/", {'study_hours_range': ''}).json()['study_hours_range'], '')
+
     def test_rejections(self):
         c = self.login('selam.b')
         outside = self.new_offering('SAMPLE-N2', in_curriculum=False)

@@ -38,7 +38,8 @@ class PredictionsView(APIView):
                       .select_related('course_offering__course', 'course_offering__academic_period').first())
             if course is None:
                 return Response({'detail': 'Choose a course you are taking now.'}, status=400)
-        out = service.submit(student, kind, course)
+        attempt = request.data.get('confirmed_attempt')
+        out = service.submit(student, kind, course, attempt if isinstance(attempt, int) and not isinstance(attempt, bool) else None)
         if out.status == 'completed':
             body = {'status': 'completed', 'detail': out.detail}
             from .models import PredictionResult

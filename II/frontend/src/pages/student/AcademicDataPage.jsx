@@ -50,6 +50,29 @@ function AddCourse({ data, onClose, onSaved }) {
   )
 }
 
+const HOURS = [['0-2', '0 to 2 hours'], ['3-5', '3 to 5 hours'], ['6-10', '6 to 10 hours'], ['over-10', 'More than 10 hours']]
+const ATTENDANCE = [['below-50', 'Below 50%'], ['50-74', '50% to 74%'], ['75-89', '75% to 89%'], ['90-up', '90% and above']]
+
+/** FR-12: ranges for weekly study hours and class attendance, and a correction of the counted attempt number (FR-20). */
+function CourseHabits({ course, onClose, onSaved }) {
+  const [f, setF] = useState({ study_hours_range: course.study_hours_range ?? '', attendance_range: course.attendance_range ?? '', attempt_number: course.attempt_number })
+  const change = (e) => setF((x) => ({ ...x, [e.target.name]: e.target.value }))
+  return (
+    <Form title={`Study hours and attendance, ${course.course_code}`} onClose={onClose} onSubmit={async () => {
+      await api.editCourse(course.id, { ...f, attempt_number: Number(f.attempt_number) }); await onSaved('Saved.')
+    }}>
+      <Field as="select" label="Weekly study hours for this course" name="study_hours_range" value={f.study_hours_range} onChange={change}>
+        <option value="">Not selected</option>{HOURS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </Field>
+      <Field as="select" label="Class attendance" name="attendance_range" value={f.attendance_range} onChange={change}>
+        <option value="">Not selected</option>{ATTENDANCE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </Field>
+      <Field label="Attempt number" name="attempt_number" type="number" min="1" max="20" required value={f.attempt_number} onChange={change}
+        hint="Counted from the courses you entered. Correct it if it is wrong." />
+    </Form>
+  )
+}
+
 function CompleteCourse({ course, onClose, onSaved }) {
   const [f, setF] = useState({ final_grade: course.final_grade ?? '', grade_point: course.grade_point ?? '' })
   const change = (e) => setF((x) => ({ ...x, [e.target.name]: e.target.value }))
@@ -157,7 +180,8 @@ export default function AcademicDataPage() {
         {data.courses.length === 0 ? <p className="muted">No courses entered yet.</p> : data.courses.map((c) => (
           <section key={c.id} className="entry">
             <header>
-              <div><strong>{c.title}</strong> <span className="sub">{c.course_code}, {c.period.label}, attempt {c.attempt_number}</span></div>
+              <div><strong>{c.title}</strong> <span className="sub">{c.course_code}, {c.period.label}, attempt {c.attempt_number}</span>
+                {(c.study_hours_range || c.attendance_range) && <span className="sub">Study {c.study_hours_range ? HOURS.find(([v]) => v === c.study_hours_range)?.[1] : 'not selected'} a week, attendance {c.attendance_range ? ATTENDANCE.find(([v]) => v === c.attendance_range)?.[1] : 'not selected'}</span>}</div>
               <div><Tag tone={c.course_status === 'completed' ? 'good' : 'neutral'}>{STATUS[c.course_status]}</Tag> <Tag>Student-reported</Tag></div>
             </header>
             {c.final_grade && <p>Final grade <strong>{c.final_grade}</strong>, grade point {c.grade_point}</p>}
@@ -170,6 +194,7 @@ export default function AcademicDataPage() {
             )}
             <div className="entry__actions">
               {c.course_status !== 'dropped' && <Button variant="outline" size="sm" onClick={() => setDialog({ type: 'mark', course: c })}>Add assessment</Button>}
+              {c.course_status !== 'dropped' && <Button variant="outline" size="sm" onClick={() => setDialog({ type: 'habits', course: c })}>Study hours and attendance</Button>}
               {c.next_statuses.map((s) => s === 'completed'
                 ? <Button key={s} variant="outline" size="sm" onClick={() => setDialog({ type: 'complete', course: c })}>{NEXT_LABEL[s]}</Button>
                 : <Button key={s} variant="outline" size="sm" onClick={act(() => api.editCourse(c.id, { course_status: s }), 'Course updated.')}>{NEXT_LABEL[s]}</Button>)}
@@ -202,6 +227,7 @@ export default function AcademicDataPage() {
       </Panel>
 
       {dialog?.type === 'course' && <AddCourse data={data} onClose={() => setDialog(null)} onSaved={done} />}
+      {dialog?.type === 'habits' && <CourseHabits course={dialog.course} onClose={() => setDialog(null)} onSaved={done} />}
       {dialog?.type === 'complete' && <CompleteCourse course={dialog.course} onClose={() => setDialog(null)} onSaved={done} />}
       {dialog?.type === 'mark' && <MarkForm course={dialog.course} mark={dialog.mark} types={data.assessment_types} onClose={() => setDialog(null)} onSaved={done} />}
       {dialog?.type === 'result' && <ResultForm periods={data.periods} result={dialog.result} onClose={() => setDialog(null)} onSaved={done} />}

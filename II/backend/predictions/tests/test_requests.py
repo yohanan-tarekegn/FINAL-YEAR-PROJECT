@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from academic.models import AssessmentMark, ExternalFactor, SemesterResult, Student, StudentCourse
+from academic.models import AssessmentMark, CurriculumCourse, ExternalFactor, SemesterResult, Student, StudentCourse
 from accounts.models import AuditLog, Notification
 from accounts.tests.helpers import PASSWORD
 from predictions import client
@@ -34,7 +34,11 @@ class RequestTests(TestCase):
         c.post('/api/v1/auth/login/', {'email': u + '@example.test', 'password': PASSWORD}, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
         return c
 
-    def ask(self, c, body):
+    def ask(self, c, body, confirm=True):
+        if confirm and body.get('kind') == 'course' and 'student_course' in body and 'confirmed_attempt' not in body:
+            sc = StudentCourse.objects.filter(pk=body['student_course']).first()
+            if sc:
+                body = {**body, 'confirmed_attempt': sc.attempt_number}
         return c.post(S, body, content_type='application/json', HTTP_X_CSRFTOKEN=c.cookies['csrftoken'].value)
 
     def course(self):
@@ -68,9 +72,57 @@ class RequestTests(TestCase):
     @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
     def test_external_factor_is_sent_only_when_the_model_uses_it(self, predict):
         ModelVersion.objects.update(feature_set='full')
-        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(self.course().pk)})
+        sc = self.course()
+        StudentCourse.objects.filter(pk=sc.pk).update(study_hours_range='3-5', attendance_range='90-up')
+        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
         self.assertIn('external_factor_level', predict.call_args.args[1])
         self.assertTrue(ExternalFactor.objects.filter(student=self.selam).exists())
+
+    @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
+    def test_the_attempt_number_must_be_confirmed_and_can_be_corrected(self, predict):
+        sc = self.course()
+        c = self.login('selam.b')
+        res = self.ask(c, {'kind': 'course', 'student_course': str(sc.pk)}, confirm=False)
+        self.assertEqual(res.status_code, 422)
+        self.assertIn('Confirm the attempt number', res.json()['detail'])
+        res = self.ask(c, {'kind': 'course', 'student_course': str(sc.pk), 'confirmed_attempt': 2})
+        self.assertEqual(res.status_code, 422)  # a number that differs from the stored one is not a confirmation
+        predict.assert_not_called()
+        self.assertEqual(self.ask(c, {'kind': 'course', 'student_course': str(sc.pk)}).status_code, 201)
+
+    @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
+    def test_records_only_sends_six_inputs_and_full_sends_ten(self, predict):
+        sc = self.course()
+        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        records = predict.call_args.args[1]
+        self.assertEqual(set(records), {'scored_fraction', 'scored_weight', 'prior_cgpa', 'course_difficulty', 'attempt_number', 'total_credits'})
+        self.assertIn(records['course_difficulty'], (1, 2, 3))
+        ModelVersion.objects.update(feature_set='full')
+        res = self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        self.assertEqual(res.status_code, 422)  # the full model needs the study hours and attendance the student selects
+        self.assertIn('study hours', res.json()['detail'])
+        StudentCourse.objects.filter(pk=sc.pk).update(study_hours_range='6-10', attendance_range='75-89')
+        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        full = predict.call_args.args[1]
+        self.assertEqual(len(full), 10)
+        self.assertEqual((full['study_hours'], full['attendance']), (3, 3))
+        self.assertGreaterEqual(full['busiest_week'], 1)
+
+    @mock.patch('predictions.client.predict', return_value=GOOD_COURSE)
+    def test_the_final_examination_mark_is_never_an_input(self, predict):
+        sc = self.course()
+        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        before = predict.call_args.args[1]
+        AssessmentMark.objects.create(student_course=sc, assessment_type='final', weight=40, mark=5, due_at=timezone.now() - timedelta(days=1))
+        self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        self.assertEqual(predict.call_args.args[1], before)
+
+    def test_an_unlabelled_course_cannot_be_estimated(self):
+        sc = self.course()
+        CurriculumCourse.objects.filter(course=sc.course_offering.course).update(difficulty_label='')
+        res = self.ask(self.login('selam.b'), {'kind': 'course', 'student_course': str(sc.pk)})
+        self.assertEqual(res.status_code, 422)
+        self.assertIn('difficulty label', res.json()['detail'])
 
     @mock.patch('predictions.client.predict', return_value=GOOD_SEMESTER)
     def test_semester_request_gives_a_number_and_no_warning(self, predict):

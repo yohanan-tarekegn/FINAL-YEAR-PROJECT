@@ -193,6 +193,9 @@ class StudentCourse(models.Model):
     """Table 4.9: a course entry made by the student. Everything in it is student-reported (FR-09, FR-16), never official."""
 
     PLANNED, IN_PROGRESS, COMPLETED, DROPPED = 'planned', 'in_progress', 'completed', 'dropped'
+    # Ranges the student selects for each course (FR-12); the position in the list is the ordinal value used as a prediction input.
+    STUDY_HOURS = ('0-2', '3-5', '6-10', 'over-10')
+    ATTENDANCE = ('below-50', '50-74', '75-89', '90-up')
     STATUSES = (PLANNED, IN_PROGRESS, COMPLETED, DROPPED)
     student_course_id = _id()
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='student_courses')

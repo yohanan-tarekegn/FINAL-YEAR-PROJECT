@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Button, Message, Panel, Tag } from '../components/ui.jsx'
 import { formatDate } from '../config/format.js'
 import { requestPrediction } from '../services/studentTools.js'
 
+const ORDINAL = { 1: 'first', 2: '2nd', 3: '3rd' }
 const WHAT = { raises: 'raises the risk', lowers: 'lowers the risk' }
 const WHAT_GPA = { raises: 'raises the estimate', lowers: 'lowers the estimate' }
 
@@ -13,9 +15,12 @@ function Indicators({ rows, gpa }) {
 
 function Meta({ r }) {
   return (
-    <p className="muted">
-      Model version {r.version_label}, generated {formatDate(r.generated_on)}. {r.is_sample && <Tag tone="neutral">Sample data</Tag>}
-    </p>
+    <>
+      {r.not_used_note && <p className="muted">{r.not_used_note}</p>}
+      <p className="muted">
+        Model version {r.version_label}, generated {formatDate(r.generated_on)}. {r.is_sample && <Tag tone="neutral">Sample data</Tag>}
+      </p>
+    </>
   )
 }
 
@@ -36,9 +41,10 @@ function CourseResult({ r }) {
 export default function PredictionsView({ data, onChanged }) {
   const [busy, setBusy] = useState(null)
   const [message, setMessage] = useState(null)
+  const [confirming, setConfirming] = useState(null)
   if (!data.eligible) return <Panel><p className="muted">{data.detail ?? 'Predictions are not available for this programme.'}</p></Panel>
   const ask = async (key, body) => {
-    setBusy(key); setMessage(null)
+    setBusy(key); setMessage(null); setConfirming(null)
     try { const res = await requestPrediction(body); setMessage({ tone: res.detail ? 'info' : 'success', text: res.detail ?? 'The estimate was made.' }) } catch (e) { setMessage({ tone: 'error', text: e.message }) }
     setBusy(null); onChanged()
   }
@@ -60,8 +66,15 @@ export default function PredictionsView({ data, onChanged }) {
           <div key={c.student_course_id} className="prediction-course">
             <header>
               <h3>{c.course_code}, {c.course_title}</h3>
-              <Button variant="outline" size="sm" disabled={busy === c.student_course_id} onClick={() => ask(c.student_course_id, { kind: 'course', student_course: c.student_course_id })}>Estimate this course</Button>
+              <Button variant="outline" size="sm" disabled={busy === c.student_course_id} onClick={() => setConfirming(c.student_course_id)}>Estimate this course</Button>
             </header>
+            {confirming === c.student_course_id && (
+              <Message tone="info">
+                This is your {ORDINAL[c.attempt_number] ?? `${c.attempt_number}th`} attempt at this course. Is that correct?{' '}
+                <Button size="sm" onClick={() => ask(c.student_course_id, { kind: 'course', student_course: c.student_course_id, confirmed_attempt: c.attempt_number })}>Yes, make the estimate</Button>{' '}
+                <Link to="/student/academic-data">No, correct it</Link>
+              </Message>
+            )}
             {c.latest ? <CourseResult r={c.latest} /> : <p className="muted">No estimate yet.</p>}
           </div>
         ))}

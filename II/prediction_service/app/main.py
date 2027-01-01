@@ -14,8 +14,9 @@ from . import model as model_module
 TASKS = ('course_level', 'semester_level')
 # The only inputs accepted. Anything else (for example a name or an identifier) is refused.
 FEATURES = {
-    'scored_fraction', 'scored_weight', 'assessments_remaining', 'prior_cgpa', 'prior_semester_gpa', 'credit_hours', 'attempt_number',
-    'missing_prerequisites', 'courses_in_period', 'total_credits', 'mean_scored_fraction', 'external_factor_level',
+    'scored_fraction', 'scored_weight', 'prior_cgpa', 'course_difficulty', 'attempt_number', 'total_credits',
+    'busiest_week', 'study_hours', 'attendance', 'external_factor_level',
+    'prior_semester_gpa', 'courses_in_period', 'mean_scored_fraction',
 }
 
 app = FastAPI(title='Prediction service', docs_url=None, redoc_url=None, openapi_url=None)

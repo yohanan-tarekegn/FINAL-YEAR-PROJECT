@@ -26,9 +26,9 @@ class SampleStub:
     def predict(self, task, features):
         if task == 'course_level':
             fraction = _num(features, 'scored_fraction', 0.5)
-            p = _clamp(0.9 - 0.8 * fraction + 0.1 * _num(features, 'missing_prerequisites') + 0.05 * (_num(features, 'attempt_number', 1) - 1), 0.0, 1.0)
+            p = _clamp(0.9 - 0.8 * fraction + 0.05 * (_num(features, 'course_difficulty', 2) - 2) + 0.05 * (_num(features, 'attempt_number', 1) - 1), 0.0, 1.0)
             indicators = [('scored_fraction', 'lowers' if fraction >= 0.5 else 'raises', abs(fraction - 0.5)),
-                          ('missing_prerequisites', 'raises', 0.1 * _num(features, 'missing_prerequisites'))]
+                          ('course_difficulty', 'raises', 0.05 * abs(_num(features, 'course_difficulty', 2) - 2))]
             return {'risk_probability': round(p, 3), 'predicted_gpa': None, 'indicators': _fmt(indicators)}
         prior, mean = _num(features, 'prior_semester_gpa', 2.0), _num(features, 'mean_scored_fraction', 0.5)
         gpa = _clamp(0.5 * prior + 0.5 * (mean * 4), 0.0, 4.0)
