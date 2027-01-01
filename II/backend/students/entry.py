@@ -68,7 +68,8 @@ def course_data(c):
     o = c.course_offering
     return {'id': str(c.pk), 'offering_id': str(o.pk), 'course_code': o.course.course_code, 'title': o.course.title,
             'credit_hours': o.course.credit_hours, 'section': o.section, 'period': {'id': str(o.academic_period_id), 'label': o.academic_period.label},
-            'attempt_number': c.attempt_number, 'course_status': c.course_status, 'final_grade': c.final_grade,
+            'attempt_number': c.attempt_number, 'study_hours_range': c.study_hours_range, 'attendance_range': c.attendance_range,
+            'course_status': c.course_status, 'final_grade': c.final_grade,
             'grade_point': None if c.grade_point is None else float(c.grade_point), 'next_statuses': sorted(NEXT[c.course_status]),
             'marks': [mark_data(m) for m in c.marks.all()], 'source': SOURCE}
 
@@ -166,12 +167,18 @@ class GradeFields(serializers.Serializer):
                                                            'min_value': 'The grade point cannot be below 0.'})
 
 
-class CourseCreate(GradeFields):
+class RangeFields(serializers.Serializer):
+    study_hours_range = serializers.ChoiceField(choices=list(StudentCourse.STUDY_HOURS), required=False, allow_blank=True)
+    attendance_range = serializers.ChoiceField(choices=list(StudentCourse.ATTENDANCE), required=False, allow_blank=True)
+
+
+class CourseCreate(GradeFields, RangeFields):
     course_offering = serializers.UUIDField()
     course_status = serializers.ChoiceField(choices=[StudentCourse.PLANNED, StudentCourse.IN_PROGRESS, StudentCourse.COMPLETED])
 
 
-class CourseEdit(GradeFields):
+class CourseEdit(GradeFields, RangeFields):
+    attempt_number = serializers.IntegerField(min_value=1, max_value=20, required=False)
     course_status = serializers.ChoiceField(choices=list(StudentCourse.STATUSES), required=False)
 
 
@@ -199,6 +206,7 @@ class CoursesView(StudentView):
         if message:
             return bad(message)
         c = StudentCourse.objects.create(student=s, course_offering=offering, course_status=d['course_status'], final_grade=grade, grade_point=point,
+                                         study_hours_range=d.get('study_hours_range', ''), attendance_range=d.get('attendance_range', ''),
                                          attempt_number=same.filter(course_status=StudentCourse.COMPLETED).count() + 1)
         audit(request, 'student_course_added', c)
         return Response(course_data(own_courses(s).get(pk=c.pk)), status=status.HTTP_201_CREATED)
@@ -222,7 +230,13 @@ class CourseView(StudentView):
         message = grade_error(new, grade, point)
         if message:
             return bad(message)
-        c.course_status, c.final_grade, c.grade_point = new, grade, point
+        attempt = d.get('attempt_number', c.attempt_number)
+        if attempt != c.attempt_number and StudentCourse.objects.filter(
+                student=s, course_offering=c.course_offering, attempt_number=attempt).exclude(pk=c.pk).exists():
+            return bad('You already entered this course offering with that attempt number.')
+        c.course_status, c.final_grade, c.grade_point, c.attempt_number = new, grade, point, attempt
+        c.study_hours_range = d.get('study_hours_range', c.study_hours_range)
+        c.attendance_range = d.get('attendance_range', c.attendance_range)
         c.save()
         audit(request, 'student_course_changed', c)
         return Response(course_data(own_courses(s).get(pk=c.pk)))

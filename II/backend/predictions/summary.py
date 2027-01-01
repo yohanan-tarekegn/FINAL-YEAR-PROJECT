@@ -7,6 +7,8 @@ from .models import PredictionModel, PredictionRequest, PredictionResult
 from .service import approved_version
 
 NOTICE = 'These are estimates, not grades. They are kept apart from the results you entered.'
+NOT_USED = ('This estimate uses your university records only. Your study hours, class attendance, busiest week and external factors '
+            'did not change it.')
 OUT_OF_SCOPE = 'Predictions are available to Computer Science students only.'
 
 
@@ -18,6 +20,8 @@ def result_payload(r):
         'generated_on': r.created_at.date().isoformat(), 'period': req.academic_period.label,
         'course_code': req.student_course.course_offering.course.course_code if req.student_course_id else None,
         'course_title': req.student_course.course_offering.course.title if req.student_course_id else None,
+        'feature_set': v.feature_set,
+        'not_used_note': NOT_USED if v.feature_set == 'records_only' else None,
         'risk_class': r.risk_class, 'risk_probability': float(r.risk_probability) if r.risk_probability is not None else None,
         'predicted_gpa': float(r.predicted_gpa) if r.predicted_gpa is not None else None, 'is_early_warning': r.is_early_warning,
         'indicators': [{'text': features.FEATURE_TEXT[i.feature_name], 'direction': i.direction, 'contribution': float(i.contribution),
@@ -50,6 +54,7 @@ def build(student):
         'eligible': True, 'notice': NOTICE, 'period': period.label if period else None,
         'model_available': {'course': course_model is not None, 'semester': semester_model is not None},
         'courses': [{'student_course_id': str(c.pk), 'course_code': c.course_offering.course.course_code, 'course_title': c.course_offering.course.title,
+                     'attempt_number': c.attempt_number,
                      'latest': result_payload(latest_by_course[c.pk]) if c.pk in latest_by_course else None} for c in courses],
         'semester': result_payload(semester) if semester else None, 'history': history,
         'unsuccessful': [{'status': q.request_status, 'requested_on': q.requested_at.date().isoformat()} for q in recent],
