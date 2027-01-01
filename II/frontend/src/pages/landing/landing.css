@@ -17,7 +17,7 @@
 .lake__mid { fill: var(--lake); }
 .lake__near { fill: #2f8fb0; }
 .lake__line { fill: none; stroke: var(--indigo); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
-.lake__line--open { stroke: var(--lake-deep); stroke-dasharray: 2 15; stroke-width: 6; }
+.lake__line--open { stroke: var(--lake-deep); stroke-dasharray: 18 14; stroke-linecap: butt; stroke-width: 6; }
 .lake__dot { fill: var(--indigo); stroke: #fff; stroke-width: 3; }
 .lake__dot--open { fill: #fff; stroke: var(--lake-deep); stroke-width: 4; }
 .lake__label { position: absolute; font-weight: 600; }
@@ -50,13 +50,13 @@
 .selection li p { margin-top: 8px; max-width: 46ch; }
 .selection__note { margin-top: 28px; font-weight: 600; }
 
+.features--users { padding-block: 0 80px; }
 .departments { padding-block: 0 88px; }
-.departments .table-scroll { margin-top: 24px; }
-.departments .table { min-width: 640px; }
-.departments tbody th { font-weight: 600; }
-.yes, .no { display: inline-flex; align-items: center; gap: 7px; }
-.yes { color: var(--good); font-weight: 600; }
-.no { color: var(--ink-soft); }
+.scope { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; }
+.scope__card { padding: 24px; background: var(--surface); border: 3px solid var(--indigo); border-radius: var(--radius-m); }
+.scope__card h3 { font-size: 1.25rem; }
+.scope__card p { margin-top: 8px; }
+.scope__limits { margin-top: 24px; font-size: 1.125rem; max-width: 70ch; }
 .landing__foot { background: var(--indigo); color: #fff; }
 .landing__foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-block: 28px; }
 
@@ -66,7 +66,7 @@
   .lake { margin-top: 8px; }
   .lake__label--done { left: 24px; top: 74%; color: var(--ink); }
   .lake__label--open { right: 24px; top: 12%; }
-  .features dl > div, .truth__in, .selection ol { grid-template-columns: 1fr; }
+  .features dl > div, .truth__in, .selection ol, .scope { grid-template-columns: 1fr; }
   .selection li + li { margin-top: 36px; }
   .features { padding-block: 60px; }
 }

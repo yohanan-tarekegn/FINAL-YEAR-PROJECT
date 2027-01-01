@@ -86,3 +86,19 @@
 .prediction-course h3 { margin: 0; }
 .indicators { margin: 4px 0 8px; padding-left: 18px; }
 .advice__item.estimate { border: 1px dashed var(--chart-estimate, #5a8fa8); border-radius: 8px; padding: 12px; }
+
+/* Dashboard layout: the performance figures and the first items that need attention fit in one screen. */
+.dash-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-bottom: 12px; }
+.dash-head p { color: var(--ink-soft); }
+.facts--tight { gap: 8px 36px; padding: 12px 20px; margin-bottom: 16px; }
+.perf--wide { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.perf--wide .perf__numbers { grid-template-columns: 1fr 1.25fr; gap: 16px; }
+.perf--wide .figure { padding: 10px 14px; }
+.perf--wide .figure strong { font-size: 1.875rem; }
+.perf--wide .figure--estimate strong { font-size: 1.625rem; }
+.perf--wide .figure small { font-size: 0.875rem; }
+.gpa-chart__plot--compact { height: 168px; margin-top: 6px; }
+.alerts__item h3 { font-size: 1.0625rem; }
+.alerts__item--estimate { border: 2px dashed var(--chart-estimate); border-radius: var(--radius-s); padding: 10px 12px; margin-bottom: 10px; }
+.alerts__item--estimate:first-child { padding-top: 10px; }
+@media (max-width: 680px) { .perf--wide .perf__numbers { grid-template-columns: minmax(0, 1fr); } }

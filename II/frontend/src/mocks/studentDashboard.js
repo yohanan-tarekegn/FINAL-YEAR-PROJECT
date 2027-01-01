@@ -2,7 +2,7 @@
 export const studentDashboard = {
   student: {
     student_number: 'HU/0000/16', programme_name: 'BSc in Computer Science', department_name: 'Computer Science',
-    year: 'Year 4',
+    year: 'Year 4', last_updated: '2026-12-20',
   },
   period: { academic_year: '2026/27', semester: 1 },
   features: { prediction: true, study_plan: true },
@@ -25,15 +25,15 @@ export const studentDashboard = {
     { registration_id: 'r5', course_code: 'CoSc4051', course_title: 'Final Project I', credit_hours: 3, assessed: 0, score: null, is_early_warning: false },
   ],
   alerts: [
-    { id: 'a1', kind: 'warning', title: 'Compiler Design needs a review', reason: 'You have 19 of the first 35 marks, below your results in earlier programming courses.', action: 'See the estimate', to: '/student/predictions' },
-    { id: 'a2', kind: 'conflict', title: 'Two deadlines on 28 December', reason: 'Machine Learning assignment and Computer Graphics presentation are due the same day.', action: 'Open workload', to: '/student/workload' },
-    { id: 'a3', kind: 'info', title: 'Advice: elective choices', reason: 'Rule: a course you plan has a prerequisite you have not completed.', action: 'Open advice', to: '/student/advice' },
+    { id: 'a1', kind: 'warning', estimate: true, title: 'Compiler Design is at risk', reason: 'Main reasons: 19 of the first 35 marks, and a hard course.', action: 'See the estimate', to: '/student/predictions' },
+    { id: 'a2', kind: 'conflict', title: 'Busiest week', reason: '4 tasks and exams are due within 7 days.', action: 'Open workload', to: '/student/workload' },
+    { id: 'a3', kind: 'info', title: 'New advice', reason: 'Plan two study sessions before the second test.', action: 'Open advice', to: '/student/advice' },
   ],
   deadlines: [
     { id: 'd1', date: '2026-12-24', title: 'Lab report 4', course: 'Network Administration', clash: false },
     { id: 'd2', date: '2026-12-28', title: 'Assignment 2', course: 'Machine Learning', clash: true },
     { id: 'd3', date: '2026-12-28', title: 'Group presentation', course: 'Computer Graphics', clash: true },
-    { id: 'd4', date: '2027-01-04', title: 'Second test', course: 'Compiler Design', clash: false },
+    { id: 'd4', date: '2026-12-30', title: 'Second test', course: 'Compiler Design', clash: false },
   ],
   study_plan: [
     { study_plan_item_id: 's1', task: 'Review parsing tables', course: 'Compiler Design', duration_minutes: 90, item_status: 'completed' },
