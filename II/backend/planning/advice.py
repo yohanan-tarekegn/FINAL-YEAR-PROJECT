@@ -11,6 +11,7 @@ from academic.models import AcademicPeriod, AssessmentMark, ExternalFactor, Prer
 from predictions.models import PredictionResult
 from students import records, workload
 
+RULE_VERSION = 'advice-rules-1'  # kept with each piece of advice (FR-35)
 FACTOR_MARKER = '\n\n[External factors] '
 SPEAK = 'Please speak with the lecturer of this course or with your department about it.'
 CATEGORY = {'illness': 'illness', 'family': 'a family matter', 'financial': 'a financial matter', 'work': 'work', 'housing': 'housing',
@@ -99,6 +100,14 @@ def course_risk(student, sc):
             lines.append(f'The latest estimate (model version {v}) marks this course as at risk. It is an estimate, not a result.' + _indicator_text(prediction))
         else:
             lines.append(f'The latest estimate (model version {v}) does not mark this course as at risk. It is an estimate, not a result.')
+    at_risk = prediction is not None and prediction.is_early_warning
+    indicators = {i.feature_name: i.direction for i in prediction.indicators.all()} if prediction is not None else {}
+    if at_risk and indicators.get('scored_fraction') == 'raises':  # Table 4.6: a low early mark is a main risk indicator
+        lines.append('Your marks so far are one of the main reasons for the estimate. Plan extra study sessions before the next assessment and speak with the course lecturer.')
+        basis.append('Advice rule: the course is at risk and low marks so far are a main risk indicator')
+    if at_risk and sc.attendance_range in ('below-50', '50-74'):  # Table 4.6: low attendance and at risk
+        lines.append('You told the system that your class attendance in this course is low. Attend the remaining classes and ask the lecturer about the topics you missed.')
+        basis.append('Advice rule: attendance is low and the course is at risk')
     # No verified rule turns marks into a risk level, so the case is never settled by the system alone (FR-38).
     lines.append(SPEAK)
     factors = _factors(student, sc.course_offering.academic_period)
@@ -172,6 +181,17 @@ def workload_advice(student):
         lines.append(f'{row["count"]} of your assessments fall between {row["from"]:%d %b} and {row["to"]:%d %b}: {", ".join(row["items"])}.')
     for issue in data['prerequisite_issues']:
         lines.append(issue)
+    load = data['course_load']
+    if load['outcome'] != 'no_change_needed':
+        lines.append(f'Difficult courses and credit hours: {load["problem"]}.' if load.get('problem') else 'Course load: see the notes below.')
+    for s in load['suggestions']:
+        lines.append({'keep': 'Keep', 'drop': 'Drop', 'add': 'Add'}[s['action']] + f' {s["course_code"]} ({s["title"]}): {s["reason"]}')
+    lines += load['warnings']
+    if load['outcome'] in ('change_suggested', 'period_closed', 'no_change_possible', 'deadline_missing'):
+        lines.append(load['advice'])
+        lines.append(load['notice'])
+    if data['busiest_week_items'] > 1:
+        lines.append(f'Your busiest week has {data["busiest_week_items"]} assignments, tests or examinations. Start the largest task earlier and spread the work over the weeks before.')
     if not data['has_concerns']:
         lines.append('No workload concern was found from the data and rules available.')
     lines += data['notes']
@@ -198,4 +218,4 @@ def prepare(student, topic, student_course=None):
         factors = []  # external factors are considered only where they bear on effort and time (FR-36)
     text = '\n'.join(lines) + _factor_paragraph(factors)
     return {'topic': topic, 'student_course': student_course, 'prediction_result': prediction, 'advice_text': text,
-            'rule_basis': '; '.join(basis) + '.', 'uses_external_factor': bool(factors)}
+            'rule_basis': '; '.join(basis) + '.', 'uses_external_factor': bool(factors), 'rule_version': RULE_VERSION}

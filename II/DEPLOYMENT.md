@@ -15,7 +15,7 @@ Nothing here is secret. Values in `<angle brackets>` are entered in each host's 
    `python manage.py load_selection_options <file.csv>` (the fields and Pre-Engineering departments with their criteria, from published university sources; columns: stage,name,description,source_note,criterion_type,criterion_value,minimum_score,weight).
    `python manage.py create_staff --role registrar --email <address> --full-name "<full name>"`
    `python manage.py create_staff --role head --department CS --email <address> --full-name "<full name>"` (the department must already exist; roles are `registrar`, `lecturer`, `head`).
-   Academic rules (pass mark, credit limit, deadline-crowding rule): set the environment variables `MINIMUM_PASS_GRADE_POINTS`, `WORKLOAD_MAX_CREDITS`, `DEADLINE_WINDOW_DAYS` and `DEADLINE_WINDOW_MAX` on Render once the university gives them. Until then the website says "not configured".
+   Academic rules (pass mark, credit limit, deadline-crowding rule): set the environment variables `MINIMUM_PASS_GRADE_POINTS`, `WORKLOAD_MAX_CREDITS`, `DEADLINE_WINDOW_DAYS`, `DEADLINE_WINDOW_MAX`, `WORKLOAD_MIN_CREDITS` and `DIFFICULT_COURSES_MAX` on Render once the university gives them. Until then the website says "not configured".
    Do not run `seed_test_accounts` there: it refuses unless `DEBUG` is on, and it only makes fictional accounts.
 5. Email: verification links (student registration) and password-reset links are sent with SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`). Production refuses to start without `EMAIL_HOST`. Use an address your university controls.
 

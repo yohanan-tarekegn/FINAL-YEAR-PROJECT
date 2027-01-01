@@ -13,7 +13,7 @@ from academic.models import Student
 from accounts.models import AuditLog, Role
 from accounts.permissions import role_required
 from . import engine
-from .models import (OptionCriterion, SelectionAdvice, SelectionOption, SelectionProfileItem, SelectionRequest, SelectionResultInput)
+from .models import (EntryPoint, OptionCriterion, SelectionAdvice, SelectionOption, SelectionProfileItem, SelectionRequest, SelectionResultInput)
 
 DISCLAIMER = ('This is advice only. It is not a placement decision and does not guarantee admission. '
               'Placement is decided by the university outside this system.')
@@ -43,7 +43,8 @@ def vocabulary(stage):
 
 
 def request_data(r, with_advice=True):
-    out = {'id': str(r.pk), 'stage': r.stage, 'status': r.request_status, 'created_at': r.created_at,
+    out = {'id': str(r.pk), 'stage': r.stage, 'status': r.request_status, 'created_at': r.created_at, 'stream': r.stream,
+           'student_points': None if r.student_points is None else float(r.student_points),
            'results': [{'result_source': x.result_source, 'subject': x.subject, 'score': float(x.score), 'maximum_score': float(x.maximum_score)}
                        for x in r.results.all()],
            'profile': [{'item_type': x.item_type, 'topic': x.topic} for x in r.profile_items.all()],
@@ -56,8 +57,19 @@ def request_data(r, with_advice=True):
                                                                    'description': a.selection_option.description,
                                                                    'source_note': a.selection_option.source_note},
                                   'match_score': float(a.match_score), 'reasons_for': why['for'], 'reasons_against': why['against'],
-                                  'coverage': why['coverage'], 'not_checked': why['not_checked']})
+                                  'coverage': why['coverage'], 'not_checked': why['not_checked'], 'parts': why.get('parts'),
+                                  'entry': {**(why.get('entry') or {}), 'result': a.entry_result,
+                                            'estimate_is_an_estimate': 'This is an estimate from earlier years. It does not promise admission.'},
+                                  'rule_version': a.rule_version})
     return out
+
+
+def entry_scales(stage):
+    """The way the newest entry point of each option is measured, so that the student enters points on the same scale."""
+    seen = {}
+    for e in EntryPoint.objects.filter(selection_option__stage=stage, selection_option__is_active=True).order_by('entry_year'):
+        seen[e.selection_option_id] = (e.measurement, float(e.maximum_points))
+    return sorted({m: mx for m, mx in seen.values()}.items())  # [(measurement, maximum)]
 
 
 def eligibility(student):
@@ -84,7 +96,9 @@ class OverviewView(APIView):
             'eligible': True, 'stage': stage, 'kind': 'fields' if stage == 1 else 'departments', 'disclaimer': DISCLAIMER,
             'options_available': bool(options),
             'options': [{'id': str(o.pk), 'name': o.name, 'description': o.description, 'source_note': o.source_note} for o in options],
-            'sources': list(SOURCES[stage]), 'required': REQUIRED[stage], 'subjects': subjects, 'topics': topics,
+            'sources': list(SOURCES[stage]), 'required': REQUIRED[stage], 'streams': ['natural', 'social'] if stage == 1 else [],
+            'entry_scales': entry_scales(stage), 'rule_version': engine.rule_version(),
+            'source_weights': {k: float(v) for k, v in engine.source_weights(stage).items()}, 'subjects': subjects, 'topics': topics,
             'open_request': request_data(open_one, False) if open_one else None,
             'latest_advice': request_data(latest) if latest else None,
             'history': [{'id': str(r.pk), 'created_at': r.created_at, 'stage': r.stage, 'status': r.request_status} for r in mine],
@@ -129,6 +143,8 @@ class ProfileSerializer(serializers.Serializer):
 class DraftSerializer(serializers.Serializer):
     results = ResultSerializer(many=True, max_length=60)
     profile = ProfileSerializer(many=True, max_length=60)
+    stream = serializers.ChoiceField(choices=['natural', 'social'], required=False, allow_blank=True)
+    student_points = serializers.DecimalField(max_digits=6, decimal_places=2, min_value=Decimal('0'), required=False, allow_null=True)
 
 
 def bad(message):
@@ -175,6 +191,11 @@ class RequestView(APIView):
         for topic, k in kinds.items():
             if 'weakness' in k and k & {'interest', 'strength'}:
                 return bad(f'{topic} cannot be both a weakness and an interest or strength.')
+        if d.get('stream') and r.stage != 1:
+            return bad('The stream applies to first-year students only.')
+        r.stream = d.get('stream', r.stream)
+        r.student_points = d['student_points'] if 'student_points' in d else r.student_points
+        r.save(update_fields=['stream', 'student_points'])
         r.results.all().delete()
         r.profile_items.all().delete()
         SelectionResultInput.objects.bulk_create([SelectionResultInput(selection_request=r, **x) for x in d['results']])
@@ -207,24 +228,31 @@ class SubmitView(APIView):
             missing.append(f'Enter your {REQUIRED[r.stage]}.')
         if not profile:
             missing.append('Choose at least one interest, strength or weakness.')
+        if r.stage == 1 and not r.stream and active_options(1).exclude(required_stream='').exists():
+            missing.append('Select your stream (natural or social), because some fields are open to one stream only.')
         if missing:
             return self.needs_information(request, r, missing)
         options = [(o, [{'criterion_type': c.criterion_type, 'criterion_value': c.criterion_value, 'minimum_score': c.minimum_score,
-                         'weight': c.weight} for c in o.criteria.all()]) for o in active_options(r.stage)]
+                         'weight': c.weight} for c in o.criteria.all()]) for o in active_options(r.stage)
+                   if r.stage == 2 or o.required_stream in ('', r.stream)]  # FR-47: fields closed to the stream are left out
         if not options:
             return Response({'detail': 'The information about the options is not available yet.'}, status=status.HTTP_409_CONFLICT)
         r.request_status = SelectionRequest.COMPARING
         pick = lambda t: {p.topic for p in profile if p.item_type == t}  # noqa: E731
-        ranked = engine.rank(options, results, pick('interest'), pick('strength'), pick('weakness'))
+        ranked = engine.rank(options, results, pick('interest'), pick('strength'), pick('weakness'), engine.source_weights(r.stage))
         if ranked is None:
             wanted = sorted({c['criterion_value'] for _, cs in options for c in cs if c['criterion_type'] in ('subject', 'minimum_result')})
             return self.needs_information(request, r, [
                 'Too few of the options\' criteria could be checked with what you entered. Enter results for: ' + ', '.join(wanted) + '.'])
         r.advice.all().delete()
         for i, (option, row) in enumerate(ranked, 1):
-            SelectionAdvice.objects.create(selection_request=r, selection_option=option, rank_order=i, match_score=row['score'],
-                                           reasons=json.dumps({'for': row['for'], 'against': row['against'],
-                                                               'coverage': float(row['coverage']), 'not_checked': row['not_checked']}))
+            entry = engine.entry_estimate([(e.entry_year, e.points, e.maximum_points, e.measurement) for e in option.entry_points.all()],
+                                          r.student_points)
+            SelectionAdvice.objects.create(
+                selection_request=r, selection_option=option, rank_order=i, match_score=row['score'], entry_estimate_low=entry['low'],
+                entry_estimate_high=entry['high'], entry_result=entry['result'], rule_version=engine.rule_version(),
+                reasons=json.dumps({'for': row['for'], 'against': row['against'], 'coverage': float(row['coverage']),
+                                    'not_checked': row['not_checked'], 'parts': row['parts'], 'entry': entry}))
         r.request_status = SelectionRequest.ADVICE_AVAILABLE
         r.save(update_fields=['request_status'])
         AuditLog.record('selection_advice_created', actor=request.user, resource_type='SelectionRequest', resource_id=r.pk)

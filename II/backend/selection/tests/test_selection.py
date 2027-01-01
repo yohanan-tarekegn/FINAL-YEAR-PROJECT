@@ -18,27 +18,63 @@ def crit(t, v, w, m=None):
 
 
 class FormulaTests(TestCase):
-    """The worked example approved for phase 4."""
+    """Tables 4.8 and 4.9 of the documentation (fictional weights and values)."""
 
-    results = [{'subject': 'Mathematics', 'score': 78, 'maximum_score': 100}, {'subject': 'Physics', 'score': 55, 'maximum_score': 100}]
+    results = [{'subject': 'Mathematics', 'score': 80, 'maximum_score': 100}, {'subject': 'Physics', 'score': 60, 'maximum_score': 100},
+               {'subject': 'Programming', 'score': 85, 'maximum_score': 100}, {'subject': 'Drawing', 'score': 55, 'maximum_score': 100}]
+    electrical = [crit('subject', 'Mathematics', '0.4'), crit('subject', 'Physics', '0.4'), crit('subject', 'Programming', '0.2'),
+                  crit('interest', 'Computers', '1'), crit('interest', 'Problem solving', '1'),
+                  crit('strength', 'Mathematics', '1'), crit('strength', 'Physics', '1')]
+    civil = [crit('subject', 'Mathematics', '0.4'), crit('subject', 'Physics', '0.3'), crit('subject', 'Drawing', '0.3'),
+             crit('interest', 'Computers', '1'), crit('interest', 'Buildings', '1'),
+             crit('strength', 'Mathematics', '1'), crit('strength', 'Drawing', '1')]
+    me = ({'Computers', 'Problem solving'}, {'Mathematics'}, {'Drawing'})
 
-    def test_option_a(self):
-        r = engine.score_option([crit('subject', 'Mathematics', '0.4'), crit('subject', 'Physics', '0.2'), crit('interest', 'Programming', '0.2'),
-                                 crit('strength', 'Problem solving', '0.1'), crit('minimum_result', 'Mathematics', '0.1', '60')],
-                                self.results, {'Programming'}, set(), {'Problem solving'})
-        self.assertEqual((r['score'], r['coverage']), (Decimal('0.722'), Decimal('1.000')))
-        self.assertIn('You listed Problem solving as a weakness.', r['against'])
-        self.assertIn('Your Mathematics result of 78% reaches the published minimum of 60%.', r['for'])
+    def test_match_score_electrical(self):
+        r = engine.score_option(self.electrical, self.results, *self.me)
+        self.assertEqual(r['score'], Decimal('0.765'))
+        self.assertEqual(r['parts'], {'results': 36.5, 'interests': 30.0, 'strengths': 10.0, 'weakness': 0.0})
 
-    def test_option_b_leaves_unchecked_criteria_out(self):
-        r = engine.score_option([crit('subject', 'Mathematics', '0.3'), crit('subject', 'Biology', '0.3'), crit('interest', 'Design', '0.2'),
-                                 crit('strength', 'Problem solving', '0.2')], self.results, {'Programming'}, set(), {'Problem solving'})
-        self.assertEqual((r['score'], r['coverage'], r['not_checked']), (Decimal('0.334'), Decimal('0.700'), ['Biology']))
+    def test_match_score_civil_has_the_weakness_deduction(self):
+        r = engine.score_option(self.civil, self.results, *self.me)
+        self.assertEqual(r['score'], Decimal('0.483'))
+        self.assertEqual(r['parts']['weakness'], -10.0)
+        self.assertTrue(any('Drawing as a weakness' in x for x in r['against']))
 
-    def test_mean_over_sources_and_no_result_means_no_score(self):
-        two = [{'subject': 'Mathematics', 'score': 60, 'maximum_score': 100}, {'subject': 'Mathematics', 'score': 90, 'maximum_score': 100}]
-        self.assertEqual(engine.score_option([crit('subject', 'Mathematics', '1')], two, set(), set(), set())['score'], Decimal('0.750'))
-        self.assertIsNone(engine.score_option([crit('subject', 'Biology', '1')], two, set(), set(), set())['score'])
+    def test_score_is_never_below_zero(self):
+        r = engine.score_option([crit('subject', 'Drawing', '1'), crit('strength', 'Drawing', '1')],
+                                [{'subject': 'Drawing', 'score': 0, 'maximum_score': 100}], set(), set(), {'Drawing'})
+        self.assertEqual(r['score'], Decimal('0.000'))
+
+    def test_unchecked_subjects_are_left_out(self):
+        r = engine.score_option([crit('subject', 'Mathematics', '0.5'), crit('subject', 'Biology', '0.5')], self.results, set(), set(), set())
+        self.assertEqual((r['coverage'], r['not_checked']), (Decimal('0.500'), ['Biology']))
+        self.assertIsNone(engine.score_option([crit('subject', 'Biology', '1')], self.results, set(), set(), set())['score'])
+
+    def test_two_sources_count_by_their_shares(self):
+        two = [{'subject': 'Mathematics', 'score': 60, 'maximum_score': 100, 'source': 'second_semester'},
+               {'subject': 'Mathematics', 'score': 90, 'maximum_score': 100, 'source': 'first_semester'}]
+        r = engine.score_option([crit('subject', 'Mathematics', '1')], two, set(), set(), set(), engine.source_weights(2))
+        self.assertAlmostEqual(r['parts']['results'], (0.6 * 0.6 + 0.4 * 0.9) * 50, places=1)  # second semester 60%, first 40%
+
+    def test_entry_estimate_table_4_9(self):
+        def rows(*pts):
+            return [(2023 + i, Decimal(p), Decimal('4'), 'CGPA') for i, p in enumerate(pts)]
+        e = engine.entry_estimate(rows('3.10', '3.20', '3.25'), Decimal('3.40'))
+        self.assertEqual((e['estimate'], e['low'], e['high'], e['result']), (3.21, 3.11, 3.31, 'above'))
+        c = engine.entry_estimate(rows('3.40', '3.45', '3.50'), Decimal('3.40'))
+        self.assertEqual((c['estimate'], c['low'], c['high'], c['result']), (3.47, 3.42, 3.52, 'below'))
+        self.assertEqual(engine.entry_estimate(rows('3.10', '3.20', '3.25'), Decimal('3.20'))['result'], 'within')
+
+    def test_entry_estimate_needs_three_comparable_years(self):
+        few = [(2023, Decimal('3.1'), Decimal('4'), 'CGPA'), (2024, Decimal('3.2'), Decimal('4'), 'CGPA')]
+        e = engine.entry_estimate(few, Decimal('3.5'))
+        self.assertEqual((e['estimate'], e['result'], len(e['years'])), (None, 'not_estimated', 2))  # past values shown without an estimate
+        mixed = [(2022, Decimal('500'), Decimal('700'), 'Grade 12 total'), (2023, Decimal('3.1'), Decimal('4'), 'CGPA'),
+                 (2024, Decimal('3.2'), Decimal('4'), 'CGPA'), (2025, Decimal('3.3'), Decimal('4'), 'cgpa')]
+        self.assertEqual(engine.entry_estimate(mixed, Decimal('3.5'))['result'], 'above')  # the Grade 12 year is not compared with a CGPA
+        self.assertEqual(engine.entry_estimate(mixed[:3], Decimal('3.5'))['result'], 'not_estimated')
+        self.assertEqual(engine.entry_estimate([], None)['years'], [])
 
 
 @override_settings(DEBUG=True)
@@ -84,11 +120,36 @@ class FlowTests(ApiBase):
                                        [{'item_type': 'interest', 'topic': 'Programming'}, {'item_type': 'weakness', 'topic': 'Problem solving'}])
         self.assertEqual(res.status_code, 201, res.content)
         advice = res.json()['advice']
-        self.assertEqual([(a['option']['name'], a['match_score']) for a in advice], [('Sample Field A', 0.722), ('Sample Field B', 0.334)])  # B: Biology not checked, 70% of its weight
+        self.assertEqual([(a['option']['name'], a['match_score']) for a in advice], [('Sample Field A', 0.552), ('Sample Field B', 0.29)])  # B: Biology not checked
         self.assertTrue(advice[0]['reasons_for'] and advice[0]['reasons_against'])
         self.assertIn('Sample data', advice[0]['option']['source_note'])
         self.assertEqual(SelectionRequest.objects.get(pk=rid).request_status, 'advice_available')
         self.assertTrue(AuditLog.objects.filter(action='selection_advice_created').exists())
+
+    def test_entry_estimate_is_shown_beside_the_match_and_stream_filters_fields(self):
+        from academic.models import Staff
+        from selection.models import EntryPoint
+        staff = Staff.objects.first() or Staff.objects.create(user=make_user('reg5', role='registrar'))
+        a, b = SelectionOption.objects.get(name='Sample Field A'), SelectionOption.objects.get(name='Sample Field B')
+        for year, pts in ((2023, '3.10'), (2024, '3.20'), (2025, '3.25')):
+            EntryPoint.objects.create(selection_option=a, provided_by=staff, entry_year=year, points=pts, maximum_points=4, measurement='CGPA')
+        EntryPoint.objects.create(selection_option=b, provided_by=staff, entry_year=2025, points='3.0', maximum_points=4, measurement='CGPA')
+        SelectionOption.objects.filter(pk=b.pk).update(required_stream='social')
+        c = self.login('fresh')
+        r = self.call(c, 'post', 'requests/').json()
+        self.call(c, 'put', f"requests/{r['id']}/", {'results': [self.G12('Mathematics', 78), self.G12('Physics', 55)], 'stream': 'natural',
+                                                      'student_points': '3.40', 'profile': [{'item_type': 'interest', 'topic': 'Programming'}]})
+        res = self.call(c, 'post', f"requests/{r['id']}/submit/").json()
+        self.assertEqual([x['option']['name'] for x in res['advice']], ['Sample Field A'])  # B is open to the social stream only
+        entry = res['advice'][0]['entry']
+        self.assertEqual((entry['estimate'], entry['low'], entry['high'], entry['result']), (3.21, 3.11, 3.31, 'above'))
+        self.assertIn('not promise admission', entry['estimate_is_an_estimate'])
+        self.assertEqual(res['advice'][0]['rule_version'], 'selection-rules-1-sample')
+        stored = SelectionAdvice.objects.get()
+        self.assertEqual((stored.entry_result, float(stored.entry_estimate_low)), ('above', 3.11))
+        r2 = self.call(c, 'post', 'requests/').json()  # a new request without a stream is asked for one
+        self.call(c, 'put', f"requests/{r2['id']}/", {'results': [self.G12('Mathematics', 78)], 'profile': [{'item_type': 'interest', 'topic': 'Programming'}]})
+        self.assertIn('stream', self.call(c, 'post', f"requests/{r2['id']}/submit/").json()['detail'])
 
     def test_pre_engineering_gets_departments_and_rejects_stage_one_input(self):
         c = self.login('pre')

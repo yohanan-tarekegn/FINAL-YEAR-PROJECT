@@ -100,6 +100,17 @@ ALLOWED_REGISTRATION_EMAIL_DOMAINS = [d.strip().lower() for d in os.environ.get(
 # Selection advice: an option is ranked only when at least this share of its criteria weight could be checked (a proposal, editable).
 SELECTION_MIN_COVERAGE = os.environ.get('SELECTION_MIN_COVERAGE', '0.5')
 
+# Selection advice rules (Table 4.8, "Selection advice"). The weights are SAMPLE values, configurable and to be confirmed with the
+# departments; they are not university rules. Match = results x 50% + interests x 30% + strengths x 20% - 10 points if a stated weakness is
+# important for the option. Where a student enters results from two sources, each source counts by the share below.
+SELECTION_RULES = {
+    'version': 'selection-rules-1-sample',
+    'results': Decimal('0.5'), 'interests': Decimal('0.3'), 'strengths': Decimal('0.2'), 'weakness_penalty': Decimal('0.1'),
+    'first_year_sources': {'grade_12': Decimal('0.5'), 'first_semester': Decimal('0.5')},
+    'pre_engineering_sources': {'second_semester': Decimal('0.6'), 'first_semester': Decimal('0.4')},
+    'entry_years': 3,          # the entry point estimate needs this many comparable past years (weights 1, 2, 3 from oldest to newest)
+}
+
 # Prediction service (a separate FastAPI app, called only from Django). Empty means "not configured": prediction requests then fail
 # with a clear message and the rest of the system works as usual.
 PREDICTION_SERVICE_URL = os.environ.get('PREDICTION_SERVICE_URL', '')
@@ -125,7 +136,9 @@ def _rule(name, kind, sample):
 
 ACADEMIC_RULES = {
     'minimum_pass_grade_points': _rule('MINIMUM_PASS_GRADE_POINTS', 'decimal', Decimal('1.00')),   # SAMPLE
-    'workload_max_credits': _rule('WORKLOAD_MAX_CREDITS', 'decimal', None),                        # optional; none: total shown, no warning
+    'workload_max_credits': _rule('WORKLOAD_MAX_CREDITS', 'decimal', None),
+    'workload_min_credits': _rule('WORKLOAD_MIN_CREDITS', 'decimal', None),                        # optional; none: no lower limit is checked
+    'difficult_courses_max': _rule('DIFFICULT_COURSES_MAX', 'int', 1),                             # SAMPLE: most hard courses in one semester                        # optional; none: total shown, no warning
     'deadline_window_days': _rule('DEADLINE_WINDOW_DAYS', 'int', None),                            # with the next one: deadline-crowding rule
     'deadline_window_max': _rule('DEADLINE_WINDOW_MAX', 'int', None),                              # most deadlines allowed in that many days
 }

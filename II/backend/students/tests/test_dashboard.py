@@ -109,9 +109,8 @@ class DashboardTests(TestCase):
     # --- IT student: advanced services off (Table 3.2, FR-48) ---
     def test_it_student_gets_no_prediction_or_study_plan(self):
         d = self.dashboard('yonas.g')
-        self.assertEqual(d['features'], {'prediction': False, 'study_plan': False})
+        self.assertEqual(d['features'], {'prediction': False, 'study_plan': True})  # v9: study plans for CS, IT and IS, predictions for CS only
         self.assertIsNone(d['estimate'])
-        self.assertEqual(d['study_plan'], [])
         self.assertFalse(any(r['is_early_warning'] for r in d['registrations']))
         self.assertEqual(len(d['registrations']), 1)
 
@@ -181,11 +180,10 @@ class DashboardTests(TestCase):
         self.assertEqual(res.status_code, 403)
         self.assertEqual(Client().patch(ITEM.format(item.pk), {}, content_type='application/json').status_code, 401)
 
-    def test_study_planning_disabled_outside_advanced_departments(self):
+    def test_study_planning_does_not_depend_on_prediction_scope(self):
         item = self.item('not_started')
         Department.objects.filter(code='CS').update(prediction_enabled=False)
-        if True:
-            self.assertEqual(self.patch(self.login('selam.b'), item.pk, 'in_progress').status_code, 403)
+        self.assertEqual(self.patch(self.login('selam.b'), item.pk, 'in_progress').status_code, 200)
 
 
 class NewlyRegisteredStudentTests(TestCase):

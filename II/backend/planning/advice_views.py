@@ -17,7 +17,7 @@ TOPICS = [('course_risk', 'A course that may be at risk', True), ('course_choice
 
 def record_payload(r):
     return {'id': str(r.pk), 'topic': r.topic, 'course': r.student_course.course_offering.course.course_code if r.student_course_id else None,
-            'advice_text': r.advice_text, 'rule_basis': r.rule_basis, 'uses_external_factor': r.uses_external_factor, 'created_at': r.created_at}
+            'advice_text': r.advice_text, 'rule_basis': r.rule_basis, 'uses_external_factor': r.uses_external_factor, 'rule_version': r.rule_version, 'created_at': r.created_at}
 
 
 class AdviceView(APIView):

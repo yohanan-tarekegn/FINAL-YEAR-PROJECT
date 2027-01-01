@@ -13,9 +13,10 @@ MAX_DEADLINES = 6
 
 
 def advanced_features(student):
-    # A student with no programme yet (first-year, Pre-Engineering) has no department, so no advanced features.
-    enabled = student.programme is not None and student.programme.department.prediction_enabled
-    return {'prediction': enabled, 'study_plan': enabled}
+    # A student with no programme yet (first-year, Pre-Engineering) has no department. Study planning is for CS, IT and IS (v9);
+    # predictions only where the department has prediction enabled (CS).
+    has_programme = student.programme is not None
+    return {'prediction': has_programme and student.programme.department.prediction_enabled, 'study_plan': has_programme}
 
 
 def _year_of_study(student, period):

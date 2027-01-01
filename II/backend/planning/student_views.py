@@ -98,7 +98,19 @@ class StudyPlanView(StudyBase):
         for r in PredictionResult.objects.filter(prediction_request__student_course__in=courses, prediction_request__request_status='completed',
                                                  prediction_request__model_version__is_approved=True).order_by('created_at'):
             (warned.add if r.is_early_warning else warned.discard)(r.prediction_request.student_course_id)  # the latest result per course decides
-        analysis = scheduler.analyse(items, availability, deadlines_of(courses, timezone.localdate()), at_risk=warned)
+        from academic.models import CurriculumCourse, ScheduleEvent
+        rank = {'easy': 1, 'medium': 2, 'hard': 3}
+        labels = dict(CurriculumCourse.objects.filter(curriculum_version_id=student.curriculum_version_id).values_list('course_id', 'difficulty_label'))
+        difficulty = {c.pk: rank.get(labels.get(c.course_offering.course_id, ''), 0) for c in courses}  # hard courses are placed first
+        analysis = scheduler.analyse(items, availability, deadlines_of(courses, timezone.localdate()), at_risk=warned, difficulty=difficulty)
+        class_minutes = {}  # the longest class day for each weekday
+        per_day = {}
+        for e in ScheduleEvent.objects.filter(course_offering__in=[c.course_offering_id for c in courses], event_type='class'):
+            d = timezone.localtime(e.starts_at)
+            per_day[d.date()] = per_day.get(d.date(), 0) + int((e.ends_at - e.starts_at).total_seconds() // 60)
+        for d, m in per_day.items():
+            class_minutes[d.isoweekday()] = max(class_minutes.get(d.isoweekday(), 0), m)
+        rest = scheduler.rest_warnings(availability, plan.resting_hours if plan else None, class_minutes)
         upcoming = list(AssessmentMark.objects.filter(student_course__in=courses, mark__isnull=True, due_at__isnull=False)
                         .select_related('student_course__course_offering__course'))
         return Response({
@@ -106,7 +118,8 @@ class StudyPlanView(StudyBase):
             'items': [item_payload(i) for i in items],
             'availability': [{'day_of_week': a.day_of_week, 'start_time': a.start_time.strftime('%H:%M'), 'end_time': a.end_time.strftime('%H:%M')} for a in availability],
             'courses': [{'student_course_id': str(r.pk), 'label': f'{r.course_offering.course.course_code}, {r.course_offering.course.title}'} for r in courses],
-            'schedule': analysis['blocks'], 'problems': analysis['problems'], 'overloaded_periods': analysis['overloaded_periods'],
+            'resting_hours': float(plan.resting_hours) if plan and plan.resting_hours is not None else None, 'rest_warnings': rest,
+            'rule_version': 'study-plan-rules-1', 'schedule': analysis['blocks'], 'problems': analysis['problems'], 'overloaded_periods': analysis['overloaded_periods'],
             'outstanding': analysis['outstanding'], 'suggestions': scheduler.study_suggestions(upcoming, items),
             'notes': [] if warned else ['No course is marked at risk by a stored estimate, so courses are not ordered by risk.']})
 
@@ -138,6 +151,17 @@ class AvailabilityView(StudyBase):
         period = open_period()
         if period is None:
             return Response({'detail': 'There is no open academic period to plan for.'}, status=400)
+        if 'resting_hours' in request.data:
+            rest = request.data['resting_hours']
+            try:
+                rest = None if rest in (None, '') else round(float(rest), 1)
+            except (TypeError, ValueError):
+                return Response({'detail': 'Enter the resting hours as a number from 0 to 12.'}, status=400)
+            if rest is not None and not 0 <= rest <= 12:
+                return Response({'detail': 'Enter the resting hours as a number from 0 to 12.'}, status=400)
+            plan = plan_of(student, period, create=True)
+            plan.resting_hours = rest
+            plan.save(update_fields=['resting_hours'])
         raw = request.data.get('slots')
         if not isinstance(raw, list) or len(raw) > 42:
             return Response({'detail': 'Send up to 42 study slots.'}, status=400)
