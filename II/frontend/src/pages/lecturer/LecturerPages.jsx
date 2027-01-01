@@ -12,10 +12,10 @@ export function MyCoursesPage() {
   const { data, error, loading, reload } = useAsync(getCourses)
   return (
     <>
-      <PageHead title="My Courses" note="Course offerings assigned to you by your department head." />
+      <PageHead title="My Courses" note="Sections listed under your name in the published class timetable." />
       {wrap(loading, error, reload, data, () => (
         <Panel>
-          {data.courses.length === 0 ? <p className="muted">No course offering is assigned to you.</p> : (
+          {data.courses.length === 0 ? <p className="muted">No section is listed under your name in a published class timetable.</p> : (
             <table className="table table--stack">
               <thead><tr><th>Course</th><th>Section</th><th>Semester</th><th>Students</th></tr></thead>
               <tbody>{data.courses.map((c) => <tr key={c.id}><td data-label="Course">{c.course_code}, {c.course_title}</td><td data-label="Section">{c.section}</td><td data-label="Semester">{c.period}</td><td data-label="Students">{c.students}</td></tr>)}</tbody>
@@ -33,7 +33,7 @@ export function MyStudentsPage() {
   const { data, error, loading, reload } = useAsync(useCallback(() => getStudents(course), [course]))
   return (
     <>
-      <PageHead title="My Students" note="Students registered in your assigned course offerings, as the students entered them." />
+      <PageHead title="My Students" note="Students in the sections listed under your name, as the students entered them." />
       <Panel>
         <Field as="select" label="Course" value={course} onChange={(e) => setCourse(e.target.value)}>
           <option value="">All my courses</option>{courses.data?.courses.map((c) => <option key={c.id} value={c.id}>{c.course_code} section {c.section}, {c.period}</option>)}
@@ -62,7 +62,7 @@ export function LecturerHistoryPage() {
   const change = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value }))
   return (
     <>
-      <PageHead title="Prediction and Advice History" note="Course-level estimates and advice for students in your assigned courses. Each time you open a student's history it is recorded." />
+      <PageHead title="Prediction and Advice History" note="Course-level estimates and advice for students in the sections listed under your name. Each time you open a student's history it is recorded." />
       <Panel>
         <form className="form-row" onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(filters) }}>
           <Field as="select" label="Course" name="course" value={filters.course} onChange={change}>

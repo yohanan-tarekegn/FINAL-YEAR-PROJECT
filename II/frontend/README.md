@@ -45,7 +45,7 @@ Until step 2 is done, the menu item opens a "not built yet" page. Hiding a menu 
 
 ## API (all under `/api/v1/`)
 
-Anonymous callers get 401, the wrong role gets 403, a record that is not yours or not in your assignment gets 404.
+Anonymous callers get 401, the wrong role gets 403, a record that is not yours or not in the sections listed under your name gets 404.
 
 | Area | Endpoints |
 |---|---|
@@ -53,8 +53,8 @@ Anonymous callers get 401, the wrong role gets 403, a record that is not yours o
 | Student | `students/me/{dashboard,profile,programme,academic-data,courses,semester-results,external-factors,progress,progress/download,workload,study-plan,study-plan/items,study-plan/availability,advice,predictions,history,selection}/` (and `.../<id>/` for edit and delete of own entries), `study-plan-items/<id>/` |
 | Selection advice | `students/me/selection/` (+ `requests/`, `requests/<id>/`, `requests/<id>/submit/`) |
 | Notifications (student only) | `notifications/`, `notifications/read-all/`, `notifications/<id>/read/` |
-| Registrar | `registrar/periods/` (+ `<id>/`, `publish`, `close`, `events`, `upload`), `registrar/events/<id>/`, `registrar/schedule-template/` |
-| Department head | `department/{programmes,curricula,courses,offerings}/` (+ publish, retire, upload, prerequisites, assignments), `department/curriculum-template/` |
+| Registrar | `registrar/periods/` (+ `<id>/`, `publish`, `close`, `events`, `upload`), `registrar/events/<id>/`, `registrar/schedule-template/`, `registrar/entry-points/` (+ `<id>/`, `upload/`), `registrar/entry-points-template/` |
+| Department head | `department/{programmes,curricula,courses}/` (+ publish, retire, upload, prerequisites; each curriculum course has a difficulty label), `department/curriculum-template/` |
 | Lecturer | `lecturer/{courses,students,history}/` (history filters: `course`, `section`, `student`, `risk`) |
 
 Prediction and advice requests that need the prediction service answer with a clear message and no number while there is no approved model or the service is stopped.
