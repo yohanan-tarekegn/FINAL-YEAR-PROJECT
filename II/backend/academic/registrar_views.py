@@ -18,13 +18,13 @@ from accounts.models import AuditLog, Role
 from accounts.paging import paginate
 from accounts.permissions import role_required
 from . import csvio
-from .models import AcademicPeriod, CourseOffering, ScheduleEvent
+from .models import AcademicPeriod, Course, CourseOffering, LecturerAssignment, ScheduleEvent, Staff
 
 REGISTRAR = [role_required(Role.REGISTRAR)]
 YEAR = re.compile(r'^(\d{4})/(\d{2})$')
 KINDS = (ScheduleEvent.CLASS, ScheduleEvent.EXAMINATION)
 COLUMNS = ['course_code', 'section', 'event_type', 'starts_at', 'ends_at']
-OPTIONAL = ['room', 'title']
+OPTIONAL = ['room', 'title', 'lecturer_email']
 
 
 def period_data(p):
@@ -112,6 +112,9 @@ def readiness(period):
         'blocking': False, 'text': 'No other published semester overlaps these dates.'})
     checks.append({'ok': classes > 0, 'blocking': False, 'text': f'Class timetable: {classes} session(s).'})
     checks.append({'ok': exams > 0, 'blocking': False, 'text': f'Examination timetable: {exams} examination(s).'})
+    unnamed = events.filter(event_type=ScheduleEvent.CLASS, lecturer_email='').count()
+    checks.append({'ok': unnamed == 0, 'blocking': True,
+                   'text': 'Every class session names its lecturer.' if not unnamed else f'{unnamed} class session(s) do not name a lecturer.'})
     checks.append({'ok': not clash, 'blocking': True,
                    'text': 'No room is used by two events at the same time.' if not clash else 'Room clashes: ' + '; '.join(clash[:5])})
     checks.append({'ok': not section_clash, 'blocking': True,
@@ -163,6 +166,7 @@ class PublishView(APIView):
         p.status, p.published_by = AcademicPeriod.PUBLISHED, request.user.staff_profile
         p.save(update_fields=['status', 'published_by'])
         _sync_semester_dates(p)
+        link_lecturers(p)
         AuditLog.record('schedule_published', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
         notify_schedule(p.offerings.all(), f'The timetable for {p.label} was published.')
         return Response(period_data(p))
@@ -181,6 +185,28 @@ class CloseView(APIView):
         return Response(period_data(p))
 
 
+def link_lecturers(period):
+    """Creates the links between lecturers and sections from the class timetable, and removes links of lecturers who are no longer listed.
+    Only offerings whose class rows name a lecturer are touched, so older links made before version 9 stay as they are."""
+    rows = period.schedule_events.filter(event_type=ScheduleEvent.CLASS).exclude(lecturer_email='')
+    wanted = {}
+    for e in rows:
+        wanted.setdefault(e.course_offering_id, set()).add(e.lecturer_email.lower())
+    for offering_id, emails in wanted.items():
+        staff = {s.pk for s in Staff.objects.filter(user__email__in=emails)}
+        for sid in staff:
+            LecturerAssignment.objects.get_or_create(course_offering_id=offering_id, staff_id=sid)
+        LecturerAssignment.objects.filter(course_offering_id=offering_id).exclude(staff_id__in=staff).delete()
+    # An offering that no row mentions any more and that no student uses is removed.
+    for o in CourseOffering.objects.filter(academic_period=period, schedule_events__isnull=True, student_courses__isnull=True):
+        o.delete()
+
+
+def lecturer_named(email):
+    return Staff.objects.filter(user__email__iexact=email, user__account_status='active',
+                                user__role_assignments__role__role_name=Role.LECTURER).first()
+
+
 # ---- events -------------------------------------------------------------------------------------------------------
 
 def _aware(text):
@@ -194,17 +220,31 @@ def _aware(text):
 
 
 def clean_event(period, offerings, data, allowed_kinds=KINDS):
-    """Checks one event (form entry or file row). Returns (clean, errors). `offerings` maps (course code, section) to an offering."""
+    """Checks one event (form entry or file row). Returns (clean, errors). `offerings` maps (course code, section) to an offering.
+    A class row may name a section that has no offering yet: the offering is created when the row is saved (see `attach_offering`)."""
     errors = []
     code, section = data.get('course_code', '').strip(), data.get('section', '').strip()
+    kind = data.get('event_type', '').strip().lower()
     offering = offerings.get((code.upper(), section.upper()))
+    course = None
     if not code or not section:
         errors.append('Give the course code and the section.')
+    elif kind == ScheduleEvent.CLASS and offering is None:
+        course = Course.objects.filter(course_code__iexact=code).first()
+        if course is None:
+            errors.append(f'Unknown course code {code}. The course must be in a published curriculum.')
     elif offering is None:
-        errors.append(f'No offering of {code}, section {section}, exists in this semester. The department head creates offerings.')
-    kind = data.get('event_type', '').strip().lower()
+        errors.append(f'{code}, section {section}, is not in the class timetable of this semester. Enter the class timetable first.')
     if kind not in allowed_kinds:
         errors.append('The event type must be ' + ' or '.join(allowed_kinds) + '.')
+    lecturer = data.get('lecturer_email', '').strip()
+    if kind == ScheduleEvent.CLASS:
+        if not lecturer:
+            errors.append('Give the email address of the lecturer of this section.')
+        elif lecturer_named(lecturer) is None:
+            errors.append(f'No active lecturer account has the email {lecturer}. Lecturer accounts are created at setup.')
+    else:
+        lecturer = ''
     start, end = _aware(data.get('starts_at', '')), _aware(data.get('ends_at', ''))
     if start is None or end is None:
         errors.append('Write the start and end like 2026-10-12 08:30.')
@@ -222,7 +262,16 @@ def clean_event(period, offerings, data, allowed_kinds=KINDS):
     if errors:
         return None, errors
     return {'academic_period': period, 'course_offering': offering, 'event_type': kind, 'title': title, 'starts_at': start,
-            'ends_at': end, 'room': room}, []
+            'ends_at': end, 'room': room, 'lecturer_email': lecturer.lower(), '_course': course, '_section': section.upper()}, []
+
+
+def attach_offering(clean):
+    """Gives a class row its offering, creating the offering when the section is new. Returns the values to save the event with."""
+    values = {k: v for k, v in clean.items() if not k.startswith('_')}
+    if values['course_offering'] is None:
+        values['course_offering'], _ = CourseOffering.objects.get_or_create(
+            course=clean['_course'], academic_period=clean['academic_period'], section=clean['_section'])
+    return values
 
 
 def _offering_map(period):
@@ -232,7 +281,7 @@ def _offering_map(period):
 def event_data(e):
     return {'id': str(e.pk), 'course_code': e.course_offering.course.course_code if e.course_offering else None,
             'section': e.course_offering.section if e.course_offering else None, 'event_type': e.event_type, 'title': e.title,
-            'starts_at': e.starts_at, 'ends_at': e.ends_at, 'room': e.room}
+            'starts_at': e.starts_at, 'ends_at': e.ends_at, 'room': e.room, 'lecturer_email': e.lecturer_email}
 
 
 class EventsView(APIView):
@@ -257,8 +306,9 @@ class EventsView(APIView):
         clean, errors = clean_event(p, _offering_map(p), {k: str(v) for k, v in request.data.items()})
         if errors:
             return Response({'detail': errors[0], 'errors': errors}, status=status.HTTP_400_BAD_REQUEST)
-        e = ScheduleEvent.objects.create(**clean)
+        e = ScheduleEvent.objects.create(**attach_offering(clean))
         if p.status == AcademicPeriod.PUBLISHED:
+            link_lecturers(p)
             AuditLog.record('schedule_changed', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
             if e.course_offering_id:
                 notify_schedule([e.course_offering], f'The timetable for {e.course_offering.course.course_code} was updated.')
@@ -277,7 +327,10 @@ class EventView(APIView):
             AuditLog.record('schedule_changed', actor=request.user, resource_type='AcademicPeriod', resource_id=e.academic_period_id)
             if e.course_offering_id:
                 notify_schedule([e.course_offering], f'The timetable for {e.course_offering.course.course_code} was updated.')
+        period = e.academic_period
         e.delete()
+        if period.status == AcademicPeriod.PUBLISHED:
+            link_lecturers(period)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -303,7 +356,7 @@ class UploadView(APIView):
         for number, row in rows:
             clean, errors = clean_event(p, offerings, row, allowed)
             if clean:
-                key = (clean['course_offering'].pk, clean['event_type'], clean['starts_at'])
+                key = (row.get('course_code', '').strip().upper(), clean['_section'], clean['event_type'], clean['starts_at'], clean['lecturer_email'])
                 if key in seen:
                     errors = ['This row repeats an earlier row.']
                 seen.add(key)
@@ -314,12 +367,15 @@ class UploadView(APIView):
         if problems:
             return Response({'detail': f'{len(problems)} problem(s) found. Nothing was saved.', 'ok': False, 'errors': problems},
                             status=status.HTTP_400_BAD_REQUEST)
-        preview = [{'row': n, 'course_code': c['course_offering'].course.course_code, 'section': c['course_offering'].section,
-                    'event_type': c['event_type'], 'starts_at': c['starts_at'], 'ends_at': c['ends_at'], 'room': c['room']}
+        preview = [{'row': n, 'course_code': (c['course_offering'].course if c['course_offering'] else c['_course']).course_code, 'section': c['_section'],
+                    'event_type': c['event_type'], 'lecturer_email': c['lecturer_email'], 'starts_at': c['starts_at'], 'ends_at': c['ends_at'], 'room': c['room']}
                    for n, c in clean_rows]
         if mode == 'check':
             return Response({'ok': True, 'saved': False, 'count': len(preview), 'preview': preview[:200]})
-        ScheduleEvent.objects.bulk_create([ScheduleEvent(**c) for _, c in clean_rows])
+        for _, c in clean_rows:
+            ScheduleEvent.objects.create(**attach_offering(c))
+        if p.status == AcademicPeriod.PUBLISHED:
+            link_lecturers(p)
         AuditLog.record('schedule_uploaded', actor=request.user, resource_type='AcademicPeriod', resource_id=p.pk)
         return Response({'ok': True, 'saved': True, 'count': len(preview)}, status=status.HTTP_201_CREATED)
 
@@ -328,9 +384,9 @@ class TemplateView(APIView):
     permission_classes = REGISTRAR
 
     def get(self, request):
-        text = ('course_code,section,event_type,starts_at,ends_at,room,title\n'
-                'SAMPLE-101,A,class,2026-10-12 08:30,2026-10-12 10:30,Room 1,\n'
-                'SAMPLE-101,A,examination,2027-01-20 09:00,2027-01-20 12:00,Hall 2,Final examination\n')
+        text = ('course_code,section,event_type,starts_at,ends_at,room,title,lecturer_email\n'
+                'SAMPLE-101,A,class,2026-10-12 08:30,2026-10-12 10:30,Room 1,,lecturer@example.test\n'
+                'SAMPLE-101,A,examination,2027-01-20 09:00,2027-01-20 12:00,Hall 2,Final examination,\n')
         res = HttpResponse(text, content_type='text/csv')
         res['Content-Disposition'] = 'attachment; filename="schedule-template.csv"'
         return res

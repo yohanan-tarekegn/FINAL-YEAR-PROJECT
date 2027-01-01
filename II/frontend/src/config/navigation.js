@@ -33,8 +33,8 @@ export const WORKSPACES = [
   {
     role: 'lecturer', label: 'Lecturer', plural: 'Lecturers', base: '/lecturer',
     items: [
-      { path: '/lecturer/courses', label: 'My Courses', icon: BookOpen, about: 'Course offerings assigned to you.' },
-      { path: '/lecturer/students', label: 'My Students', icon: Users, about: 'Students in your assigned course offerings.' },
+      { path: '/lecturer/courses', label: 'My Courses', icon: BookOpen, about: 'Sections listed under your name in the published class timetable.' },
+      { path: '/lecturer/students', label: 'My Students', icon: Users, about: 'Students in the sections listed under your name.' },
       { path: '/lecturer/history', label: 'Prediction and Advice History', icon: History, about: 'Course-level predictions, risk indicators and advice for students in your courses.' },
     ],
   },

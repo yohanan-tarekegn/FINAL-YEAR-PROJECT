@@ -238,5 +238,5 @@ class PagingTests(Base):
 
     def test_staff_lists_are_paged(self):
         h = self.login('abel.k')
-        for url in ('/api/v1/department/curricula/', '/api/v1/department/courses/', '/api/v1/department/offerings/'):
+        for url in ('/api/v1/department/curricula/', '/api/v1/department/courses/'):
             self.assertIn('paging', h.get(url + '?page_size=2').json(), url)

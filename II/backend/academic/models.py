@@ -122,13 +122,13 @@ class CourseOffering(models.Model):
 
 
 class LecturerAssignment(models.Model):
-    """Table 4.8: a department head links a lecturer to an offering. A lecturer sees students only through this link."""
+    """Table 4.8: the link between a lecturer and an offering. Publishing the class timetable creates it; nobody assigns it by hand.
+    A lecturer sees students only through this link."""
 
     pk = models.CompositePrimaryKey('course_offering', 'staff')
     course_offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name='lecturer_assignments')
     staff = models.ForeignKey(Staff, on_delete=models.CASCADE, related_name='lecturer_assignments')
-    assigned_by = models.ForeignKey(Staff, on_delete=models.PROTECT, related_name='+')
-    assigned_at = models.DateTimeField(auto_now_add=True)
+    linked_at = models.DateTimeField(auto_now_add=True)  # when the published timetable created the link
 
 
 class ScheduleEvent(models.Model):
@@ -144,6 +144,8 @@ class ScheduleEvent(models.Model):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     room = models.CharField(max_length=40, blank=True, default='')
+    # Class rows only: the lecturer of the section, kept until the timetable is published, when the link is created (decided with the project owner).
+    lecturer_email = models.EmailField(blank=True, default='')
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(ends_at__gt=models.F('starts_at')), name='schedule_end_after_start')]
