@@ -4,7 +4,7 @@ import {
   ListOrdered,
 } from 'lucide-react'
 
-// One entry per role, in the order of the v6 documentation (Chapter 4, Figure 4.13).
+// One entry per role, in the order of the v9 documentation (Chapter 4, Figure 4.13).
 // Hiding a menu item is not authorization: Django must check every request.
 export const WORKSPACES = [
   {
